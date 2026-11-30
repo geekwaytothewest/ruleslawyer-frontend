@@ -22,6 +22,9 @@ const replaceMock = jest.fn();
 interface OrgEntry {
   organizationId: number;
   admin: boolean;
+  readOnly?: boolean;
+  geekGuide?: boolean;
+  kiosk?: boolean;
   organization: { name: string };
 }
 
@@ -86,7 +89,20 @@ describe("SideBar", () => {
     expect(screen.getByRole("link", { name: "All Conventions" })).toBeInTheDocument();
   });
 
-  it("shows the 'Organizations' link when a user belongs to more than one org", () => {
+  it("shows the 'Organizations' link when a user has admin/readOnly/geekGuide in more than one org", () => {
+    mockPermissions({
+      organizations: [
+        { organizationId: 7, admin: true, organization: { name: "GeekWay" } },
+        { organizationId: 8, admin: false, readOnly: true, organization: { name: "OtherCon" } },
+      ],
+    });
+    render(<SideBar />);
+    expect(screen.getByRole("link", { name: "Organizations" })).toBeInTheDocument();
+    // Multi-org users don't get the single-org named link.
+    expect(screen.queryByRole("link", { name: "GeekWay" })).not.toBeInTheDocument();
+  });
+
+  it("shows the single-org link when only one of several orgs grants admin/readOnly/geekGuide", () => {
     mockPermissions({
       organizations: [
         { organizationId: 7, admin: true, organization: { name: "GeekWay" } },
@@ -94,9 +110,8 @@ describe("SideBar", () => {
       ],
     });
     render(<SideBar />);
-    expect(screen.getByRole("link", { name: "Organizations" })).toBeInTheDocument();
-    // Multi-org users don't get the single-org named link.
-    expect(screen.queryByRole("link", { name: "GeekWay" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "GeekWay" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Organizations" })).not.toBeInTheDocument();
   });
 
   it("shows 'All Conventions' when conventions span more than one organization", () => {
