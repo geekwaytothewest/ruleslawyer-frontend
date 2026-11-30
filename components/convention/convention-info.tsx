@@ -314,29 +314,33 @@ export default function ConventionInfo(props: ConventionInfoProps) {
             </SimpleTooltip>
           )}
 
-          <SimpleTooltip
-            content={"Legacy Librarian Frontend"}
-            showArrow={true}
-            color="success"
-            delay={1000}
-            classNames={{
-              content: "max-w-[125px] text-center",
-            }}
-          >
-            <span className="text-3xl inline-flex items-center hover:cursor-pointer">
-              <Link
-                target="_blank"
-                aria-label="Legacy Librarian Frontend (opens in new tab)"
-                className="text-white hover:text-gwgreen"
-                href={`${legacyUrls.librarianUrl}/org/${String(convention.organizationId)}/con/${String(convention.id)}`}
-              >
-                <MdOutlineShoppingCartCheckout
-                  aria-hidden="true"
-                  className="h-8 w-auto"
-                />
-              </Link>
-            </span>
-          </SimpleTooltip>
+          {readOnly ? (
+            null
+          ) : (
+            <SimpleTooltip
+              content={"Legacy Librarian Frontend"}
+              showArrow={true}
+              color="success"
+              delay={1000}
+              classNames={{
+                content: "max-w-[125px] text-center",
+              }}
+            >
+              <span className="text-3xl inline-flex items-center hover:cursor-pointer">
+                <Link
+                  target="_blank"
+                  aria-label="Legacy Librarian Frontend (opens in new tab)"
+                  className="text-white hover:text-gwgreen"
+                  href={`${legacyUrls.librarianUrl}/org/${String(convention.organizationId)}/con/${String(convention.id)}`}
+                >
+                  <MdOutlineShoppingCartCheckout
+                    aria-hidden="true"
+                    className="h-8 w-auto"
+                  />
+                </Link>
+              </span>
+            </SimpleTooltip>
+          )}
 
           <SimpleTooltip
             content={"Legacy Play Prize Entry Frontend"}

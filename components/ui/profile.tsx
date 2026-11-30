@@ -4,12 +4,13 @@ import { SignOut } from "@/components/auth/signout-client";
 import { SignIn } from "@/components/auth/signin";
 import Image from "next/image";
 import Link from "next/link";
+import { SignUp } from "../auth/signup";
 
 export default async function Profile() {
   const session = await auth0.getSession();
 
   if (!session?.user) {
-    return <SignIn />;
+    return <div><SignIn /> <SignUp /></div>;
   }
 
   return (
