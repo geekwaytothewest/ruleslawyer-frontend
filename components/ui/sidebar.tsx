@@ -52,6 +52,10 @@ export default function SideBar({
     });
   };
 
+  const privilegedOrgNonKioskCount = permissions.organizations.data.filter(
+    (org) => org.readOnly || org.admin || org.geekGuide
+  ).length;
+
   const containerClass = clsx("mr-10", collapsed ? "min-w-16" : "min-w-48");
 
   if (isLoading) {
@@ -83,7 +87,7 @@ export default function SideBar({
         </button>
       </div>
       <div ref={navRef}>
-        {permissions.organizations.data?.length === 1 &&
+        {privilegedOrgNonKioskCount === 1 &&
           !permissions.user?.data?.superAdmin && (
             <Link className="group"
               aria-label={permissions.organizations.data[0].organization.name}
@@ -117,7 +121,7 @@ export default function SideBar({
               </div>
             </Link>
           )}
-        {(permissions.organizations.data?.length > 1 ||
+        {(privilegedOrgNonKioskCount > 1 ||
           permissions.user?.data?.superAdmin) && (
           <Link className="group" aria-label="Organizations" href="/dashboard/organizations">
             <div
@@ -156,7 +160,7 @@ export default function SideBar({
             </div>
           </Link>
         )}
-        { permissions.organizations.data?.length === 1 &&
+        { privilegedOrgNonKioskCount === 1 &&
           !permissions.user?.data?.superAdmin && (
           <Link className="group"
             aria-label="Conventions"
@@ -212,6 +216,7 @@ export default function SideBar({
           ).size > 1) ||
           (permissions.conventions.data?.length > 0 &&
             permissions.organizations.data.length === 0) ||
+          permissions.organizations.data.some(org => org.kiosk) ||
           permissions.user?.data?.superAdmin) && (
             <Link className="group" aria-label="All Conventions" href={`/dashboard/conventions`}>
               <div
@@ -250,7 +255,7 @@ export default function SideBar({
               </div>
             </Link>
           )}
-        {permissions.organizations.data?.length === 1 &&
+        { privilegedOrgNonKioskCount === 1 &&
           !permissions.user?.data?.superAdmin && (
             <Link className="group"
               aria-label="Games"
@@ -292,7 +297,7 @@ export default function SideBar({
               </div>
             </Link>
           )}
-        {permissions.organizations.data?.length === 1 &&
+        {privilegedOrgNonKioskCount === 1 &&
           !permissions.user?.data?.superAdmin && (
             <Link className="group"
               aria-label="Collections"
