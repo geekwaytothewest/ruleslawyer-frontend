@@ -6,11 +6,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { SignUp } from "../auth/signup";
 
-export default async function Profile() {
+export default async function Profile({
+  returnTo,
+}: {
+  /** App path (without basePath) to land on after signing in. Defaults to /dashboard. */
+  returnTo?: string;
+} = {}) {
   const session = await auth0.getSession();
 
   if (!session?.user) {
-    return <div><SignIn /> <SignUp /></div>;
+    return <div><SignIn returnTo={returnTo} /> <SignUp returnTo={returnTo} /></div>;
   }
 
   return (

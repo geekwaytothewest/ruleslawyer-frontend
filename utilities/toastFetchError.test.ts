@@ -7,6 +7,7 @@ import {
   toastDetachError,
   toastDetachNetworkError,
   toastSyncError,
+  toastRegistrationError,
 } from "@/utilities/toastFetchError";
 
 jest.mock("@heroui/react", () => ({ toast: jest.fn() }));
@@ -164,5 +165,41 @@ describe("toastSyncError", () => {
   it("falls back to generic copy when the body has no message field", async () => {
     await toastSyncError(res(500, JSON.stringify({ error: "x" })));
     expect(lastToast().description).toBe("Something went wrong syncing with BoardGameGeek.");
+  });
+});
+
+describe("toastRegistrationError", () => {
+  const GENERIC = "Something went wrong registering your badge.";
+
+  it("uses a not-authenticated message for 401", async () => {
+    await toastRegistrationError(res(401, JSON.stringify({ message: "Unauthorized" })));
+    expect(lastToast()).toEqual({
+      title: "Unable to register",
+      description: NOT_AUTHENTICATED,
+      variant: "danger",
+    });
+  });
+
+  it("shows the server message for a 404", async () => {
+    const message = "No attendee matches that QR Code, name, and badge combination";
+    await toastRegistrationError(res(404, JSON.stringify({ message })));
+    expect(lastToast().description).toBe(message);
+  });
+
+  it("joins validation messages for a 400", async () => {
+    await toastRegistrationError(
+      res(400, JSON.stringify({ message: ["name should not be empty", "badgeNumber should not be empty"] }))
+    );
+    expect(lastToast().description).toBe("name should not be empty badgeNumber should not be empty");
+  });
+
+  it("uses generic copy for a 5xx even when the body has a message", async () => {
+    await toastRegistrationError(res(500, JSON.stringify({ message: "Internal server error" })));
+    expect(lastToast().description).toBe(GENERIC);
+  });
+
+  it("falls back to generic copy when a 4xx body has no message", async () => {
+    await toastRegistrationError(res(404, ""));
+    expect(lastToast().description).toBe(GENERIC);
   });
 });
