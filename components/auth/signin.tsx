@@ -2,18 +2,17 @@
 
 import React from "react";
 import { VscSignIn } from "react-icons/vsc";
+import { loginUrl } from "./login-url";
 
-export function SignIn() {
+export function SignIn({ returnTo = "/dashboard" }: { returnTo?: string }) {
   return (
     <button
       onClick={() => {
-        const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-        const returnTo = encodeURIComponent(`${basePath}/dashboard`);
-        window.location.href = `${basePath}/auth/login?returnTo=${returnTo}`;
+        window.location.href = loginUrl(returnTo);
       }}
       className="hover:text-gwgreen"
     >
-      <span className="text-5xl">
+      <span className="text-4xl">
         <VscSignIn aria-hidden="true" className="inline-block" /> Sign In
       </span>
     </button>

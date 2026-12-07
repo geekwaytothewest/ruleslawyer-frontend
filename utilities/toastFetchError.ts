@@ -151,3 +151,22 @@ export async function toastSyncError(res: Response) {
     message ?? "Something went wrong syncing with BoardGameGeek."
   );
 }
+
+/**
+ * Surface a failed QR badge registration, preferring the server-provided reason
+ * (e.g. "No attendee matches that QR Code, name, and badge combination") for
+ * client errors. 5xx bodies are Nest's generic "Internal server error", so those
+ * get friendlier generic copy instead.
+ */
+export async function toastRegistrationError(res: Response) {
+  if (res.status === 401) {
+    toastError("Unable to register", NOT_AUTHENTICATED);
+    return;
+  }
+
+  const message = res.status < 500 ? await readErrorMessage(res) : null;
+  toastError(
+    "Unable to register",
+    message ?? "Something went wrong registering your badge."
+  );
+}

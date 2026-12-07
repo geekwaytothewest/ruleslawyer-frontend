@@ -2,18 +2,17 @@
 
 import React from "react";
 import { GiArchiveRegister } from "react-icons/gi";
+import { loginUrl } from "./login-url";
 
-export function SignUp() {
+export function SignUp({ returnTo = "/dashboard" }: { returnTo?: string }) {
   return (
     <button
       onClick={() => {
-        const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-        const returnTo = encodeURIComponent(`${basePath}/dashboard`);
-        window.location.href = `${basePath}/auth/login?screen_hint=signup&returnTo=${returnTo}`;
+        window.location.href = loginUrl(returnTo, { signup: true });
       }}
       className="hover:text-gwgreen ml-12"
     >
-      <span className="text-5xl">
+      <span className="text-4xl">
         <GiArchiveRegister aria-hidden="true" className="inline-block" /> Register
       </span>
     </button>
