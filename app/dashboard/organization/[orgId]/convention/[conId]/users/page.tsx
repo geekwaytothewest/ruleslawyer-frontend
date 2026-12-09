@@ -9,7 +9,7 @@ export default function ConUsersView(props: { params: Params }) {
 
   return (
     <div>
-      <UserGrid conventionId={Number(params.conId)} userType="convention" />
+      <UserGrid conventionId={Number(params.conId)} organizationId={Number(params.orgId)} userType="convention" />
     </div>
   );
 }

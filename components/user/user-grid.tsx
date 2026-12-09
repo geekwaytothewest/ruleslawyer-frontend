@@ -52,7 +52,7 @@ export default function UserGrid(props: UserGridProps) {
     if (usersIn) {
       setData(usersIn);
       setLoading(false);
-    } else if (organizationId) {
+    } else if (userType === 'organization' && organizationId) {
       frontendFetch(
         "GET",
         "/userOrgPerm/organization/" + organizationId,
@@ -65,7 +65,7 @@ export default function UserGrid(props: UserGridProps) {
           setLoading(false);
         })
         .catch((err) => {});
-    } else if (conventionId) {
+    } else if (userType === 'convention' && conventionId) {
       frontendFetch(
         "GET",
         "/userConPerm/convention/" + conventionId,
@@ -79,7 +79,7 @@ export default function UserGrid(props: UserGridProps) {
         })
         .catch((err) => {});
     }
-  }, [usersIn, organizationId, conventionId, session?.data?.token]);
+  }, [usersIn, organizationId, conventionId, userType, session?.data?.token]);
 
   const onModalClose = () => {
     if (userType === 'organization') {
