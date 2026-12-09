@@ -236,7 +236,7 @@ export interface CopyWithRelations extends Copy {
 
 /**
  * A copy nested under `game.copies` for the game-with-copies routes, which
- * always include `checkOuts` (no attendee) and `game`.
+ * always include `checkOuts` (only the latest, no attendee) and `game`.
  */
 export interface GameCopy extends Copy {
   checkOuts: CheckOut[];
