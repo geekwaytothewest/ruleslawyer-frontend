@@ -224,21 +224,19 @@ export interface CollectionWithCount extends Collection {
   conventions?: ConventionCollections[];
 }
 
-/** CheckOutWithAttendeeEntity */
-export interface CheckOutWithAttendee extends CheckOut {
-  attendee?: Attendee;
-}
-
-/** CopyWithRelationsEntity — relations optional (includes vary by route). */
+/**
+ * CopyWithRelationsEntity — relations optional (includes vary by route).
+ * Checkouts never carry their attendee on these routes.
+ */
 export interface CopyWithRelations extends Copy {
-  checkOuts?: CheckOutWithAttendee[];
+  checkOuts?: CheckOut[];
   game?: Game;
   collection?: CollectionWithRelations;
 }
 
 /**
  * A copy nested under `game.copies` for the game-with-copies routes, which
- * always include `checkOuts` (no attendee) and `game`.
+ * always include `checkOuts` (only the latest, no attendee) and `game`.
  */
 export interface GameCopy extends Copy {
   checkOuts: CheckOut[];
