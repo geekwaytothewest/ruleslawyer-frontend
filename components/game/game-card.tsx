@@ -4,6 +4,7 @@ import { useAuth } from "@/utilities/swr/useAuth";
 import frontendFetch from "@/utilities/frontendFetch";
 import { useDisclosure } from "@/utilities/useDisclosure";
 import GameModal from "./game-modal";
+import GameCover from "./game-cover";
 import { Skeleton } from "@heroui/react";
 import { BiSolidMessageAltError } from "react-icons/bi";
 import CopyBubbles from "../copy/copy-bubbles";
@@ -67,32 +68,6 @@ function GameCard(props: GameCardProps) {
     onClose: onModalClose,
   });
   const { isOpen, onOpen, onClose } = disclosure;
-
-  // Cover art is no longer inlined in the game JSON; it's streamed from a
-  // dedicated public backend route. Point the <img> straight at it and fall
-  // back to the placeholder icon if the game has no cover (the route 404s,
-  // firing onError).
-  const [coverError, setCoverError] = useState(false);
-
-  // The cover route sends a long-lived Cache-Control header, so the browser
-  // keeps serving the old image after a BGG resync swaps in new art. Bust the
-  // cache by keying a query param on lastBGGSync, which changes on every sync.
-  const coverArtSrc = React.useMemo(() => {
-    const id = game?.id;
-    if (id == null) return null;
-    const base = `${process.env.NEXT_PUBLIC_API_URL}/game/${id}/cover`;
-    return game?.lastBGGSync
-      ? `${base}?v=${encodeURIComponent(game.lastBGGSync)}`
-      : base;
-  }, [game?.id, game?.lastBGGSync]);
-
-  // Reset the error flag whenever the cover source changes — either switching
-  // to a different game or the same game getting new art (e.g. after a save/
-  // resync). Keying only on game.id left the placeholder stuck for a game that
-  // previously had no cover, since coverError stayed true across the refetch.
-  useEffect(() => {
-    setCoverError(false);
-  }, [coverArtSrc]);
 
   useEffect(() => {
     if (gameIn) {
@@ -159,16 +134,7 @@ function GameCard(props: GameCardProps) {
         className="flex items-center border-2 border-gwblue w-full h-46 bg-gwdarkblue hover:bg-gwgreen/[.50] cursor-pointer"
       >
         <div className="flex-col p-3 w-40">
-          {coverArtSrc && !coverError ? (
-            <img
-              src={coverArtSrc}
-              alt={game.name}
-              onError={() => setCoverError(true)}
-              className="w-full max-h-40 object-contain"
-            />
-          ) : (
-            <IoLibrary size={64} />
-          )}
+          <GameCover game={game} />
         </div>
         <div className="flex-col pr-3 w-full">
           <span className="inline-block align-middle h-full">
