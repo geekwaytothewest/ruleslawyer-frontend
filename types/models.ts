@@ -101,6 +101,15 @@ export interface CheckOut {
   submitted: boolean;
 }
 
+/** PlayerEntity — one attendee's participation in a CheckOut (a play). */
+export interface Player {
+  id: number;
+  checkOutId: number;
+  attendeeId: number;
+  rating: number | null;
+  wantToWin: boolean;
+}
+
 /** AttendeeEntity */
 export interface Attendee {
   id: number;
@@ -265,6 +274,47 @@ export interface CopyForEditor extends Copy {
   game: Game;
   collection?: Collection;
   checkOuts?: CheckOut[];
+}
+
+/** CopyWithGameEntity — a copy with its game, as included on a user's checkouts. */
+export interface CopyWithGame extends Copy {
+  game: Game;
+}
+
+/**
+ * CheckOutWithCopyEntity — a checkout with its copy and game. `copy` is null
+ * when no copy is linked (CheckOut.copyId is optional).
+ */
+export interface CheckOutWithCopy extends CheckOut {
+  copy: CopyWithGame | null;
+}
+
+/**
+ * PlayerWithAttendeeEntity — a player at a play's table. Only the attendee's
+ * id and badge name are exposed: these are other people's attendee records.
+ */
+export interface PlayerWithAttendee extends Player {
+  attendee: { id: number; badgeName: string };
+}
+
+/** CheckOutWithCopyAndPlayersEntity — a play's session with everyone at the table. */
+export interface CheckOutWithCopyAndPlayers extends CheckOutWithCopy {
+  players: PlayerWithAttendee[];
+}
+
+/**
+ * PlayWithCheckOutEntity — the user's own Player row plus the convention it
+ * was at (via their badge) and its session.
+ */
+export interface PlayWithCheckOut extends Player {
+  attendee: { convention: { id: number; name: string } };
+  checkOut: CheckOutWithCopyAndPlayers;
+}
+
+/** CheckOutsAndPlaysEntity — `/user/:id/checkOutsAndPlays`, both lists newest first. */
+export interface CheckOutsAndPlays {
+  checkOuts: CheckOutWithCopy[];
+  plays: PlayWithCheckOut[];
 }
 
 /** ConventionCollectionEntity — join row with its resolved collection. */

@@ -1,0 +1,200 @@
+import { render, screen, within } from "@testing-library/react";
+import PlaysPage from "@/app/dashboard/plays/page";
+import { auth0 } from "@/lib/auth0";
+import backendFetch from "@/utilities/backendFetch";
+import type {
+  CheckOutWithCopy,
+  CheckOutsAndPlays,
+  PlayWithCheckOut,
+} from "@/types/models";
+
+jest.mock("@/lib/auth0", () => ({ auth0: { getSession: jest.fn() } }));
+jest.mock("@/utilities/backendFetch", () => jest.fn());
+// AutoRefresh needs the app router (useRouter), which isn't mounted here; its
+// own tests cover the timer. Stub it and assert on the interval it gets.
+jest.mock("@/components/ui/auto-refresh", () => ({
+  __esModule: true,
+  default: ({ intervalMs }: { intervalMs?: number }) => (
+    <div data-testid="auto-refresh" data-interval={intervalMs} />
+  ),
+}));
+
+const getSession = auth0.getSession as jest.Mock;
+const fetchMock = backendFetch as jest.Mock;
+
+function checkOut(
+  id: number,
+  gameName: string,
+  over: Partial<CheckOutWithCopy> = {}
+): CheckOutWithCopy {
+  return {
+    id,
+    attendeeId: 7,
+    checkOut: "2026-04-10T15:00:00Z",
+    checkIn: null,
+    copyId: id,
+    submitted: false,
+    copy: { id, gameId: id, game: { id, name: gameName, lastBGGSync: null } },
+    ...over,
+  } as unknown as CheckOutWithCopy;
+}
+
+const GEEKWAY_2026 = { id: 2, name: "Geekway 2026" };
+const GEEKWAY_2025 = { id: 1, name: "Geekway 2025" };
+
+function play(
+  id: number,
+  gameName: string,
+  convention = GEEKWAY_2026
+): PlayWithCheckOut {
+  const player = {
+    id,
+    checkOutId: id,
+    attendeeId: 7,
+    rating: null,
+    wantToWin: false,
+  };
+  return {
+    ...player,
+    attendee: { convention },
+    checkOut: {
+      ...checkOut(id, gameName, {
+        checkIn: "2026-04-10T17:00:00Z",
+        submitted: true,
+      }),
+      players: [{ ...player, attendee: { id: 7, badgeName: "Ada" } }],
+    },
+  } as unknown as PlayWithCheckOut;
+}
+
+function respond(body: CheckOutsAndPlays, ok = true, status = 200) {
+  fetchMock.mockResolvedValue({ ok, status, json: async () => body });
+}
+
+async function renderPage() {
+  render(await PlaysPage());
+}
+
+const sectionNames = () =>
+  screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+
+const cardsIn = (section: string) =>
+  within(screen.getByRole("region", { name: section }))
+    .getAllByRole("article")
+    .map((a) => a.getAttribute("aria-label"));
+
+describe("Plays page", () => {
+  beforeEach(() => {
+    getSession.mockReset();
+    fetchMock.mockReset();
+    getSession.mockResolvedValue({ user: { email: "ada+con@test.dev" } });
+  });
+
+  it("fetches the signed-in user's checkouts and plays by email", async () => {
+    respond({ checkOuts: [], plays: [] });
+    await renderPage();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "GET",
+      "/user/ada%2Bcon%40test.dev/checkOutsAndPlays"
+    );
+  });
+
+  it("shows checked-out, then checked-in-unsubmitted checkouts, then plays", async () => {
+    respond({
+      checkOuts: [
+        checkOut(1, "Azul"),
+        checkOut(2, "Catan", { checkIn: "2026-04-10T17:00:00Z" }),
+        checkOut(3, "Brass"),
+        checkOut(4, "Dune", { checkIn: "2026-04-10T16:00:00Z" }),
+      ],
+      plays: [play(10, "Ark Nova"), play(11, "Root")],
+    });
+    await renderPage();
+
+    expect(sectionNames()).toEqual([
+      "Checked Out",
+      "Checked In, Not Yet Submitted",
+      "Plays",
+    ]);
+    // Within each section the API's newest-first order is kept.
+    expect(cardsIn("Checked Out")).toEqual([
+      "Checkout of Azul",
+      "Checkout of Brass",
+    ]);
+    expect(cardsIn("Checked In, Not Yet Submitted")).toEqual([
+      "Checkout of Catan",
+      "Checkout of Dune",
+    ]);
+    expect(cardsIn("Plays")).toEqual(["Play of Ark Nova", "Play of Root"]);
+  });
+
+  it("groups plays by convention, most recent convention first", async () => {
+    respond({
+      checkOuts: [],
+      // Newest first, as the API sends them.
+      plays: [
+        play(13, "Root", GEEKWAY_2026),
+        play(12, "Ark Nova", GEEKWAY_2026),
+        play(11, "Brass", GEEKWAY_2025),
+        play(10, "Azul", GEEKWAY_2025),
+      ],
+    });
+    await renderPage();
+
+    const plays = screen.getByRole("region", { name: "Plays" });
+    expect(
+      within(plays)
+        .getAllByRole("heading", { level: 3 })
+        .map((h) => h.textContent)
+    ).toEqual(["Geekway 2026", "Geekway 2025"]);
+    expect(cardsIn("Geekway 2026")).toEqual(["Play of Root", "Play of Ark Nova"]);
+    expect(cardsIn("Geekway 2025")).toEqual(["Play of Brass", "Play of Azul"]);
+  });
+
+  it("never lists a submitted checkout, whether or not it was checked in", async () => {
+    respond({
+      checkOuts: [
+        checkOut(1, "Azul", {
+          checkIn: "2026-04-10T17:00:00Z",
+          submitted: true,
+        }),
+        checkOut(2, "Catan", { checkIn: null, submitted: true }),
+      ],
+      plays: [],
+    });
+    await renderPage();
+
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+    expect(sectionNames()).toEqual(["Plays"]);
+  });
+
+  it("hides empty checkout sections and says when there are no plays", async () => {
+    respond({ checkOuts: [], plays: [] });
+    await renderPage();
+
+    expect(sectionNames()).toEqual(["Plays"]);
+    expect(screen.getByText("No plays recorded yet.")).toBeInTheDocument();
+  });
+
+  it("refreshes its data every minute", async () => {
+    respond({ checkOuts: [], plays: [] });
+    await renderPage();
+    expect(screen.getByTestId("auto-refresh")).toHaveAttribute(
+      "data-interval",
+      "60000"
+    );
+  });
+
+  it("throws to the error boundary when the request fails", async () => {
+    respond({ checkOuts: [], plays: [] }, false, 500);
+    await expect(PlaysPage()).rejects.toThrow("HTTP 500");
+  });
+
+  it("asks a signed-out visitor to sign in without fetching", async () => {
+    getSession.mockResolvedValue(null);
+    await renderPage();
+
+    expect(screen.getByText("Sign in to see your plays.")).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

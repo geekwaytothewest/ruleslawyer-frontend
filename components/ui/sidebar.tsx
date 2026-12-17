@@ -9,7 +9,7 @@ import { Spinner } from "@heroui/react";
 import usePermissions from "@/utilities/swr/usePermissions";
 import { FaBuildingFlag, FaPeopleLine, FaAnglesLeft, FaAnglesRight } from "react-icons/fa6";
 import { IoLibrary } from "react-icons/io5";
-import { GiPawn } from "react-icons/gi";
+import { GiMeeple, GiPawn } from "react-icons/gi";
 import { SIDEBAR_STORAGE_KEY } from "@/utilities/constants";
 import { useUser } from "@auth0/nextjs-auth0";
 
@@ -339,6 +339,46 @@ export default function SideBar({
               </div>
             </Link>
           )}
+          {permissions.conventions.data.some(con => con.attendee) &&
+            <Link className="group"
+              aria-label="Your Plays"
+              href="/dashboard/plays">
+              <div
+                className={clsx(
+                  "text-center border-b-2 border-gwblue group-hover:bg-gwblue p-2",
+                  {
+                    "bg-transparent border-right-0": pathname?.startsWith(
+                      `/dashboard/plays`
+                    ),
+                  },
+                  {
+                    "bg-gwgreen border-right-2": !pathname?.startsWith(
+                      `/dashboard/plays`
+                    ),
+                  }
+                )}
+              >
+                <GiMeeple
+                  className={clsx(
+                    "text-4xl mx-auto",
+                    !collapsed && "mb-2",
+                    {
+                      "text-gwgreen group-hover:text-gwdarkgreen": pathname?.startsWith(
+                        `/dashboard/plays`
+                      ),
+                    },
+                    {
+                      "text-gwdarkblue group-hover:text-gwdarkgreen": !pathname?.startsWith(
+                        `/dashboard/plays`
+                      ),
+                    }
+                  )}
+                />
+
+                {!collapsed && "Your Plays"}
+              </div>
+            </Link>
+          }
       </div>
       <div className="text-center pt-10 bg-gwdarkgreen h-48 rounded-br-lg ">
         {user?.picture && (
