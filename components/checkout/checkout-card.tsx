@@ -4,6 +4,8 @@ import GameCover from "../game/game-cover";
 import { formatDateTime, formatDuration } from "@/utilities/formatTime";
 import { CheckOutWithCopy } from "@/types/models";
 
+const HOUR_MS = 60 * 60 * 1000;
+
 interface CheckOutCardProps {
   checkOut: CheckOutWithCopy;
 }
@@ -21,6 +23,14 @@ function CheckOutCard({ checkOut }: CheckOutCardProps) {
     const interval = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(interval);
   }, [isOut]);
+
+  const elapsed = now - new Date(checkOut.checkOut).getTime();
+  const elapsedColor =
+    elapsed >= 3 * HOUR_MS
+      ? "text-gwred"
+      : elapsed >= 2 * HOUR_MS
+        ? "text-yellow-400"
+        : "text-gwgreen";
 
   return (
     <article
@@ -53,9 +63,7 @@ function CheckOutCard({ checkOut }: CheckOutCardProps) {
           ) : (
             <>
               <dt>Out for</dt>
-              <dd className="text-gwgreen">
-                {formatDuration(now - new Date(checkOut.checkOut).getTime())}
-              </dd>
+              <dd className={elapsedColor}>{formatDuration(elapsed)}</dd>
             </>
           )}
         </dl>
