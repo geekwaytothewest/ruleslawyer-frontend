@@ -342,26 +342,30 @@ export default function ConventionInfo(props: ConventionInfoProps) {
             </SimpleTooltip>
           )}
 
-          <SimpleTooltip
-            content={"Legacy Play Prize Entry Frontend"}
-            showArrow={true}
-            color="success"
-            delay={1000}
-            classNames={{
-              content: "max-w-[125px] text-center",
-            }}
-          >
-            <span className="text-3xl inline-flex items-center hover:cursor-pointer">
-              <Link
-                target="_blank"
-                aria-label="Legacy Play Prize Entry Frontend (opens in new tab)"
-                className="text-white hover:text-gwgreen"
-                href={`${legacyUrls.playPrizeEntryUrl}/org/${String(convention.organizationId)}/con/${String(convention.id)}`}
-              >
-                <FaTrophy aria-hidden="true" className="h-8 w-auto" />
-              </Link>
-            </span>
-          </SimpleTooltip>
+          {readOnly ? (
+            null
+          ) : (
+            <SimpleTooltip
+              content={"Legacy Play Prize Entry Frontend"}
+              showArrow={true}
+              color="success"
+              delay={1000}
+              classNames={{
+                content: "max-w-[125px] text-center",
+              }}
+            >
+              <span className="text-3xl inline-flex items-center hover:cursor-pointer">
+                <Link
+                  target="_blank"
+                  aria-label="Legacy Play Prize Entry Frontend (opens in new tab)"
+                  className="text-white hover:text-gwgreen"
+                  href={`${legacyUrls.playPrizeEntryUrl}/org/${String(convention.organizationId)}/con/${String(convention.id)}`}
+                >
+                  <FaTrophy aria-hidden="true" className="h-8 w-auto" />
+                </Link>
+              </span>
+            </SimpleTooltip>
+          )}
         </div>
 
         <p hidden={!convention.type}>

@@ -136,6 +136,15 @@ export interface Attendee {
   lostBadge: boolean;
 }
 
+/**
+ * AttendeeWithConventionEntity — one of a user's badges (`/user/:id/badges`),
+ * with the convention it is for and its pronouns.
+ */
+export interface AttendeeWithConvention extends Attendee {
+  convention: { id: number; name: string };
+  pronouns: { id: number; pronouns: string } | null;
+}
+
 /** ConventionEntity (logo/logoSquare: Bytes). */
 export interface Convention {
   id: number;
