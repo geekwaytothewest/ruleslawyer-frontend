@@ -74,14 +74,25 @@ async function fetchPlayEntry(
   }
 }
 
-// Why no play can be entered for this checkout, or null if one can. Play &
-// Win comes first: checkouts outside it are created already submitted.
+// A submitted checkout with players has a play to edit. (One with none was
+// made outside Play & Win: those are created submitted.)
+const isEntered = (checkOut: PlayEntryCheckOut) =>
+  checkOut.submitted && checkOut.players.length > 0;
+
+// Why no play can be entered or edited for this checkout, or null if one can.
+// Play & Win comes first: checkouts outside it are created already submitted,
+// with no players, and stay that way if their collection joins Play & Win.
+// Then whether staff have closed Play & Win at the convention.
 function blockedReason(checkOut: PlayEntryCheckOut, name: string) {
-  if (!checkOut.copy?.collection.allowWinning) {
+  if (
+    !checkOut.copy?.collection.allowWinning ||
+    (checkOut.submitted && !isEntered(checkOut))
+  ) {
     return `${name} isn't part of Play & Win, so there's no play to enter for it.`;
   }
-  if (checkOut.submitted) {
-    return `The play for ${name} has already been entered.`;
+  // A backend that predates the flag leaves it out, which reads as open.
+  if (checkOut.attendee.convention.playAndWinOpen === false) {
+    return `Play & Win is closed for ${checkOut.attendee.convention.name}, so plays can no longer be entered or changed.`;
   }
   if (checkOut.checkIn === null) {
     return `${name} is still checked out. Once it's checked back in at the library, come back here to enter your play.`;
@@ -92,7 +103,8 @@ function blockedReason(checkOut: PlayEntryCheckOut, name: string) {
 /**
  * Enter a Play & Win play for one of the signed-in user's own checkouts:
  * choose who played, whether each wants to be entered to win, and optional
- * ratings, then review and submit. playId is the checkout's id.
+ * ratings, then review and submit. Once entered, the same form edits it,
+ * starting from what was entered. playId is the checkout's id.
  */
 export default function PlayEntryForm({ playId }: { playId: number }) {
   const session = useAuth();
@@ -113,7 +125,9 @@ export default function PlayEntryForm({ playId }: { playId: number }) {
     // Don't swap the checkout out from under someone mid-entry.
     { revalidateOnFocus: false, revalidateOnReconnect: false }
   );
-  const [isDone, setDone] = useState(false);
+  // Set once the play is saved: whether that was an edit, kept so the page
+  // keeps saying what was done after the checkout reloads as entered.
+  const [savedEdit, setSavedEdit] = useState<boolean | null>(null);
 
   if (session.status === "unauthenticated") {
     return <p>Sign in to enter your plays.</p>;
@@ -149,18 +163,27 @@ export default function PlayEntryForm({ playId }: { playId: number }) {
 
   const name = checkOut.copy?.game.name || "[unknown game]";
   const reason = blockedReason(checkOut, name);
+  const isEditing = savedEdit ?? isEntered(checkOut);
 
   return (
-    <Shell>
+    <Shell title={isEditing ? "Edit Your Play" : "Enter a Play"}>
       <CheckOutSummary checkOut={checkOut} name={name} />
-      {isDone ? (
+      {savedEdit !== null ? (
         <section
           aria-labelledby="done-heading"
           className="flex flex-col gap-3 max-w-2xl border-2 border-gwgreen bg-gwdarkblue p-5"
         >
-          <h2 id="done-heading">Play entered!</h2>
+          <h2 id="done-heading">{isEditing ? "Play updated!" : "Play entered!"}</h2>
           <p>
-            Your play of <em>{name}</em> was entered successfully.
+            {isEditing ? (
+              <>
+                Your changes to your play of <em>{name}</em> were saved.
+              </>
+            ) : (
+              <>
+                Your play of <em>{name}</em> was entered successfully.
+              </>
+            )}
           </p>
           <p>Get out there, play games, and have fun!</p>
           <Link
@@ -174,10 +197,18 @@ export default function PlayEntryForm({ playId }: { playId: number }) {
         <Notice>{reason}</Notice>
       ) : (
         <PlayEntrySteps
+          // Remount when the checkout switches between entering and editing
+          // (a conflict reload), so the players start over from what's saved.
+          key={isEditing ? "edit" : "enter"}
           checkOut={checkOut}
+          isEditing={isEditing}
           playUrl={playUrl}
           token={token}
-          onSubmitted={() => setDone(true)}
+          onSubmitted={() => {
+            setSavedEdit(isEditing);
+            // So coming back to edit starts from what was just saved.
+            mutate();
+          }}
           // The checkout changed elsewhere (e.g. entered on another device):
           // reload it so the page explains why it can't take a play now.
           onConflict={() => mutate()}
@@ -187,7 +218,13 @@ export default function PlayEntryForm({ playId }: { playId: number }) {
   );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({
+  title = "Enter a Play",
+  children,
+}: {
+  title?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-10 pb-10">
       <Link
@@ -196,7 +233,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       >
         <FaArrowLeft aria-hidden="true" /> Your Plays
       </Link>
-      <h1>Enter a Play</h1>
+      <h1>{title}</h1>
       {children}
     </div>
   );
@@ -259,12 +296,14 @@ function CheckOutSummary({
 
 function PlayEntrySteps({
   checkOut,
+  isEditing,
   playUrl,
   token,
   onSubmitted,
   onConflict,
 }: {
   checkOut: PlayEntryCheckOut;
+  isEditing: boolean;
   playUrl: string;
   token: string;
   onSubmitted: () => void;
@@ -275,16 +314,27 @@ function PlayEntrySteps({
     (checkOut.copy?.game.maxPlayers ?? DEFAULT_MAX_PLAYERS) + 1;
 
   const [step, setStep] = useState<"enter" | "review">("enter");
-  // The user borrowed the game, so they start at the table.
-  const [players, setPlayers] = useState<EnteredPlayer[]>(() => [
-    {
-      attendeeId: me.id,
-      badgeName: me.badgeName,
-      badgeNumber: me.badgeNumber,
-      rating: null,
-      wantToWin: true,
-    },
-  ]);
+  // An edit starts from what was entered. A new play starts with the user at
+  // the table, since they borrowed the game.
+  const [players, setPlayers] = useState<EnteredPlayer[]>(() =>
+    isEditing
+      ? checkOut.players.map((p) => ({
+          attendeeId: p.attendeeId,
+          badgeName: p.attendee.badgeName,
+          badgeNumber: p.attendee.badgeNumber,
+          rating: p.rating,
+          wantToWin: p.wantToWin,
+        }))
+      : [
+          {
+            attendeeId: me.id,
+            badgeName: me.badgeName,
+            badgeNumber: me.badgeNumber,
+            rating: null,
+            wantToWin: true,
+          },
+        ]
+  );
   const [isSubmitting, setSubmitting] = useState(false);
 
   const updatePlayer = (attendeeId: number, change: Partial<EnteredPlayer>) =>
@@ -318,7 +368,8 @@ function PlayEntrySteps({
     setSubmitting(true);
 
     frontendFetch(
-      "POST",
+      // Entering creates the play; editing replaces its players.
+      isEditing ? "PUT" : "POST",
       playUrl,
       {
         players: players.map(({ attendeeId, rating, wantToWin }) => ({
@@ -332,7 +383,7 @@ function PlayEntrySteps({
       .then(async (res) => {
         if (!res.ok) {
           setSubmitting(false);
-          await toastPlaySubmitError(res);
+          await toastPlaySubmitError(res, { editing: isEditing });
           if (res.status === 409) onConflict();
           return;
         }
@@ -353,8 +404,8 @@ function PlayEntrySteps({
         <div>
           <h2 id="review-heading">Review Your Play</h2>
           <p className="text-sm text-gwlightblue">
-            Make a mistake? Go back to fix it. If it&apos;s all good, submit
-            your play!
+            Make a mistake? Go back to fix it. If it&apos;s all good,{" "}
+            {isEditing ? "save your changes!" : "submit your play!"}
           </p>
         </div>
 
@@ -398,7 +449,13 @@ function PlayEntrySteps({
             isDisabled={isSubmitting || players.length === 0}
             onPress={submit}
           >
-            {isSubmitting ? "Submitting..." : "Submit Play"}
+            {isEditing
+              ? isSubmitting
+                ? "Saving..."
+                : "Save Changes"
+              : isSubmitting
+                ? "Submitting..."
+                : "Submit Play"}
           </Button>
         </div>
       </section>

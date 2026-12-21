@@ -221,6 +221,10 @@ describe("toastPlaySubmitError", () => {
     ["already submitted", "A play has already been entered for this game."],
     ["too many players", "There are more players than this game allows."],
     ["player not in convention", "Every player must have a badge for this convention."],
+    [
+      "play and win closed",
+      "Play & Win is closed for this convention, so plays can no longer be entered or changed.",
+    ],
   ])("translates the server's reason %p", async (message, description) => {
     await toastPlaySubmitError(res(409, JSON.stringify({ message })));
     expect(lastToast().description).toBe(description);
@@ -234,5 +238,26 @@ describe("toastPlaySubmitError", () => {
   it("uses generic copy for a 5xx", async () => {
     await toastPlaySubmitError(res(500, JSON.stringify({ message: "already submitted" })));
     expect(lastToast().description).toBe(GENERIC);
+  });
+
+  describe("when editing", () => {
+    it("titles the toast for saving, with the same reasons", async () => {
+      await toastPlaySubmitError(
+        res(409, JSON.stringify({ message: "no play to edit" })),
+        { editing: true }
+      );
+      expect(lastToast()).toEqual({
+        title: "Unable to save play",
+        description: "No play has been entered for this game yet.",
+        variant: "danger",
+      });
+    });
+
+    it("uses generic saving copy for a 5xx", async () => {
+      await toastPlaySubmitError(res(500), { editing: true });
+      expect(lastToast().description).toBe(
+        "Something went wrong saving your play."
+      );
+    });
   });
 });

@@ -86,4 +86,14 @@ describe("PlayCard", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
+
+  it("shows an Edit Play button only when given where to edit", () => {
+    const { rerender } = render(<PlayCard play={makePlay()} />);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+
+    rerender(<PlayCard play={makePlay()} editHref="/dashboard/play/1" />);
+    const link = screen.getByRole("link", { name: /^Edit Play for / });
+    expect(link).toHaveAttribute("href", "/dashboard/play/1");
+    expect(link).toHaveTextContent("Edit Play");
+  });
 });
