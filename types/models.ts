@@ -176,6 +176,11 @@ export interface Convention {
   size: number | null;
   cancelled: boolean;
   tteConventionId: string | null;
+  /**
+   * Whether Play & Win plays can still be entered or edited. Staff close it
+   * to cut off entries.
+   */
+  playAndWinOpen: boolean;
 }
 
 /** ConventionTypeEntity (logo/logoSquare: Bytes). */
@@ -331,17 +336,32 @@ export interface CheckOutWithCopyAndPlayers extends CheckOutWithCopy {
 }
 
 /**
+ * PlayConventionEntity — the convention a play or checkout was at.
+ * `playAndWinOpen` says whether plays there can still be entered or edited.
+ */
+export interface PlayConvention {
+  id: number;
+  name: string;
+  playAndWinOpen: boolean;
+}
+
+/**
  * PlayWithCheckOutEntity — the user's own Player row plus the convention it
  * was at (via their badge) and its session.
  */
 export interface PlayWithCheckOut extends Player {
-  attendee: { convention: { id: number; name: string } };
+  attendee: { convention: PlayConvention };
   checkOut: CheckOutWithCopyAndPlayers;
+}
+
+/** UserCheckOutEntity — one of the user's checkouts, with its convention. */
+export interface UserCheckOut extends CheckOutWithCopy {
+  attendee: { convention: PlayConvention };
 }
 
 /** CheckOutsAndPlaysEntity — `/user/:id/checkOutsAndPlays`, both lists newest first. */
 export interface CheckOutsAndPlays {
-  checkOuts: CheckOutWithCopy[];
+  checkOuts: UserCheckOut[];
   plays: PlayWithCheckOut[];
 }
 
@@ -370,7 +390,7 @@ export interface PlayEntryCheckOut extends CheckOut {
     badgeName: string;
     badgeNumber: string;
     conventionId: number;
-    convention: { id: number; name: string };
+    convention: PlayConvention;
   };
   /**
    * Who was entered on the play, in the order entered: empty until it is

@@ -46,7 +46,7 @@ function entry(over: Partial<PlayEntryCheckOut> = {}): PlayEntryCheckOut {
       badgeName: "Ada",
       badgeNumber: "7",
       conventionId: 2,
-      convention: { id: 2, name: "Geekway 2026" },
+      convention: { id: 2, name: "Geekway 2026", playAndWinOpen: true },
     },
     players: [],
     ...over,
@@ -211,6 +211,28 @@ describe("PlayEntryForm", () => {
       /isn't part of Play & Win/,
     ],
     ["still checked out", { checkIn: null }, /is still checked out/],
+    [
+      "Play & Win closed",
+      {
+        attendee: {
+          ...entry().attendee,
+          convention: { ...entry().attendee.convention, playAndWinOpen: false },
+        },
+      },
+      /Play & Win is closed for Geekway 2026/,
+    ],
+    [
+      // Editing is cut off too.
+      "Play & Win closed, already entered",
+      {
+        ...entered(),
+        attendee: {
+          ...entry().attendee,
+          convention: { ...entry().attendee.convention, playAndWinOpen: false },
+        },
+      },
+      /Play & Win is closed for Geekway 2026/,
+    ],
   ])(
     "explains why no play can be entered (%s)",
     async (_label, over, message) => {

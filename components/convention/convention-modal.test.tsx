@@ -48,9 +48,13 @@ function makeConvention(over: Partial<Convention> = {}): Convention {
     tteConventionId: "tte-1",
     startDate: "2026-07-01T15:00:00.000Z",
     endDate: "2026-07-05T15:00:00.000Z",
+    playAndWinOpen: true,
     ...over,
   } as Convention;
 }
+
+const playAndWinOpen = () =>
+  screen.getByRole("checkbox", { name: "Play & Win open" });
 
 describe("ConventionModal", () => {
   beforeEach(() => {
@@ -138,5 +142,91 @@ describe("ConventionModal", () => {
 
     await screen.findByText("Edit Convention");
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+  });
+
+  describe("Play & Win open", () => {
+    it("starts a new convention open, and sends that", async () => {
+      render(<ConventionModal organizationId={7} disclosure={openDisclosure()} />);
+
+      await userEvent.type(await screen.findByLabelText("Name"), "New Con");
+      expect(playAndWinOpen()).toBeChecked();
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      const call = fetchMock.mock.calls.find(
+        (c) => c[0] === "POST" && c[1] === "/org/7/con"
+      );
+      expect(call![2]).toMatchObject({ playAndWinOpen: true });
+    });
+
+    it("shows a closed convention as closed", async () => {
+      render(
+        <ConventionModal
+          conventionIn={makeConvention({ playAndWinOpen: false })}
+          conventionId={5}
+          organizationId={7}
+          disclosure={openDisclosure()}
+        />
+      );
+
+      await screen.findByText("Edit Convention");
+      expect(playAndWinOpen()).not.toBeChecked();
+    });
+
+    it("closes it to cut off entries, and reopens it", async () => {
+      render(
+        <ConventionModal
+          conventionIn={makeConvention()}
+          conventionId={5}
+          organizationId={7}
+          disclosure={openDisclosure()}
+        />
+      );
+      await screen.findByText("Edit Convention");
+
+      await userEvent.click(playAndWinOpen());
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      const puts = () =>
+        fetchMock.mock.calls.filter((c) => c[0] === "PUT" && c[1] === "/con/5");
+      expect(puts()[0][2]).toMatchObject({ playAndWinOpen: false });
+
+      await userEvent.click(playAndWinOpen());
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(puts()[1][2]).toMatchObject({ playAndWinOpen: true });
+    });
+
+    it("prefills it from a fetched convention", async () => {
+      fetchMock.mockImplementation(async (_method: string, url: string) => ({
+        ok: true,
+        json: async () =>
+          url === "/con/5"
+            ? makeConvention({ playAndWinOpen: false })
+            : [{ id: 1, name: "Annual" }],
+      }));
+      render(
+        <ConventionModal
+          conventionId={5}
+          organizationId={7}
+          disclosure={openDisclosure()}
+        />
+      );
+
+      await screen.findByText("Edit Convention");
+      await waitFor(() => expect(playAndWinOpen()).not.toBeChecked());
+    });
+
+    it("can't be changed by read-only viewers", async () => {
+      mockPermissions({ superAdmin: false });
+      render(
+        <ConventionModal
+          conventionIn={makeConvention()}
+          conventionId={5}
+          organizationId={7}
+          disclosure={openDisclosure()}
+        />
+      );
+
+      await screen.findByText("Edit Convention");
+      expect(playAndWinOpen()).toBeDisabled();
+    });
   });
 });

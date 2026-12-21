@@ -3,9 +3,10 @@ import PlaysPage from "@/app/dashboard/plays/page";
 import { auth0 } from "@/lib/auth0";
 import backendFetch from "@/utilities/backendFetch";
 import type {
-  CheckOutWithCopy,
   CheckOutsAndPlays,
+  PlayConvention,
   PlayWithCheckOut,
+  UserCheckOut,
 } from "@/types/models";
 
 jest.mock("@/lib/auth0", () => ({ auth0: { getSession: jest.fn() } }));
@@ -22,11 +23,22 @@ jest.mock("@/components/ui/auto-refresh", () => ({
 const getSession = auth0.getSession as jest.Mock;
 const fetchMock = backendFetch as jest.Mock;
 
+const GEEKWAY_2026: PlayConvention = {
+  id: 2,
+  name: "Geekway 2026",
+  playAndWinOpen: true,
+};
+const GEEKWAY_2025: PlayConvention = {
+  id: 1,
+  name: "Geekway 2025",
+  playAndWinOpen: true,
+};
+
 function checkOut(
   id: number,
   gameName: string,
-  over: Partial<CheckOutWithCopy> = {}
-): CheckOutWithCopy {
+  over: Partial<UserCheckOut> = {}
+): UserCheckOut {
   return {
     id,
     attendeeId: 7,
@@ -35,12 +47,10 @@ function checkOut(
     copyId: id,
     submitted: false,
     copy: { id, gameId: id, game: { id, name: gameName, lastBGGSync: null } },
+    attendee: { convention: GEEKWAY_2026 },
     ...over,
-  } as unknown as CheckOutWithCopy;
+  } as unknown as UserCheckOut;
 }
-
-const GEEKWAY_2026 = { id: 2, name: "Geekway 2026" };
-const GEEKWAY_2025 = { id: 1, name: "Geekway 2025" };
 
 function play(
   id: number,
@@ -221,11 +231,11 @@ describe("Plays page", () => {
       name: allowWinning ? "Play & Win" : "Library",
       allowWinning,
     });
-    const withCollection = (c: CheckOutWithCopy, allowWinning: boolean) =>
+    const withCollection = (c: UserCheckOut, allowWinning: boolean) =>
       ({
         ...c,
         copy: { ...c.copy, collection: collection(allowWinning) },
-      }) as unknown as CheckOutWithCopy;
+      }) as unknown as UserCheckOut;
     const checkedIn = { checkIn: "2026-04-10T17:00:00Z" };
 
     respond({
@@ -263,9 +273,10 @@ describe("Plays page", () => {
     // Someone else checked Brass out and listed the user as a player.
     const brass = inCollection(play(3, "Brass"), pw);
 
+    const entered = { checkIn: "2026-04-10T17:00:00Z", submitted: true };
     respond({
       // The user's own checkouts: submitted and checked in, so not listed.
-      checkOuts: [azul.checkOut, catan.checkOut],
+      checkOuts: [checkOut(1, "Azul", entered), checkOut(2, "Catan", entered)],
       plays: [azul, catan, brass],
     });
     await renderPage();
@@ -277,5 +288,71 @@ describe("Plays page", () => {
     expect(
       screen.getByRole("article", { name: "Play of Azul" })
     ).toContainElement(links[0]);
+  });
+
+  describe("once Play & Win is closed at a convention", () => {
+    const closed: PlayConvention = { ...GEEKWAY_2025, playAndWinOpen: false };
+    const pw = { id: 5, name: "Play & Win", allowWinning: true };
+    const checkedIn = { checkIn: "2026-04-10T17:00:00Z" };
+
+    it("hides its checked-in checkouts still waiting on a play, but not other conventions'", async () => {
+      const atClosed = (c: UserCheckOut) =>
+        ({ ...c, attendee: { convention: closed } }) as UserCheckOut;
+      respond({
+        checkOuts: [
+          checkOut(1, "Azul", checkedIn),
+          atClosed(checkOut(2, "Catan", checkedIn)),
+          // Still out: a loan is listed whatever Play & Win's state.
+          atClosed(checkOut(3, "Brass")),
+        ],
+        plays: [],
+      });
+      await renderPage();
+
+      expect(
+        screen.getByRole("article", { name: "Checkout of Azul" })
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("article", { name: "Checkout of Catan" })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("article", { name: "Checkout of Brass" })
+      ).toBeInTheDocument();
+    });
+
+    it("hides the section when nothing is left in it", async () => {
+      respond({
+        checkOuts: [
+          {
+            ...checkOut(2, "Catan", checkedIn),
+            attendee: { convention: closed },
+          } as UserCheckOut,
+        ],
+        plays: [],
+      });
+      await renderPage();
+
+      expect(sectionNames()).toEqual(["Plays"]);
+    });
+
+    it("stops offering to edit the plays entered there", async () => {
+      const azul = {
+        ...play(1, "Azul", closed),
+        checkOut: {
+          ...play(1, "Azul").checkOut,
+          copy: { ...play(1, "Azul").checkOut.copy, collection: pw },
+        },
+      } as unknown as PlayWithCheckOut;
+      respond({
+        checkOuts: [checkOut(1, "Azul", { ...checkedIn, submitted: true })],
+        plays: [azul],
+      });
+      await renderPage();
+
+      expect(
+        screen.getByRole("article", { name: "Play of Azul" })
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    });
   });
 });

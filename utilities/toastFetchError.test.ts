@@ -221,6 +221,10 @@ describe("toastPlaySubmitError", () => {
     ["already submitted", "A play has already been entered for this game."],
     ["too many players", "There are more players than this game allows."],
     ["player not in convention", "Every player must have a badge for this convention."],
+    [
+      "play and win closed",
+      "Play & Win is closed for this convention, so plays can no longer be entered or changed.",
+    ],
   ])("translates the server's reason %p", async (message, description) => {
     await toastPlaySubmitError(res(409, JSON.stringify({ message })));
     expect(lastToast().description).toBe(description);

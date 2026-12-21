@@ -6,8 +6,16 @@ import AutoRefresh from "@/components/ui/auto-refresh";
 import {
   CheckOutsAndPlays,
   CheckOutWithCopy,
+  PlayConvention,
   PlayWithCheckOut,
+  UserCheckOut,
 } from "@/types/models";
+
+// Whether plays at a convention can still be entered or edited. Staff close
+// Play & Win to cut off entries. A backend that predates the flag leaves it
+// (or the checkout's convention) out, which reads as open, as it was then.
+const isOpen = (convention: PlayConvention | undefined) =>
+  convention?.playAndWinOpen !== false;
 
 // A play can be entered for a checked-in, unsubmitted checkout of a Play & Win
 // copy; those cards link to the play entry form. (A backend that predates
@@ -17,10 +25,12 @@ function canEnterPlay(c: CheckOutWithCopy) {
 }
 
 // A play can be edited by whoever's badge checked the game out (one of the
-// user's checkouts), while its copy is in Play & Win.
+// user's checkouts), while its copy is in Play & Win and Play & Win is open.
 function canEditPlay(p: PlayWithCheckOut, ownCheckOutIds: Set<number>) {
   return (
-    ownCheckOutIds.has(p.checkOutId) && !!p.checkOut.copy?.collection?.allowWinning
+    ownCheckOutIds.has(p.checkOutId) &&
+    !!p.checkOut.copy?.collection?.allowWinning &&
+    isOpen(p.attendee.convention)
   );
 }
 
@@ -74,10 +84,15 @@ export default async function Plays() {
 
   // Every checkout still out is listed, submitted or not (checkouts outside
   // Play & Win are created already submitted). Once checked in, only those
-  // still waiting on a play are listed: a submitted one shows up under Plays
-  // instead. Both lists arrive newest first.
+  // still waiting on a play are listed, and only while Play & Win is open at
+  // their convention: a submitted one shows up under Plays instead, and once
+  // closed, no play can be entered for the rest. Both lists arrive newest
+  // first.
   const checkedOut = checkOuts.filter((c) => c.checkIn === null);
-  const checkedIn = checkOuts.filter((c) => c.checkIn !== null && !c.submitted);
+  const checkedIn = checkOuts.filter(
+    (c: UserCheckOut) =>
+      c.checkIn !== null && !c.submitted && isOpen(c.attendee?.convention)
+  );
   // Every checkout on the user's badges, so plays they entered can be edited.
   const ownCheckOutIds = new Set(checkOuts.map((c) => c.id));
 

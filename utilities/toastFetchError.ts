@@ -201,6 +201,8 @@ export async function toastRegistrationError(res: Response) {
 const PLAY_SUBMIT_REASONS: Record<string, string> = {
   "already submitted": "A play has already been entered for this game.",
   "no play to edit": "No play has been entered for this game yet.",
+  "play and win closed":
+    "Play & Win is closed for this convention, so plays can no longer be entered or changed.",
   "not checked in": "This game hasn't been checked in yet.",
   "not a play and win game": "This game isn't part of Play & Win.",
   "too many players": "There are more players than this game allows.",

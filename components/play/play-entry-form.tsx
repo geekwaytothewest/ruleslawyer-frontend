@@ -82,12 +82,17 @@ const isEntered = (checkOut: PlayEntryCheckOut) =>
 // Why no play can be entered or edited for this checkout, or null if one can.
 // Play & Win comes first: checkouts outside it are created already submitted,
 // with no players, and stay that way if their collection joins Play & Win.
+// Then whether staff have closed Play & Win at the convention.
 function blockedReason(checkOut: PlayEntryCheckOut, name: string) {
   if (
     !checkOut.copy?.collection.allowWinning ||
     (checkOut.submitted && !isEntered(checkOut))
   ) {
     return `${name} isn't part of Play & Win, so there's no play to enter for it.`;
+  }
+  // A backend that predates the flag leaves it out, which reads as open.
+  if (checkOut.attendee.convention.playAndWinOpen === false) {
+    return `Play & Win is closed for ${checkOut.attendee.convention.name}, so plays can no longer be entered or changed.`;
   }
   if (checkOut.checkIn === null) {
     return `${name} is still checked out. Once it's checked back in at the library, come back here to enter your play.`;

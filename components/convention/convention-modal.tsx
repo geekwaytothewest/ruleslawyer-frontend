@@ -5,6 +5,7 @@ import { Button, Modal } from "@heroui/react";
 import { SimpleTextField } from "@/components/ui/simple-field";
 import { SimpleSelect, SimpleSelectItem } from "@/components/ui/simple-select";
 import { SimpleDatePicker } from "@/components/ui/simple-datepicker";
+import { SimpleCheckbox } from "@/components/ui/simple-checkbox";
 import { useAuth } from "@/utilities/swr/useAuth";
 import React, { useEffect, useState } from "react";
 import usePermissions from "@/utilities/swr/usePermissions";
@@ -44,6 +45,9 @@ export default function ConventionModal(props: ConventionModalProps) {
   const [startTime, setStartTime] = useState<ZonedDateTime | null>(now(getLocalTimeZone()).set({second: 0, millisecond: 0}));
   const [endDate, setEndDate] = useState<ZonedDateTime | null>(null);
   const [endTime, setEndTime] = useState<ZonedDateTime | null>(null);
+  // Whether attendees can still enter and edit Play & Win plays. New
+  // conventions start open.
+  const [playAndWinOpen, setPlayAndWinOpen] = useState(true);
   const [readOnly, setReadOnly] = useState(true);
   const { permissions, isLoading: isLoadingPermissions } = usePermissions();
 
@@ -62,6 +66,7 @@ export default function ConventionModal(props: ConventionModalProps) {
           tteConventionId: tteConventionId,
           startDate: startDate?.toAbsoluteString(),
           endDate: endDate?.toAbsoluteString(),
+          playAndWinOpen: playAndWinOpen,
           type: {
             connect: {
               id: conventionTypeId,
@@ -94,6 +99,7 @@ export default function ConventionModal(props: ConventionModalProps) {
           tteConventionId: tteConventionId,
           startDate: startDate?.toAbsoluteString(),
           endDate: endDate?.toAbsoluteString(),
+          playAndWinOpen: playAndWinOpen,
           type: {
             connect: {
               id: conventionTypeId,
@@ -127,6 +133,8 @@ export default function ConventionModal(props: ConventionModalProps) {
       setConventionTheme(conventionIn.theme);
       setTTEConventionId(conventionIn.tteConventionId);
       setConventionTypeId(conventionIn.typeId);
+      // A backend that predates the flag leaves it out: it was open then.
+      setPlayAndWinOpen(conventionIn.playAndWinOpen ?? true);
 
       const parsedStart = parseAbsoluteToLocal(conventionIn.startDate).set({second: 0, millisecond: 0});
       const parsedEnd = parseAbsoluteToLocal(conventionIn.endDate).set({second: 0, millisecond: 0});
@@ -147,6 +155,7 @@ export default function ConventionModal(props: ConventionModalProps) {
           setConventionTheme(data.theme);
           setTTEConventionId(data.tteConventionId);
           setConventionTypeId(data.typeId);
+          setPlayAndWinOpen(data.playAndWinOpen ?? true);
 
           const parsedStart = parseAbsoluteToLocal(data.startDate).set({second: 0, millisecond: 0});
           const parsedEnd = parseAbsoluteToLocal(data.endDate).set({second: 0, millisecond: 0});
@@ -315,6 +324,20 @@ export default function ConventionModal(props: ConventionModalProps) {
                     }
                     defaultValue={endDate}
                   />
+                  <div className="flex flex-col gap-1 mt-2">
+                    <SimpleCheckbox
+                      id="playAndWinOpen"
+                      label="Play & Win open"
+                      isSelected={playAndWinOpen}
+                      onChange={setPlayAndWinOpen}
+                      isDisabled={readOnly}
+                    />
+                    <p className="text-sm text-gwlightblue">
+                      While open, attendees can enter and edit their Play &amp;
+                      Win plays. Uncheck to cut off entries, e.g. before the
+                      drawing.
+                    </p>
+                  </div>
                 </Modal.Body>
                 <Modal.Footer>
                   {readOnly ? (
