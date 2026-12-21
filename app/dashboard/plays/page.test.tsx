@@ -246,4 +246,36 @@ describe("Plays page", () => {
       screen.getByRole("article", { name: "Checkout of Azul" })
     ).toContainElement(links[0]);
   });
+
+  it("links plays the user entered, in Play & Win, to editing them", async () => {
+    const pw = { id: 5, name: "Play & Win", allowWinning: true };
+    const library = { id: 6, name: "Library", allowWinning: false };
+    const inCollection = (p: PlayWithCheckOut, collection: typeof pw) =>
+      ({
+        ...p,
+        checkOut: {
+          ...p.checkOut,
+          copy: { ...p.checkOut.copy, collection },
+        },
+      }) as unknown as PlayWithCheckOut;
+    const azul = inCollection(play(1, "Azul"), pw);
+    const catan = inCollection(play(2, "Catan"), library);
+    // Someone else checked Brass out and listed the user as a player.
+    const brass = inCollection(play(3, "Brass"), pw);
+
+    respond({
+      // The user's own checkouts: submitted and checked in, so not listed.
+      checkOuts: [azul.checkOut, catan.checkOut],
+      plays: [azul, catan, brass],
+    });
+    await renderPage();
+
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAccessibleName("Edit Play for Azul");
+    expect(links[0]).toHaveAttribute("href", "/dashboard/play/1");
+    expect(
+      screen.getByRole("article", { name: "Play of Azul" })
+    ).toContainElement(links[0]);
+  });
 });

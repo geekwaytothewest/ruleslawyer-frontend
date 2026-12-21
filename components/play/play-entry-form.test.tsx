@@ -48,8 +48,32 @@ function entry(over: Partial<PlayEntryCheckOut> = {}): PlayEntryCheckOut {
       conventionId: 2,
       convention: { id: 2, name: "Geekway 2026" },
     },
+    players: [],
     ...over,
   } as unknown as PlayEntryCheckOut;
+}
+
+// The same checkout once its play was entered: Ada rated it 4 and wants to
+// win; Grace (#42) didn't rate it and doesn't.
+function entered(over: Partial<PlayEntryCheckOut> = {}): PlayEntryCheckOut {
+  return entry({
+    submitted: true,
+    players: [
+      {
+        attendeeId: 7,
+        rating: 4,
+        wantToWin: true,
+        attendee: { id: 7, badgeName: "Ada", badgeNumber: "7" },
+      },
+      {
+        attendeeId: 8,
+        rating: null,
+        wantToWin: false,
+        attendee: { id: 8, badgeName: "Grace Hopper", badgeNumber: "42" },
+      },
+    ],
+    ...over,
+  });
 }
 
 function json(body: unknown, status = 200) {
@@ -65,7 +89,10 @@ function serve({
   submit = json({ id: 1, submitted: true }) as ReturnType<typeof json>,
 } = {}) {
   fetchMock.mockImplementation(async (method: string, url: string) => {
-    if (method === "POST" && url === PLAY_URL) return submit;
+    // PUT saves an edit; tests tell the two apart by the recorded method.
+    if ((method === "POST" || method === "PUT") && url === PLAY_URL) {
+      return submit;
+    }
     if (method === "GET" && url === PLAY_URL) return checkOut;
     if (method === "GET" && url === PLAY_URL + "/previous-players") {
       return previous;
@@ -164,7 +191,13 @@ describe("PlayEntryForm", () => {
   });
 
   it.each([
-    ["already entered", { submitted: true }, /has already been entered/],
+    [
+      // Made outside Play & Win, so created submitted with no players, even
+      // though its collection has joined Play & Win since.
+      "submitted with no play",
+      { submitted: true },
+      /isn't part of Play & Win/,
+    ],
     [
       // Created already submitted, as checkouts outside Play & Win are.
       "not Play & Win",
@@ -528,21 +561,132 @@ describe("PlayEntryForm", () => {
     expect(screen.getByLabelText("Add a player")).toBeInTheDocument();
   });
 
-  it("reloads the checkout when the play was already entered elsewhere", async () => {
+  it("switches to editing when the play was already entered elsewhere", async () => {
     const submittedRes = json({ message: "already submitted" }, 409);
     serve({ submit: submittedRes });
     renderForm();
     await screen.findByLabelText("Add a player");
     await userEvent.click(screen.getByRole("button", { name: "Review" }));
 
-    // The reload finds it submitted.
-    serve({ checkOut: json(entry({ submitted: true })), submit: submittedRes });
+    // The reload finds it entered.
+    serve({ checkOut: json(entered()), submit: submittedRes });
     await userEvent.click(screen.getByRole("button", { name: "Submit Play" }));
 
-    expect(toastPlaySubmitError).toHaveBeenCalledWith(submittedRes);
+    expect(toastPlaySubmitError).toHaveBeenCalledWith(submittedRes, {
+      editing: false,
+    });
     expect(
-      await screen.findByText(/has already been entered/)
+      await screen.findByRole("heading", { name: "Edit Your Play" })
     ).toBeInTheDocument();
+    // What was saved, not what this page had.
+    expect(within(playersList()).getByText("Grace Hopper")).toBeInTheDocument();
+  });
+
+  it("keeps saying the play was entered after it reloads as entered", async () => {
+    serve();
+    renderForm();
+    await screen.findByLabelText("Add a player");
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+
+    serve({ checkOut: json(entered()) });
+    await userEvent.click(screen.getByRole("button", { name: "Submit Play" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Play entered!" })
+    ).toBeInTheDocument();
+    // The reload happened, and didn't change the message.
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.filter(
+          ([method, url]) => method === "GET" && url === PLAY_URL
+        )
+      ).toHaveLength(2)
+    );
+    expect(screen.getByRole("heading", { name: "Play entered!" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Enter a Play" })).toBeInTheDocument();
+  });
+
+  describe("editing a play already entered", () => {
+    it("starts from what was entered", async () => {
+      serve({ checkOut: json(entered()) });
+      renderForm();
+
+      expect(
+        await screen.findByRole("heading", { name: "Edit Your Play" })
+      ).toBeInTheDocument();
+      const rows = within(playersList()).getAllByRole("listitem");
+      expect(rows).toHaveLength(2);
+      expect(
+        within(playerRow("Ada (you)")).getByRole("checkbox", {
+          name: "Enter to win",
+        })
+      ).toBeChecked();
+      expect(
+        within(
+          screen.getByRole("group", { name: "Rating for Ada (#7) (optional)" })
+        ).getByRole("button", { name: "4 stars" })
+      ).toHaveAttribute("aria-pressed", "true");
+      expect(
+        within(playerRow("Grace Hopper")).getByRole("checkbox", {
+          name: "Enter to win",
+        })
+      ).not.toBeChecked();
+      expect(screen.getByText(/2 of 5 players/)).toBeInTheDocument();
+    });
+
+    it("saves the changed players with PUT, then confirms it", async () => {
+      serve({ checkOut: json(entered()) });
+      renderForm();
+      await screen.findByRole("heading", { name: "Edit Your Play" });
+
+      // Grace wasn't there after all; Ada now wants a 5.
+      await userEvent.click(
+        screen.getByRole("button", { name: "Remove Grace Hopper (#42)" })
+      );
+      await userEvent.click(
+        within(
+          screen.getByRole("group", { name: "Rating for Ada (#7) (optional)" })
+        ).getByRole("button", { name: "5 stars" })
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Review" }));
+      expect(screen.getByText(/save your changes!/)).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+
+      expect(
+        await screen.findByRole("heading", { name: "Play updated!" })
+      ).toBeInTheDocument();
+      expect(screen.getByText(/Your changes to your play of/)).toBeInTheDocument();
+      expect(fetchMock).toHaveBeenCalledWith(
+        "PUT",
+        PLAY_URL,
+        { players: [{ attendeeId: 7, rating: 5, wantToWin: true }] },
+        "tok"
+      );
+      expect(fetchMock).not.toHaveBeenCalledWith(
+        "POST",
+        expect.anything(),
+        expect.anything(),
+        expect.anything()
+      );
+    });
+
+    it("toasts a rejected edit as a failed save", async () => {
+      const badRes = json({ message: "too many players" }, 400);
+      serve({ checkOut: json(entered()), submit: badRes });
+      renderForm();
+      await screen.findByRole("heading", { name: "Edit Your Play" });
+      await userEvent.click(screen.getByRole("button", { name: "Review" }));
+
+      await userEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+
+      await waitFor(() =>
+        expect(toastPlaySubmitError).toHaveBeenCalledWith(badRes, {
+          editing: true,
+        })
+      );
+      expect(screen.getByRole("button", { name: "Save Changes" })).toBeEnabled();
+    });
   });
 
   it("re-enables submitting after a rejected submission", async () => {
@@ -555,7 +699,9 @@ describe("PlayEntryForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Submit Play" }));
 
     await waitFor(() =>
-      expect(toastPlaySubmitError).toHaveBeenCalledWith(badRes)
+      expect(toastPlaySubmitError).toHaveBeenCalledWith(badRes, {
+        editing: false,
+      })
     );
     expect(screen.getByRole("button", { name: "Submit Play" })).toBeEnabled();
   });

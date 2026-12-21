@@ -16,6 +16,14 @@ function canEnterPlay(c: CheckOutWithCopy) {
   return c.checkIn !== null && !c.submitted && !!c.copy?.collection?.allowWinning;
 }
 
+// A play can be edited by whoever's badge checked the game out (one of the
+// user's checkouts), while its copy is in Play & Win.
+function canEditPlay(p: PlayWithCheckOut, ownCheckOutIds: Set<number>) {
+  return (
+    ownCheckOutIds.has(p.checkOutId) && !!p.checkOut.copy?.collection?.allowWinning
+  );
+}
+
 function CheckOutSection({
   id,
   title,
@@ -70,6 +78,8 @@ export default async function Plays() {
   // instead. Both lists arrive newest first.
   const checkedOut = checkOuts.filter((c) => c.checkIn === null);
   const checkedIn = checkOuts.filter((c) => c.checkIn !== null && !c.submitted);
+  // Every checkout on the user's badges, so plays they entered can be edited.
+  const ownCheckOutIds = new Set(checkOuts.map((c) => c.id));
 
   // Group plays by convention. Map keeps insertion order and plays arrive
   // newest first, so the most recent convention leads and each group stays
@@ -117,7 +127,15 @@ export default async function Plays() {
                 </h3>
                 <div className="flex flex-wrap gap-5">
                   {group.plays.map((p) => (
-                    <PlayCard key={p.id} play={p} />
+                    <PlayCard
+                      key={p.id}
+                      play={p}
+                      editHref={
+                        canEditPlay(p, ownCheckOutIds)
+                          ? "/dashboard/play/" + p.checkOutId
+                          : undefined
+                      }
+                    />
                   ))}
                 </div>
               </section>

@@ -1,14 +1,18 @@
 "use client";
 import React from "react";
+import Link from "next/link";
+import { buttonVariants } from "@heroui/react";
 import GameCover from "../game/game-cover";
 import { formatDateTime } from "@/utilities/formatTime";
 import { PlayWithCheckOut } from "@/types/models";
 
 interface PlayCardProps {
   play: PlayWithCheckOut;
+  /** When set, the card shows an "Edit Play" button linking here. */
+  editHref?: string;
 }
 
-function PlayCard({ play }: PlayCardProps) {
+function PlayCard({ play, editHref }: PlayCardProps) {
   const game = play.checkOut.copy?.game ?? null;
   const name = game?.name || "[unknown game]";
 
@@ -42,6 +46,20 @@ function PlayCard({ play }: PlayCardProps) {
             </li>
           ))}
         </ul>
+
+        {editHref ? (
+          // The game in its accessible name tells apart the "Edit Play"
+          // buttons on a page of cards.
+          <Link
+            href={editHref}
+            aria-label={"Edit Play for " + name}
+            className={
+              buttonVariants({ variant: "secondary", size: "sm" }) + " mt-3"
+            }
+          >
+            Edit Play
+          </Link>
+        ) : null}
       </div>
     </article>
   );

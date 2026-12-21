@@ -197,9 +197,10 @@ export async function toastRegistrationError(res: Response) {
   );
 }
 
-// Friendlier copy for the reasons POST /user/:id/play/:checkOutId gives.
+// Friendlier copy for the reasons POST and PUT /user/:id/play/:checkOutId give.
 const PLAY_SUBMIT_REASONS: Record<string, string> = {
   "already submitted": "A play has already been entered for this game.",
+  "no play to edit": "No play has been entered for this game yet.",
   "not checked in": "This game hasn't been checked in yet.",
   "not a play and win game": "This game isn't part of Play & Win.",
   "too many players": "There are more players than this game allows.",
@@ -210,19 +211,27 @@ const PLAY_SUBMIT_REASONS: Record<string, string> = {
 };
 
 /**
- * Surface a failed play submission, translating the server's reason (e.g.
- * "already submitted") into friendlier copy for client errors.
+ * Surface a failed play submission, or a failed edit of one already submitted,
+ * translating the server's reason (e.g. "already submitted") into friendlier
+ * copy for client errors.
  */
-export async function toastPlaySubmitError(res: Response) {
+export async function toastPlaySubmitError(
+  res: Response,
+  { editing = false }: { editing?: boolean } = {}
+) {
+  const title = editing ? "Unable to save play" : "Unable to submit play";
+
   if (res.status === 401) {
-    toastError("Unable to submit play", NOT_AUTHENTICATED);
+    toastError(title, NOT_AUTHENTICATED);
     return;
   }
 
   const message = res.status < 500 ? await readErrorMessage(res) : null;
   toastError(
-    "Unable to submit play",
+    title,
     (message && PLAY_SUBMIT_REASONS[message]) ??
-      "Something went wrong submitting your play."
+      (editing
+        ? "Something went wrong saving your play."
+        : "Something went wrong submitting your play.")
   );
 }

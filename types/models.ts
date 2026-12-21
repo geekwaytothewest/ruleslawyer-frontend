@@ -346,10 +346,21 @@ export interface CheckOutsAndPlays {
 }
 
 /**
+ * PlayEntryPlayerEntity — a player already entered on a checkout's play, for
+ * editing it.
+ */
+export interface PlayEntryPlayer {
+  attendeeId: number;
+  rating: number | null;
+  wantToWin: boolean;
+  attendee: PlayerSearchAttendee;
+}
+
+/**
  * PlayEntryCheckOutEntity — `/user/:id/play/:checkOutId`: one of the user's
- * checkouts with what is needed to enter a play for it. A play can be entered
- * once the copy is checked in, only once, and only for a copy in a Play & Win
- * collection (`copy.collection.allowWinning`).
+ * checkouts with what is needed to enter or edit a play for it. Only for a copy
+ * in a Play & Win collection (`copy.collection.allowWinning`), once the copy is
+ * checked in. A play is entered once (POST) and can then be edited (PUT).
  */
 export interface PlayEntryCheckOut extends CheckOut {
   copy: CopyWithGameAndCollection | null;
@@ -361,6 +372,12 @@ export interface PlayEntryCheckOut extends CheckOut {
     conventionId: number;
     convention: { id: number; name: string };
   };
+  /**
+   * Who was entered on the play, in the order entered: empty until it is
+   * submitted. A submitted checkout with no players was made outside Play &
+   * Win (those are created submitted) and has no play to edit.
+   */
+  players: PlayEntryPlayer[];
 }
 
 /**
