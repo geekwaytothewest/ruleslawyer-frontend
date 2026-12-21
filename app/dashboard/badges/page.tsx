@@ -1,0 +1,44 @@
+import { auth0 } from "@/lib/auth0";
+import BadgeCard from "@/components/attendee/badge-card";
+import { AttendeeWithConvention } from "@/types/models";
+import backendFetch from "@/utilities/backendFetch";
+
+export default async function Badges() {
+  const session = await auth0.getSession();
+  const email = session?.user.email;
+
+  if (!email) {
+    return <p>Sign in to see your badges.</p>;
+  }
+
+  const res = await backendFetch(
+    "GET",
+    "/user/" + encodeURIComponent(email) + "/badges"
+  );
+  if (!res.ok) {
+    // Let the dashboard error boundary show its retry page rather than
+    // rendering an error body as if the user had no badges.
+    throw new Error(`Failed to load badges (HTTP ${res.status})`);
+  }
+
+  // Most recent convention first, as the API sends them.
+  const badges: AttendeeWithConvention[] = await res.json();
+
+  return (
+    <div className="flex flex-col gap-10 pb-10">
+      <h1 id="badges">Your Badges</h1>
+
+      <section aria-labelledby="badges">
+        {badges.length > 0 ? (
+          <div className="flex flex-wrap gap-5">
+            {badges.map((b) => (
+              <BadgeCard key={b.id} badge={b} />
+            ))}
+          </div>
+        ) : (
+          <p>No badges linked to your account yet.</p>
+        )}
+      </section>
+    </div>
+  );
+}
