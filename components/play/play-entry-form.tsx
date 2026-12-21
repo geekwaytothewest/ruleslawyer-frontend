@@ -464,12 +464,20 @@ function PlayEntrySteps({
       )}
 
       {players.length < maxPlayers ? (
-        <PlayerSearch
-          searchUrl={playUrl + "/attendees"}
-          token={token}
-          excludeIds={players.map((p) => p.attendeeId)}
-          onAdd={addPlayer}
-        />
+        <>
+          <PreviousPlayers
+            url={playUrl + "/previous-players"}
+            token={token}
+            excludeIds={players.map((p) => p.attendeeId)}
+            onAdd={addPlayer}
+          />
+          <PlayerSearch
+            searchUrl={playUrl + "/attendees"}
+            token={token}
+            excludeIds={players.map((p) => p.attendeeId)}
+            onAdd={addPlayer}
+          />
+        </>
       ) : (
         <p className="text-gwlightblue">
           That&apos;s the most players this game allows.
@@ -522,6 +530,55 @@ function StarRating({
           )}
         </button>
       ))}
+    </div>
+  );
+}
+
+// People the user has played with before at this convention, most plays
+// together first, as bubbles that add them with one tap. A shortcut beside the
+// search: while loading, on an error, or with no one left to offer, it shows
+// nothing.
+function PreviousPlayers({
+  url,
+  token,
+  excludeIds,
+  onAdd,
+}: {
+  url: string;
+  token: string;
+  excludeIds: number[];
+  onAdd: (attendee: PlayerSearchAttendee) => void;
+}) {
+  const { data } = useSWR([url, token], fetchJson<PlayerSearchAttendee[]>, {
+    revalidateOnFocus: false,
+  });
+
+  const people = data?.filter((a) => !excludeIds.includes(a.id)) ?? [];
+  if (people.length === 0) return null;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <span id="previous-players-label" className="text-sm">
+        Played with before
+      </span>
+      <ul
+        aria-labelledby="previous-players-label"
+        className="flex flex-wrap gap-2"
+      >
+        {people.map((a) => (
+          <li key={a.id}>
+            <button
+              type="button"
+              aria-label={`Add ${nameWithBadge(a)}`}
+              onClick={() => onAdd(a)}
+              className="flex items-center gap-1.5 rounded-full border-2 border-gwgreen px-3 py-1 text-sm hover:bg-gwgreen/20 focus-visible:outline-2 focus-visible:outline-gwlightblue"
+            >
+              <FaPlus aria-hidden="true" className="text-xs" /> {a.badgeName}
+              <span className="opacity-80">#{a.badgeNumber}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
