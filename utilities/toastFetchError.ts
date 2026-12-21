@@ -153,6 +153,32 @@ export async function toastSyncError(res: Response) {
 }
 
 /**
+ * Surface a failed link of a user account to an attendee, preferring the
+ * server's reason for client errors (e.g. "ada@example.com is already linked
+ * to badge #101 at this convention.").
+ */
+export async function toastLinkUserError(res: Response) {
+  if (res.status === 401) {
+    toastError("Unable to link user", NOT_AUTHENTICATED);
+    return;
+  }
+
+  if (res.status === 403) {
+    toastError(
+      "Unable to link user",
+      "You don't have permission to change who this badge belongs to."
+    );
+    return;
+  }
+
+  const message = res.status < 500 ? await readErrorMessage(res) : null;
+  toastError(
+    "Unable to link user",
+    message ?? "Something went wrong linking the user."
+  );
+}
+
+/**
  * Surface a failed QR badge registration, preferring the server-provided reason
  * (e.g. "No attendee matches that QR Code, name, and badge combination") for
  * client errors. 5xx bodies are Nest's generic "Internal server error", so those

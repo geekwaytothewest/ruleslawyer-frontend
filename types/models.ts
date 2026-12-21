@@ -34,6 +34,14 @@ export interface User {
   pronounsId: number | null;
 }
 
+/** UserSummaryEntity — just enough of an account to tell accounts apart
+ * (GET /con/:id/userSearch, and an attendee's linked user). */
+export interface UserSummary {
+  id: number;
+  email: string;
+  name: string | null;
+}
+
 /** OrganizationEntity */
 export interface Organization {
   id: number;
@@ -128,6 +136,8 @@ export interface Attendee {
   pronounsId: number | null;
   // Populated by endpoints that include the relation (e.g. convention attendees).
   pronouns?: { id: number; pronouns: string } | null;
+  // The linked account; populated by the admin convention attendee listing.
+  user?: UserSummary | null;
   checkedIn: boolean;
   printed: boolean;
   registrationCode: string | null;
