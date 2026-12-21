@@ -393,6 +393,7 @@ export default function AttendeeModal(props: AttendeeModalProps) {
                     onSelectionChange={(key) => {
                       setAttendeePronounsId(key != null ? Number(key) : null);
                     }}
+                    className="mb-4"
                   >
                     {pronouns.map((p) => (
                       <SimpleSelectItem
@@ -437,7 +438,7 @@ export default function AttendeeModal(props: AttendeeModalProps) {
                             ? "Searching…"
                             : "No matching users"
                       }
-                      className="w-full"
+                      className="mb-4"
                     >
                       {userOptions.map((u) => (
                         <SimpleSelectItem
