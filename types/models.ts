@@ -365,7 +365,8 @@ export interface PlayEntryCheckOut extends CheckOut {
 
 /**
  * PlayerSearchAttendeeEntity — an attendee who can be added as a player. The
- * badge number tells apart people who share a name.
+ * badge number tells apart people who share a name. Also the item type of
+ * `/user/:id/play/:checkOutId/previous-players` (the user's past tablemates).
  */
 export interface PlayerSearchAttendee {
   id: number;

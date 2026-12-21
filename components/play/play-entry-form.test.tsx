@@ -8,7 +8,11 @@ import {
   toastNetworkError,
   toastPlaySubmitError,
 } from "@/utilities/toastFetchError";
-import type { PlayEntryCheckOut, PlayerSearchResult } from "@/types/models";
+import type {
+  PlayEntryCheckOut,
+  PlayerSearchAttendee,
+  PlayerSearchResult,
+} from "@/types/models";
 
 jest.mock("@/utilities/swr/useAuth", () => ({ useAuth: jest.fn() }));
 jest.mock("@/utilities/frontendFetch", () => jest.fn());
@@ -53,15 +57,19 @@ function json(body: unknown, status = 200) {
 }
 
 // Route the mocked fetch by method + URL. `searches` maps a search string to
-// its result.
+// its result; `previous` answers the past-tablemates request.
 function serve({
   checkOut = json(entry()) as ReturnType<typeof json>,
   searches = {} as Record<string, PlayerSearchResult>,
+  previous = json([]) as ReturnType<typeof json>,
   submit = json({ id: 1, submitted: true }) as ReturnType<typeof json>,
 } = {}) {
   fetchMock.mockImplementation(async (method: string, url: string) => {
     if (method === "POST" && url === PLAY_URL) return submit;
     if (method === "GET" && url === PLAY_URL) return checkOut;
+    if (method === "GET" && url === PLAY_URL + "/previous-players") {
+      return previous;
+    }
     const prefix = PLAY_URL + "/attendees?search=";
     if (method === "GET" && url.startsWith(prefix)) {
       const q = decodeURIComponent(url.slice(prefix.length));
@@ -242,6 +250,115 @@ describe("PlayEntryForm", () => {
     expect(
       screen.queryByRole("button", { name: "Add Sam Lee (#345)" })
     ).not.toBeInTheDocument();
+  });
+
+  describe("people played with before", () => {
+    const grace: PlayerSearchAttendee = {
+      id: 8,
+      badgeName: "Grace Hopper",
+      badgeNumber: "42",
+    };
+    const alan: PlayerSearchAttendee = {
+      id: 9,
+      badgeName: "Alan Turing",
+      badgeNumber: "12",
+    };
+    const bubbles = () =>
+      screen.getByRole("list", { name: "Played with before" });
+
+    it("offers them as bubbles, in the order given, and adds one with a tap", async () => {
+      serve({ previous: json([grace, alan]) });
+      renderForm();
+
+      const list = await screen.findByRole("list", {
+        name: "Played with before",
+      });
+      expect(fetchMock).toHaveBeenCalledWith(
+        "GET",
+        PLAY_URL + "/previous-players",
+        null,
+        "tok"
+      );
+      expect(
+        within(list)
+          .getAllByRole("button")
+          .map((b) => b.getAttribute("aria-label"))
+      ).toEqual(["Add Grace Hopper (#42)", "Add Alan Turing (#12)"]);
+
+      await userEvent.click(
+        within(list).getByRole("button", { name: "Add Grace Hopper (#42)" })
+      );
+
+      expect(within(playersList()).getByText("Grace Hopper")).toBeInTheDocument();
+      expect(screen.getByText(/2 of 5 players/)).toBeInTheDocument();
+      // Someone already at the table isn't offered again.
+      expect(
+        within(bubbles()).queryByRole("button", {
+          name: "Add Grace Hopper (#42)",
+        })
+      ).not.toBeInTheDocument();
+      expect(
+        within(bubbles()).getByRole("button", { name: "Add Alan Turing (#12)" })
+      ).toBeInTheDocument();
+    });
+
+    it("offers a removed player again", async () => {
+      serve({ previous: json([grace]) });
+      renderForm();
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Add Grace Hopper (#42)" })
+      );
+      expect(
+        screen.queryByRole("list", { name: "Played with before" })
+      ).not.toBeInTheDocument();
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Remove Grace Hopper (#42)" })
+      );
+
+      expect(
+        within(bubbles()).getByRole("button", {
+          name: "Add Grace Hopper (#42)",
+        })
+      ).toBeInTheDocument();
+    });
+
+    it.each([
+      ["there's no one", json([])],
+      ["the request fails", json({}, 500)],
+    ])("shows nothing when %s, leaving the search", async (_label, res) => {
+      serve({ previous: res });
+      renderForm();
+      await screen.findByLabelText("Add a player");
+      await waitFor(() =>
+        expect(fetchMock).toHaveBeenCalledWith(
+          "GET",
+          PLAY_URL + "/previous-players",
+          null,
+          "tok"
+        )
+      );
+
+      expect(screen.queryByText("Played with before")).not.toBeInTheDocument();
+    });
+
+    it("stops offering them once the game's player limit is reached", async () => {
+      const game = { ...entry().copy!.game, maxPlayers: 1 };
+      serve({
+        checkOut: json(entry({ copy: { ...entry().copy!, game } })),
+        previous: json([grace, alan]),
+      });
+      renderForm();
+
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Add Grace Hopper (#42)" })
+      );
+
+      expect(
+        screen.queryByRole("button", { name: "Add Alan Turing (#12)" })
+      ).not.toBeInTheDocument();
+      expect(screen.getByText(/most players this game allows/)).toBeInTheDocument();
+    });
   });
 
   it("doesn't search short name fragments, but does search badge numbers", async () => {
