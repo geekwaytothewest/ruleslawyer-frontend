@@ -1,0 +1,458 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { SWRConfig } from "swr";
+import PlayEntryForm from "@/components/play/play-entry-form";
+import frontendFetch from "@/utilities/frontendFetch";
+import { useAuth } from "@/utilities/swr/useAuth";
+import {
+  toastNetworkError,
+  toastPlaySubmitError,
+} from "@/utilities/toastFetchError";
+import type { PlayEntryCheckOut, PlayerSearchResult } from "@/types/models";
+
+jest.mock("@/utilities/swr/useAuth", () => ({ useAuth: jest.fn() }));
+jest.mock("@/utilities/frontendFetch", () => jest.fn());
+jest.mock("@/utilities/toastFetchError", () => ({
+  toastNetworkError: jest.fn(),
+  toastPlaySubmitError: jest.fn(),
+}));
+
+const fetchMock = frontendFetch as jest.Mock;
+const useAuthMock = useAuth as jest.Mock;
+
+const PLAY_URL = "/user/ada%40test.dev/play/1";
+
+// A checked-in, unsubmitted checkout of a Play & Win copy on Ada's badge.
+function entry(over: Partial<PlayEntryCheckOut> = {}): PlayEntryCheckOut {
+  return {
+    id: 1,
+    attendeeId: 7,
+    checkOut: "2026-04-10T15:00:00Z",
+    checkIn: "2026-04-10T17:00:00Z",
+    copyId: 3,
+    submitted: false,
+    copy: {
+      id: 3,
+      gameId: 42,
+      game: { id: 42, name: "Azul", maxPlayers: 4, lastBGGSync: null },
+      collection: { id: 5, name: "Play & Win", allowWinning: true },
+    },
+    attendee: {
+      id: 7,
+      badgeName: "Ada",
+      badgeNumber: "7",
+      conventionId: 2,
+      convention: { id: 2, name: "Geekway 2026" },
+    },
+    ...over,
+  } as unknown as PlayEntryCheckOut;
+}
+
+function json(body: unknown, status = 200) {
+  return { ok: status < 400, status, json: async () => body };
+}
+
+// Route the mocked fetch by method + URL. `searches` maps a search string to
+// its result.
+function serve({
+  checkOut = json(entry()) as ReturnType<typeof json>,
+  searches = {} as Record<string, PlayerSearchResult>,
+  submit = json({ id: 1, submitted: true }) as ReturnType<typeof json>,
+} = {}) {
+  fetchMock.mockImplementation(async (method: string, url: string) => {
+    if (method === "POST" && url === PLAY_URL) return submit;
+    if (method === "GET" && url === PLAY_URL) return checkOut;
+    const prefix = PLAY_URL + "/attendees?search=";
+    if (method === "GET" && url.startsWith(prefix)) {
+      const q = decodeURIComponent(url.slice(prefix.length));
+      return json(searches[q] ?? { attendees: [], tooBroad: false });
+    }
+    throw new Error(`unexpected ${method} ${url}`);
+  });
+}
+
+function renderForm(playId = 1) {
+  // A fresh cache per test so responses don't leak between them.
+  return render(
+    <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
+      <PlayEntryForm playId={playId} />
+    </SWRConfig>
+  );
+}
+
+const playersList = () => screen.getByRole("list", { name: "Players" });
+const playerRow = (name: string) =>
+  within(playersList()).getByText(name).closest("li") as HTMLElement;
+
+// `who` is the name with badge number, as the Add button reads: "Ada (#7)".
+async function addPlayer(search: string, who: string) {
+  await userEvent.type(screen.getByLabelText("Add a player"), search);
+  await userEvent.click(
+    await screen.findByRole("button", { name: `Add ${who}` })
+  );
+}
+
+describe("PlayEntryForm", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useAuthMock.mockReturnValue({
+      data: { token: "tok", user: { email: "ada@test.dev" } },
+      status: "authenticated",
+    });
+  });
+
+  it("loads the user's checkout and starts with them at the table", async () => {
+    serve();
+    renderForm();
+
+    expect(
+      await screen.findByRole("article", { name: "Checkout of Azul" })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Geekway 2026")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith("GET", PLAY_URL, null, "tok");
+    expect(within(playersList()).getByText("Ada (you)")).toBeInTheDocument();
+    expect(within(playerRow("Ada (you)")).getByText("#7")).toBeInTheDocument();
+    // Max players + 1.
+    expect(screen.getByText(/1 of 5 players/)).toBeInTheDocument();
+    expect(
+      within(playerRow("Ada (you)")).getByRole("checkbox", {
+        name: "Enter to win",
+      })
+    ).toBeChecked();
+  });
+
+  it("asks the user to sign in when signed out", () => {
+    useAuthMock.mockReturnValue({ data: {}, status: "unauthenticated" });
+    renderForm();
+
+    expect(screen.getByText("Sign in to enter your plays.")).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("reports a checkout that isn't on the user's badges", async () => {
+    serve({ checkOut: json({ message: "checkout not found" }, 404) });
+    renderForm();
+
+    expect(
+      await screen.findByText(/couldn't find that checkout/)
+    ).toBeInTheDocument();
+  });
+
+  it("treats a non-numeric id as not found without fetching", () => {
+    serve();
+    renderForm(NaN);
+
+    expect(screen.getByText(/couldn't find that checkout/)).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("shows an error when the checkout fails to load", async () => {
+    serve({ checkOut: json({}, 500) });
+    renderForm();
+
+    expect(
+      await screen.findByText(/Something went wrong loading this play/)
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["already entered", { submitted: true }, /has already been entered/],
+    [
+      // Created already submitted, as checkouts outside Play & Win are.
+      "not Play & Win",
+      {
+        submitted: true,
+        copy: {
+          ...entry().copy!,
+          collection: { ...entry().copy!.collection, allowWinning: false },
+        },
+      },
+      /isn't part of Play & Win/,
+    ],
+    ["still checked out", { checkIn: null }, /is still checked out/],
+  ])(
+    "explains why no play can be entered (%s)",
+    async (_label, over, message) => {
+      serve({ checkOut: json(entry(over as Partial<PlayEntryCheckOut>)) });
+      renderForm();
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(screen.queryByLabelText("Add a player")).not.toBeInTheDocument();
+    }
+  );
+
+  it("searches the checkout's convention and adds a player", async () => {
+    serve({
+      searches: {
+        gra: {
+          attendees: [
+            { id: 7, badgeName: "Ada", badgeNumber: "7" },
+            { id: 8, badgeName: "Grace Hopper", badgeNumber: "42" },
+          ],
+          tooBroad: false,
+        },
+      },
+    });
+    renderForm();
+    await screen.findByLabelText("Add a player");
+
+    await addPlayer("gra", "Grace Hopper (#42)");
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "GET",
+      PLAY_URL + "/attendees?search=gra",
+      null,
+      "tok"
+    );
+    expect(within(playersList()).getByText("Grace Hopper")).toBeInTheDocument();
+    expect(within(playerRow("Grace Hopper")).getByText("#42")).toBeInTheDocument();
+    // Already-listed players aren't offered again, and the search resets.
+    expect(
+      screen.queryByRole("button", { name: "Add Ada (#7)" })
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Add a player")).toHaveValue("");
+    expect(screen.getByText(/2 of 5 players/)).toBeInTheDocument();
+  });
+
+  it("tells apart people who share a name by badge number", async () => {
+    serve({
+      searches: {
+        sam: {
+          attendees: [
+            { id: 8, badgeName: "Sam Lee", badgeNumber: "12" },
+            { id: 9, badgeName: "Sam Lee", badgeNumber: "345" },
+          ],
+          tooBroad: false,
+        },
+      },
+    });
+    renderForm();
+    await screen.findByLabelText("Add a player");
+
+    await addPlayer("sam", "Sam Lee (#345)");
+
+    const rows = within(playersList()).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(within(rows[1]).getByText("#345")).toBeInTheDocument();
+    // The other Sam Lee is still offered, by number, once searched again.
+    await userEvent.type(screen.getByLabelText("Add a player"), "sam");
+    expect(
+      await screen.findByRole("button", { name: "Add Sam Lee (#12)" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add Sam Lee (#345)" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("doesn't search short name fragments, but does search badge numbers", async () => {
+    serve({
+      searches: {
+        "42": {
+          attendees: [{ id: 9, badgeName: "Margaret", badgeNumber: "42" }],
+          tooBroad: false,
+        },
+      },
+    });
+    renderForm();
+    const input = await screen.findByLabelText("Add a player");
+
+    await userEvent.type(input, "gr");
+    expect(
+      await screen.findByText(/Type at least 3 letters/)
+    ).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      "GET",
+      expect.stringContaining("/attendees"),
+      null,
+      "tok"
+    );
+
+    await userEvent.clear(input);
+    await userEvent.type(input, "42");
+    expect(
+      await screen.findByRole("button", { name: "Add Margaret (#42)" })
+    ).toBeInTheDocument();
+  });
+
+  it("asks for a narrower search when it matches too many people", async () => {
+    serve({ searches: { sam: { attendees: [], tooBroad: true } } });
+    renderForm();
+
+    await userEvent.type(await screen.findByLabelText("Add a player"), "sam");
+
+    expect(await screen.findByText(/Too many matches/)).toBeInTheDocument();
+  });
+
+  it("says when no one matches", async () => {
+    serve();
+    renderForm();
+
+    await userEvent.type(await screen.findByLabelText("Add a player"), "zzz");
+
+    expect(await screen.findByText(/No one found/)).toBeInTheDocument();
+  });
+
+  it("stops offering the search once the game's player limit is reached", async () => {
+    const game = { ...entry().copy!.game, maxPlayers: 1 };
+    serve({
+      checkOut: json(entry({ copy: { ...entry().copy!, game } })),
+      searches: {
+        gra: {
+          attendees: [{ id: 8, badgeName: "Grace", badgeNumber: "42" }],
+          tooBroad: false,
+        },
+      },
+    });
+    renderForm();
+    await screen.findByLabelText("Add a player");
+
+    await addPlayer("gra", "Grace (#42)");
+
+    expect(screen.queryByLabelText("Add a player")).not.toBeInTheDocument();
+    expect(screen.getByText(/most players this game allows/)).toBeInTheDocument();
+  });
+
+  it("can remove every player, but then can't review", async () => {
+    serve();
+    renderForm();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Remove Ada (#7)" })
+    );
+
+    expect(screen.queryByRole("list", { name: "Players" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Review" })).toBeDisabled();
+  });
+
+  it("rates (and clears a rating) with the stars", async () => {
+    serve();
+    renderForm();
+    await screen.findByLabelText("Add a player");
+    const stars = within(
+      screen.getByRole("group", { name: "Rating for Ada (#7) (optional)" })
+    );
+
+    await userEvent.click(stars.getByRole("button", { name: "4 stars" }));
+    expect(stars.getByRole("button", { name: "4 stars" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+
+    await userEvent.click(stars.getByRole("button", { name: "4 stars" }));
+    expect(stars.getByRole("button", { name: "4 stars" })).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
+  });
+
+  it("reviews and submits the play, then confirms it", async () => {
+    serve({
+      searches: {
+        gra: {
+          attendees: [{ id: 8, badgeName: "Grace", badgeNumber: "42" }],
+          tooBroad: false,
+        },
+      },
+    });
+    renderForm();
+    await screen.findByLabelText("Add a player");
+    await addPlayer("gra", "Grace (#42)");
+
+    // Ada rates it 5; Grace doesn't want to win it.
+    await userEvent.click(
+      within(
+        screen.getByRole("group", { name: "Rating for Ada (#7) (optional)" })
+      ).getByRole("button", { name: "5 stars" })
+    );
+    await userEvent.click(
+      within(playerRow("Grace")).getByRole("checkbox", { name: "Enter to win" })
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+
+    expect(
+      screen.getByRole("heading", { name: "Review Your Play" })
+    ).toBeInTheDocument();
+    expect(within(playerRow("Ada (you)")).getByText("Rating: 5★")).toBeInTheDocument();
+    expect(
+      within(playerRow("Grace")).getByText("Not entered to win")
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Submit Play" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Play entered!" })
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "POST",
+      PLAY_URL,
+      {
+        players: [
+          { attendeeId: 7, rating: 5, wantToWin: true },
+          { attendeeId: 8, rating: null, wantToWin: false },
+        ],
+      },
+      "tok"
+    );
+    expect(screen.getByRole("link", { name: "Back to Your Plays" })).toHaveAttribute(
+      "href",
+      "/dashboard/plays"
+    );
+  });
+
+  it("can go back from the review to fix something", async () => {
+    serve();
+    renderForm();
+    await screen.findByLabelText("Add a player");
+
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    await userEvent.click(screen.getByRole("button", { name: "Fix Something" }));
+
+    expect(screen.getByLabelText("Add a player")).toBeInTheDocument();
+  });
+
+  it("reloads the checkout when the play was already entered elsewhere", async () => {
+    const submittedRes = json({ message: "already submitted" }, 409);
+    serve({ submit: submittedRes });
+    renderForm();
+    await screen.findByLabelText("Add a player");
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+
+    // The reload finds it submitted.
+    serve({ checkOut: json(entry({ submitted: true })), submit: submittedRes });
+    await userEvent.click(screen.getByRole("button", { name: "Submit Play" }));
+
+    expect(toastPlaySubmitError).toHaveBeenCalledWith(submittedRes);
+    expect(
+      await screen.findByText(/has already been entered/)
+    ).toBeInTheDocument();
+  });
+
+  it("re-enables submitting after a rejected submission", async () => {
+    const badRes = json({ message: "player not in convention" }, 400);
+    serve({ submit: badRes });
+    renderForm();
+    await screen.findByLabelText("Add a player");
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Submit Play" }));
+
+    await waitFor(() =>
+      expect(toastPlaySubmitError).toHaveBeenCalledWith(badRes)
+    );
+    expect(screen.getByRole("button", { name: "Submit Play" })).toBeEnabled();
+  });
+
+  it("toasts a network failure and re-enables submitting", async () => {
+    serve();
+    renderForm();
+    await screen.findByLabelText("Add a player");
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    fetchMock.mockRejectedValueOnce(new Error("offline"));
+
+    await userEvent.click(screen.getByRole("button", { name: "Submit Play" }));
+
+    await waitFor(() => expect(toastNetworkError).toHaveBeenCalled());
+    expect(screen.getByRole("button", { name: "Submit Play" })).toBeEnabled();
+  });
+});

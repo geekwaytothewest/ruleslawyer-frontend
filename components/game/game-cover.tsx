@@ -1,5 +1,5 @@
 "use client";
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { IoLibrary } from "react-icons/io5";
 import { Game } from "@/types/models";
 
@@ -34,12 +34,27 @@ function GameCover({ game }: GameCoverProps) {
       : base;
   }, [game?.id, game?.lastBGGSync]);
 
+  // On a server-rendered page the <img> is in the HTML, so the browser can
+  // finish loading it (a 404 for a game with no cover) before React hydrates
+  // and attaches onError. That error is never delivered, which left a broken
+  // image instead of the placeholder, often on a refresh. So when the <img>
+  // mounts, catch a load that has already failed: complete, but no pixels.
+  const catchEarlyFailure = useCallback(
+    (img: HTMLImageElement | null) => {
+      if (img && img.complete && img.naturalWidth === 0 && coverArtSrc) {
+        setFailedSrc(coverArtSrc);
+      }
+    },
+    [coverArtSrc]
+  );
+
   if (!coverArtSrc || failedSrc === coverArtSrc) {
     return <IoLibrary size={64} />;
   }
 
   return (
     <img
+      ref={catchEarlyFailure}
       src={coverArtSrc}
       alt={game?.name ?? ""}
       onError={() => setFailedSrc(coverArtSrc)}

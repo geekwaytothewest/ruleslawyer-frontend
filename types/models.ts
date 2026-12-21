@@ -291,11 +291,20 @@ export interface CopyWithGame extends Copy {
 }
 
 /**
- * CheckOutWithCopyEntity — a checkout with its copy and game. `copy` is null
- * when no copy is linked (CheckOut.copyId is optional).
+ * CopyWithGameAndCollectionEntity — a copy with its game and collection. The
+ * collection says whether a play of the copy counts toward Play & Win
+ * (`allowWinning`).
+ */
+export interface CopyWithGameAndCollection extends CopyWithGame {
+  collection: Collection;
+}
+
+/**
+ * CheckOutWithCopyEntity — a checkout with its copy, game and collection.
+ * `copy` is null when no copy is linked (CheckOut.copyId is optional).
  */
 export interface CheckOutWithCopy extends CheckOut {
-  copy: CopyWithGame | null;
+  copy: CopyWithGameAndCollection | null;
 }
 
 /**
@@ -324,6 +333,43 @@ export interface PlayWithCheckOut extends Player {
 export interface CheckOutsAndPlays {
   checkOuts: CheckOutWithCopy[];
   plays: PlayWithCheckOut[];
+}
+
+/**
+ * PlayEntryCheckOutEntity — `/user/:id/play/:checkOutId`: one of the user's
+ * checkouts with what is needed to enter a play for it. A play can be entered
+ * once the copy is checked in, only once, and only for a copy in a Play & Win
+ * collection (`copy.collection.allowWinning`).
+ */
+export interface PlayEntryCheckOut extends CheckOut {
+  copy: CopyWithGameAndCollection | null;
+  /** The user's own badge on the checkout, with the convention it is for. */
+  attendee: {
+    id: number;
+    badgeName: string;
+    badgeNumber: string;
+    conventionId: number;
+    convention: { id: number; name: string };
+  };
+}
+
+/**
+ * PlayerSearchAttendeeEntity — an attendee who can be added as a player. The
+ * badge number tells apart people who share a name.
+ */
+export interface PlayerSearchAttendee {
+  id: number;
+  badgeName: string;
+  badgeNumber: string;
+}
+
+/**
+ * PlayerSearchResultEntity — `/user/:id/play/:checkOutId/attendees`.
+ * `tooBroad` (with no attendees) when the search matched too many people.
+ */
+export interface PlayerSearchResult {
+  attendees: PlayerSearchAttendee[];
+  tooBroad: boolean;
 }
 
 /** ConventionCollectionEntity — join row with its resolved collection. */
