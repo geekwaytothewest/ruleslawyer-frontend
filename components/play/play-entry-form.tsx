@@ -367,17 +367,20 @@ function PlayEntrySteps({
               <span className="font-bold flex-1 min-w-40">
                 {playerLabel(p)} <BadgeNumber value={p.badgeNumber} />
               </span>
-              <span
-                className={
-                  "rounded-full border-2 px-3 py-1 text-sm " +
-                  (p.wantToWin ? "border-gwgreen" : "border-gwlightblue")
-                }
-              >
-                {p.wantToWin ? "Entered to win" : "Not entered to win"}
-              </span>
-              <span className="rounded-full border-2 border-gwblue px-3 py-1 text-sm">
-                Rating: {p.rating ? `${p.rating}★` : "none"}
-              </span>
+              {/* Grouped so the two chips wrap onto a second line together. */}
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <span
+                  className={
+                    "rounded-full border-2 px-3 py-1 text-sm " +
+                    (p.wantToWin ? "border-gwgreen" : "border-gwlightblue")
+                  }
+                >
+                  {p.wantToWin ? "Entered to win" : "Not entered to win"}
+                </span>
+                <span className="rounded-full border-2 border-gwblue px-3 py-1 text-sm">
+                  Rating: {p.rating ? `${p.rating}★` : "none"}
+                </span>
+              </div>
             </li>
           ))}
         </ul>
@@ -421,24 +424,30 @@ function PlayEntrySteps({
           {players.map((p) => (
             <li
               key={p.attendeeId}
-              className="flex flex-wrap items-center gap-x-5 gap-y-3 border-2 border-gwblue bg-gwdarkblue p-3"
+              className="@container flex flex-wrap items-center gap-x-5 gap-y-3 border-2 border-gwblue bg-gwdarkblue p-3"
             >
               <span className="font-bold flex-1 min-w-40">
                 {playerLabel(p)} <BadgeNumber value={p.badgeNumber} />
               </span>
-              <SimpleCheckbox
-                id={`want-to-win-${p.attendeeId}`}
-                label="Enter to win"
-                isSelected={p.wantToWin}
-                onChange={(wantToWin) =>
-                  updatePlayer(p.attendeeId, { wantToWin })
-                }
-              />
-              <StarRating
-                playerName={nameWithBadge(p)}
-                value={p.rating}
-                onChange={(rating) => updatePlayer(p.attendeeId, { rating })}
-              />
+              {/* When the row is too narrow for one line, the checkbox and
+                  stars share a second line and the trash button stays beside
+                  the name. This keys on the row's own width (a container
+                  query), not the screen's, because the sidebar's width varies. */}
+              <div className="order-last flex w-full flex-wrap items-center gap-x-5 gap-y-2 @lg:order-none @lg:w-auto">
+                <SimpleCheckbox
+                  id={`want-to-win-${p.attendeeId}`}
+                  label="Enter to win"
+                  isSelected={p.wantToWin}
+                  onChange={(wantToWin) =>
+                    updatePlayer(p.attendeeId, { wantToWin })
+                  }
+                />
+                <StarRating
+                  playerName={nameWithBadge(p)}
+                  value={p.rating}
+                  onChange={(rating) => updatePlayer(p.attendeeId, { rating })}
+                />
+              </div>
               <Button
                 isIconOnly
                 variant="ghost"
