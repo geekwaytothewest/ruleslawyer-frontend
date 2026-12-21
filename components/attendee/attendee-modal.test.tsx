@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useDisclosure } from "@/utilities/useDisclosure";
-import AttendeeModal from "@/components/attendee/attendee-modal";
+import AttendeeModal, { userLabel } from "@/components/attendee/attendee-modal";
 import frontendFetch from "@/utilities/frontendFetch";
 import usePermissions from "@/utilities/swr/usePermissions";
 import type { Attendee } from "@/types/models";
@@ -205,5 +205,230 @@ describe("AttendeeModal", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(onSaved).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  describe("linked user", () => {
+    const ada = { id: 7, email: "ada@example.com", name: "Ada Lovelace" };
+    const grace = { id: 8, email: "grace@example.com", name: "Grace Hopper" };
+
+    // Route mocked requests by URL: searches return `results`; everything else
+    // (the attendee PUT, the link PUT) succeeds unless overridden.
+    function routeFetch(
+      results: unknown[],
+      link: { ok: boolean; status?: number; body?: unknown } = { ok: true }
+    ) {
+      fetchMock.mockImplementation((method: string, url: string) => {
+        if (url.includes("/userSearch")) {
+          return Promise.resolve({ ok: true, json: () => Promise.resolve(results) });
+        }
+        if (url.endsWith("/user")) {
+          return Promise.resolve({
+            ok: link.ok,
+            status: link.status ?? 200,
+            text: () => Promise.resolve(JSON.stringify(link.body ?? {})),
+          });
+        }
+        return Promise.resolve({ ok: true });
+      });
+    }
+
+    const linkCalls = () =>
+      fetchMock.mock.calls.filter(([, url]) => String(url).endsWith("/user"));
+
+    it("labels an account with its name and email, or just the email", () => {
+      expect(userLabel(ada)).toBe("Ada Lovelace (ada@example.com)");
+      expect(userLabel({ ...ada, name: null })).toBe("ada@example.com");
+    });
+
+    it("shows the attendee's linked user", async () => {
+      routeFetch([]);
+      render(
+        <AttendeeModal
+          attendeeIn={makeAttendee({ userId: 7, user: ada })}
+          disclosure={openDisclosure().disclosure}
+        />
+      );
+      expect(
+        await screen.findByDisplayValue("Ada Lovelace (ada@example.com)")
+      ).toBeInTheDocument();
+    });
+
+    it("is not offered when creating an attendee", async () => {
+      render(<AttendeeModal conventionId={5} disclosure={openDisclosure().disclosure} />);
+      await screen.findByText("User Editor - New User");
+      expect(screen.queryByRole("combobox", { name: "Linked User" })).not.toBeInTheDocument();
+    });
+
+    it("searches by what was typed and links the chosen account on save", async () => {
+      routeFetch([grace]);
+      const { disclosure, onClose } = openDisclosure();
+      const onSaved = jest.fn();
+      render(
+        <AttendeeModal
+          attendeeIn={makeAttendee({ id: 55, conventionId: 5 })}
+          disclosure={disclosure}
+          onSaved={onSaved}
+        />
+      );
+
+      const input = await screen.findByRole("combobox", { name: "Linked User" });
+      await userEvent.type(input, "grace hop");
+
+      await waitFor(() =>
+        expect(fetchMock).toHaveBeenCalledWith(
+          "GET",
+          "/con/5/userSearch?search=grace%20hop",
+          null,
+          "tok",
+          expect.any(AbortSignal)
+        )
+      );
+      await userEvent.click(
+        await within(await screen.findByRole("listbox")).findByText(
+          "Grace Hopper (grace@example.com)"
+        )
+      );
+      expect(input).toHaveValue("Grace Hopper (grace@example.com)");
+
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(() =>
+        expect(fetchMock).toHaveBeenCalledWith(
+          "PUT",
+          "/con/5/attendee/55/user",
+          { userId: 8 },
+          "tok"
+        )
+      );
+      await waitFor(() =>
+        expect(onSaved).toHaveBeenCalledWith(
+          expect.objectContaining({ userId: 8, user: grace })
+        )
+      );
+      expect(onClose).toHaveBeenCalled();
+    });
+
+    it("does not search for fewer than 3 characters", async () => {
+      routeFetch([grace]);
+      render(
+        <AttendeeModal attendeeIn={makeAttendee()} disclosure={openDisclosure().disclosure} />
+      );
+      await userEvent.type(
+        await screen.findByRole("combobox", { name: "Linked User" }),
+        "gr"
+      );
+      // Past the debounce.
+      await new Promise((r) => setTimeout(r, 400));
+      expect(
+        fetchMock.mock.calls.some(([, url]) => String(url).includes("/userSearch"))
+      ).toBe(false);
+    });
+
+    it("unlinks when the text is cleared", async () => {
+      routeFetch([]);
+      render(
+        <AttendeeModal
+          attendeeIn={makeAttendee({ id: 55, conventionId: 5, userId: 7, user: ada })}
+          disclosure={openDisclosure().disclosure}
+        />
+      );
+      await userEvent.clear(
+        await screen.findByDisplayValue("Ada Lovelace (ada@example.com)")
+      );
+      // Leave the field, closing its menu, as clicking Save does in a browser.
+      await userEvent.tab();
+      expect(
+        screen.getByRole("combobox", { name: "Linked User" })
+      ).toHaveValue("");
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(() =>
+        expect(fetchMock).toHaveBeenCalledWith(
+          "PUT",
+          "/con/5/attendee/55/user",
+          { userId: null },
+          "tok"
+        )
+      );
+    });
+
+    it("puts the linked user back over half-typed text when leaving the field", async () => {
+      routeFetch([]);
+      const { disclosure, onClose } = openDisclosure();
+      render(
+        <AttendeeModal
+          attendeeIn={makeAttendee({ userId: 7, user: ada })}
+          disclosure={disclosure}
+        />
+      );
+      const input = await screen.findByDisplayValue("Ada Lovelace (ada@example.com)");
+      await userEvent.type(input, "{backspace}{backspace}{backspace}");
+      await userEvent.tab();
+
+      expect(input).toHaveValue("Ada Lovelace (ada@example.com)");
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(linkCalls()).toHaveLength(0);
+    });
+
+    it("leaves the link alone when it wasn't changed", async () => {
+      routeFetch([]);
+      const { disclosure, onClose } = openDisclosure();
+      render(
+        <AttendeeModal
+          attendeeIn={makeAttendee({ userId: 7, user: ada })}
+          disclosure={disclosure}
+        />
+      );
+      await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(linkCalls()).toHaveLength(0);
+    });
+
+    it("keeps a linked user whose details weren't loaded when saving untouched", async () => {
+      routeFetch([]);
+      const { disclosure, onClose } = openDisclosure();
+      render(
+        <AttendeeModal attendeeIn={makeAttendee({ userId: 7 })} disclosure={disclosure} />
+      );
+      expect(await screen.findByDisplayValue("User #7")).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(linkCalls()).toHaveLength(0);
+    });
+
+    it("stays open when the link is rejected", async () => {
+      routeFetch([], {
+        ok: false,
+        status: 409,
+        body: { message: "grace@example.com is already linked to badge #9 at this convention." },
+      });
+      const { disclosure, onClose } = openDisclosure();
+      const onSaved = jest.fn();
+      render(
+        <AttendeeModal
+          attendeeIn={makeAttendee({ userId: 7, user: ada })}
+          disclosure={disclosure}
+          onSaved={onSaved}
+        />
+      );
+      await userEvent.clear(
+        await screen.findByDisplayValue("Ada Lovelace (ada@example.com)")
+      );
+      // Leave the field, closing its menu, as clicking Save does in a browser.
+      await userEvent.tab();
+      expect(
+        screen.getByRole("combobox", { name: "Linked User" })
+      ).toHaveValue("");
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(() => expect(linkCalls()).toHaveLength(1));
+      expect(onSaved).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+      // The admin's choice (here: no user) is kept for a retry.
+      expect(
+        screen.getByRole("combobox", { name: "Linked User" })
+      ).toHaveValue("");
+    });
   });
 });

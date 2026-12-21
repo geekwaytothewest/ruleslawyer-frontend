@@ -54,9 +54,14 @@ export function SimpleSelect({
 }
 
 // Server-driven autocomplete (items are already filtered by the backend, so we
-// pass a no-op filter rather than HeroUI's client-side useFilter). `inputValue`
+// pass a no-op filter: react-aria's default `contains` filter would hide server
+// matches that don't contain the typed text verbatim, e.g. "doe jane" for
+// "Jane Doe", and always-present rows such as "--- NEW GAME ---"). `inputValue`
 // /`onInputChange` drive the search text; `selectedKey`/`onSelectionChange` the
 // chosen item. Children are <SimpleSelectItem> (ListBox.Item) elements.
+// Pass `emptyState` when the list can be empty while typing (results arrive
+// after a search): the menu then opens anyway and shows it, since react-aria
+// won't open an empty menu, nor open one later when results arrive.
 export function SimpleAutocomplete({
   label,
   placeholder,
@@ -67,6 +72,7 @@ export function SimpleAutocomplete({
   onSelectionChange,
   isDisabled,
   isRequired,
+  emptyState,
   children,
   className
 }: {
@@ -79,18 +85,21 @@ export function SimpleAutocomplete({
   onSelectionChange?: (key: Key | null) => void;
   isDisabled?: boolean;
   isRequired?: boolean;
+  emptyState?: ReactNode;
   children: ReactNode;
   className: string;
 }) {
   return (
     <ComboBox
       name={name}
+      defaultFilter={() => true}
       inputValue={inputValue}
       onInputChange={onInputChange}
       selectedKey={selectedKey}
       onSelectionChange={onSelectionChange}
       isDisabled={isDisabled}
       isRequired={isRequired}
+      allowsEmptyCollection={emptyState !== undefined}
       className={className}
     >
       {label ? <Label>{label}</Label> : null}
@@ -99,7 +108,16 @@ export function SimpleAutocomplete({
         <ComboBox.Trigger />
       </ComboBox.InputGroup>
       <ComboBox.Popover>
-        <ListBox className={"bg-gwdarkgreen"}>{children}</ListBox>
+        <ListBox
+          className={"bg-gwdarkgreen"}
+          renderEmptyState={
+            emptyState !== undefined
+              ? () => <div className="p-2 text-sm text-slate-300">{emptyState}</div>
+              : undefined
+          }
+        >
+          {children}
+        </ListBox>
       </ComboBox.Popover>
     </ComboBox>
   );
