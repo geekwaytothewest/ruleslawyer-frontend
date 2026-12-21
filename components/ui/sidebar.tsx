@@ -385,12 +385,12 @@ export default function SideBar({
                 "text-center border-b-2 border-gwblue group-hover:bg-gwblue p-2",
                 {
                   "bg-transparent border-right-0": pathname?.startsWith(
-                    `/dashboard/plays`
+                    `/dashboard/play`
                   ),
                 },
                 {
                   "bg-gwgreen border-right-2": !pathname?.startsWith(
-                    `/dashboard/plays`
+                    `/dashboard/play`
                   ),
                 }
               )}
@@ -401,12 +401,12 @@ export default function SideBar({
                   !collapsed && "mb-2",
                   {
                     "text-gwgreen group-hover:text-gwdarkgreen": pathname?.startsWith(
-                      `/dashboard/plays`
+                      `/dashboard/play`
                     ),
                   },
                   {
                     "text-gwdarkblue group-hover:text-gwdarkgreen": !pathname?.startsWith(
-                      `/dashboard/plays`
+                      `/dashboard/play`
                     ),
                   }
                 )}

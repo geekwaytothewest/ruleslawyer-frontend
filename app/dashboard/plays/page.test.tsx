@@ -151,14 +151,31 @@ describe("Plays page", () => {
     expect(cardsIn("Geekway 2025")).toEqual(["Play of Brass", "Play of Azul"]);
   });
 
-  it("never lists a submitted checkout, whether or not it was checked in", async () => {
+  it("lists a checkout while it's out, whether or not it's submitted", async () => {
+    respond({
+      checkOuts: [
+        // Outside Play & Win, created already submitted.
+        checkOut(1, "Azul", { checkIn: null, submitted: true }),
+        checkOut(2, "Catan", { checkIn: null, submitted: false }),
+      ],
+      plays: [],
+    });
+    await renderPage();
+
+    expect(sectionNames()).toEqual(["Checked Out", "Plays"]);
+    expect(cardsIn("Checked Out")).toEqual([
+      "Checkout of Azul",
+      "Checkout of Catan",
+    ]);
+  });
+
+  it("never lists a submitted checkout once it's checked in", async () => {
     respond({
       checkOuts: [
         checkOut(1, "Azul", {
           checkIn: "2026-04-10T17:00:00Z",
           submitted: true,
         }),
-        checkOut(2, "Catan", { checkIn: null, submitted: true }),
       ],
       plays: [],
     });
@@ -196,5 +213,37 @@ describe("Plays page", () => {
 
     expect(screen.getByText("Sign in to see your plays.")).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("links only checked-in Play & Win checkouts to the play entry form", async () => {
+    const collection = (allowWinning: boolean) => ({
+      id: allowWinning ? 5 : 6,
+      name: allowWinning ? "Play & Win" : "Library",
+      allowWinning,
+    });
+    const withCollection = (c: CheckOutWithCopy, allowWinning: boolean) =>
+      ({
+        ...c,
+        copy: { ...c.copy, collection: collection(allowWinning) },
+      }) as unknown as CheckOutWithCopy;
+    const checkedIn = { checkIn: "2026-04-10T17:00:00Z" };
+
+    respond({
+      checkOuts: [
+        withCollection(checkOut(1, "Azul", checkedIn), true),
+        withCollection(checkOut(2, "Catan", checkedIn), false),
+        withCollection(checkOut(3, "Brass"), true),
+      ],
+      plays: [],
+    });
+    await renderPage();
+
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAccessibleName("Enter Play for Azul");
+    expect(links[0]).toHaveAttribute("href", "/dashboard/play/1");
+    expect(
+      screen.getByRole("article", { name: "Checkout of Azul" })
+    ).toContainElement(links[0]);
   });
 });

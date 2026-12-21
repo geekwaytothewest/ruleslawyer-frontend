@@ -170,3 +170,33 @@ export async function toastRegistrationError(res: Response) {
     message ?? "Something went wrong registering your badge."
   );
 }
+
+// Friendlier copy for the reasons POST /user/:id/play/:checkOutId gives.
+const PLAY_SUBMIT_REASONS: Record<string, string> = {
+  "already submitted": "A play has already been entered for this game.",
+  "not checked in": "This game hasn't been checked in yet.",
+  "not a play and win game": "This game isn't part of Play & Win.",
+  "too many players": "There are more players than this game allows.",
+  "duplicate player": "Someone is listed more than once.",
+  "player not in convention":
+    "Every player must have a badge for this convention.",
+  "no players": "Add at least one player.",
+};
+
+/**
+ * Surface a failed play submission, translating the server's reason (e.g.
+ * "already submitted") into friendlier copy for client errors.
+ */
+export async function toastPlaySubmitError(res: Response) {
+  if (res.status === 401) {
+    toastError("Unable to submit play", NOT_AUTHENTICATED);
+    return;
+  }
+
+  const message = res.status < 500 ? await readErrorMessage(res) : null;
+  toastError(
+    "Unable to submit play",
+    (message && PLAY_SUBMIT_REASONS[message]) ??
+      "Something went wrong submitting your play."
+  );
+}

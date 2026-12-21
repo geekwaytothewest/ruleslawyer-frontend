@@ -90,4 +90,25 @@ describe("CheckOutCard", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
+
+  it("shows an Enter Play button linking to its play when given a play link", () => {
+    render(
+      <CheckOutCard
+        checkOut={makeCheckOut({ checkIn: "2026-04-10T17:00:00Z" })}
+        playHref="/dashboard/play/1"
+      />
+    );
+    const card = screen.getByRole("article", { name: "Checkout of Azul" });
+    const link = within(card).getByRole("link", { name: "Enter Play for Azul" });
+    expect(link).toHaveAttribute("href", "/dashboard/play/1");
+    expect(link).toHaveTextContent("Enter Play");
+    // Styled as the primary button.
+    expect(link).toHaveClass("button--primary");
+  });
+
+  it("has no Enter Play button without a play link", () => {
+    render(<CheckOutCard checkOut={makeCheckOut()} />);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByText("Enter Play")).not.toBeInTheDocument();
+  });
 });

@@ -9,6 +9,13 @@ import {
   PlayWithCheckOut,
 } from "@/types/models";
 
+// A play can be entered for a checked-in, unsubmitted checkout of a Play & Win
+// copy; those cards link to the play entry form. (A backend that predates
+// collection on checkouts leaves it out, so no card links.)
+function canEnterPlay(c: CheckOutWithCopy) {
+  return c.checkIn !== null && !c.submitted && !!c.copy?.collection?.allowWinning;
+}
+
 function CheckOutSection({
   id,
   title,
@@ -27,7 +34,11 @@ function CheckOutSection({
       </h2>
       <div className="flex flex-wrap gap-5">
         {checkOuts.map((c) => (
-          <CheckOutCard key={c.id} checkOut={c} />
+          <CheckOutCard
+            key={c.id}
+            checkOut={c}
+            playHref={canEnterPlay(c) ? "/dashboard/play/" + c.id : undefined}
+          />
         ))}
       </div>
     </section>
@@ -53,11 +64,12 @@ export default async function Plays() {
   }
   const { checkOuts, plays }: CheckOutsAndPlays = await res.json();
 
-  // Submitted checkouts are never listed: once submitted, the session shows up
-  // under Plays instead. Both lists arrive newest first.
-  const unsubmitted = checkOuts.filter((c) => !c.submitted);
-  const checkedOut = unsubmitted.filter((c) => c.checkIn === null);
-  const checkedIn = unsubmitted.filter((c) => c.checkIn !== null);
+  // Every checkout still out is listed, submitted or not (checkouts outside
+  // Play & Win are created already submitted). Once checked in, only those
+  // still waiting on a play are listed: a submitted one shows up under Plays
+  // instead. Both lists arrive newest first.
+  const checkedOut = checkOuts.filter((c) => c.checkIn === null);
+  const checkedIn = checkOuts.filter((c) => c.checkIn !== null && !c.submitted);
 
   // Group plays by convention. Map keeps insertion order and plays arrive
   // newest first, so the most recent convention leads and each group stays

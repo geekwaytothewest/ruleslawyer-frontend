@@ -1,5 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { buttonVariants } from "@heroui/react";
 import GameCover from "../game/game-cover";
 import { formatDateTime, formatDuration } from "@/utilities/formatTime";
 import { CheckOutWithCopy } from "@/types/models";
@@ -8,9 +10,11 @@ const HOUR_MS = 60 * 60 * 1000;
 
 interface CheckOutCardProps {
   checkOut: CheckOutWithCopy;
+  /** When set, the card shows an "Enter Play" button linking here. */
+  playHref?: string;
 }
 
-function CheckOutCard({ checkOut }: CheckOutCardProps) {
+function CheckOutCard({ checkOut, playHref }: CheckOutCardProps) {
   const game = checkOut.copy?.game ?? null;
   const name = game?.name || "[unknown game]";
   const isOut = checkOut.checkIn === null;
@@ -67,6 +71,18 @@ function CheckOutCard({ checkOut }: CheckOutCardProps) {
             </>
           )}
         </dl>
+
+        {playHref ? (
+          // A link styled as the primary button. The game in its accessible
+          // name tells apart the "Enter Play" buttons on a page of cards.
+          <Link
+            href={playHref}
+            aria-label={"Enter Play for " + name}
+            className={buttonVariants({ variant: "primary", size: "sm" }) + " mt-3"}
+          >
+            Enter Play
+          </Link>
+        ) : null}
       </div>
     </article>
   );

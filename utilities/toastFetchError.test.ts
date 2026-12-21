@@ -8,6 +8,7 @@ import {
   toastDetachNetworkError,
   toastSyncError,
   toastRegistrationError,
+  toastPlaySubmitError,
 } from "@/utilities/toastFetchError";
 
 jest.mock("@heroui/react", () => ({ toast: jest.fn() }));
@@ -200,6 +201,38 @@ describe("toastRegistrationError", () => {
 
   it("falls back to generic copy when a 4xx body has no message", async () => {
     await toastRegistrationError(res(404, ""));
+    expect(lastToast().description).toBe(GENERIC);
+  });
+});
+
+describe("toastPlaySubmitError", () => {
+  const GENERIC = "Something went wrong submitting your play.";
+
+  it("uses a not-authenticated message for 401", async () => {
+    await toastPlaySubmitError(res(401, JSON.stringify({ message: "Unauthorized" })));
+    expect(lastToast()).toEqual({
+      title: "Unable to submit play",
+      description: NOT_AUTHENTICATED,
+      variant: "danger",
+    });
+  });
+
+  it.each([
+    ["already submitted", "A play has already been entered for this game."],
+    ["too many players", "There are more players than this game allows."],
+    ["player not in convention", "Every player must have a badge for this convention."],
+  ])("translates the server's reason %p", async (message, description) => {
+    await toastPlaySubmitError(res(409, JSON.stringify({ message })));
+    expect(lastToast().description).toBe(description);
+  });
+
+  it("uses generic copy for an unrecognized reason", async () => {
+    await toastPlaySubmitError(res(400, JSON.stringify({ message: ["players must be an array"] })));
+    expect(lastToast().description).toBe(GENERIC);
+  });
+
+  it("uses generic copy for a 5xx", async () => {
+    await toastPlaySubmitError(res(500, JSON.stringify({ message: "already submitted" })));
     expect(lastToast().description).toBe(GENERIC);
   });
 });
