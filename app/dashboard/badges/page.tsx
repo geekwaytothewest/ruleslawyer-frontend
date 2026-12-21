@@ -36,7 +36,7 @@ export default async function Badges() {
             ))}
           </div>
         ) : (
-          <p>No badges linked to your account yet.</p>
+          <p>No badges linked to your account yet. Scan the QR code on the back of your badge.</p>
         )}
       </section>
     </div>
