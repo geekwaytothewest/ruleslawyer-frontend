@@ -95,7 +95,7 @@ describe("QR code page", () => {
 
     await expect(renderPage("4WLCDW1RJ7SY")).rejects.toThrow("NEXT_REDIRECT");
 
-    expect(fetchMock).toHaveBeenCalledWith("GET", "/user/u%2B1%40test.dev/badges");
+    expect(fetchMock).toHaveBeenCalledWith("GET", "/user/me/badges");
     expect(redirectMock).toHaveBeenCalledWith("/dashboard");
   });
 

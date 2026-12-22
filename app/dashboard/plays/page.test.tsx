@@ -100,13 +100,11 @@ describe("Plays page", () => {
     getSession.mockResolvedValue({ user: { email: "ada+con@test.dev" } });
   });
 
-  it("fetches the signed-in user's checkouts and plays by email", async () => {
+  // As "me", not by the session's email, which can differ from the stored one.
+  it("fetches the signed-in user's checkouts and plays as me", async () => {
     respond({ checkOuts: [], plays: [] });
     await renderPage();
-    expect(fetchMock).toHaveBeenCalledWith(
-      "GET",
-      "/user/ada%2Bcon%40test.dev/checkOutsAndPlays"
-    );
+    expect(fetchMock).toHaveBeenCalledWith("GET", "/user/me/checkOutsAndPlays");
   });
 
   it("shows checked-out, then checked-in-unsubmitted checkouts, then plays", async () => {

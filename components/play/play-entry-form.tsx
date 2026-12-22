@@ -108,19 +108,18 @@ function blockedReason(checkOut: PlayEntryCheckOut, name: string) {
  */
 export default function PlayEntryForm({ playId }: { playId: number }) {
   const session = useAuth();
-  const email = session.data.user?.email;
   const token = session.data.token;
   const validId = Number.isInteger(playId) && playId > 0;
-  const playUrl = email
-    ? `/user/${encodeURIComponent(email)}/play/${playId}`
-    : null;
+  // "me" is the signed-in user, found by their Auth0 sub: the session's
+  // email can differ from the one the backend has on file.
+  const playUrl = `/user/me/play/${playId}`;
 
   const {
     data: checkOut,
     error,
     mutate,
   } = useSWR(
-    validId && playUrl && token ? [playUrl, token] : null,
+    validId && token ? [playUrl, token] : null,
     fetchPlayEntry,
     // Don't swap the checkout out from under someone mid-entry.
     { revalidateOnFocus: false, revalidateOnReconnect: false }
@@ -153,7 +152,7 @@ export default function PlayEntryForm({ playId }: { playId: number }) {
     );
   }
 
-  if (!checkOut || !playUrl || !token) {
+  if (!checkOut || !token) {
     return (
       <div className="flex justify-center w-full pt-10">
         <Spinner aria-label="Loading..." />

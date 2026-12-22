@@ -5,16 +5,14 @@ import backendFetch from "@/utilities/backendFetch";
 
 export default async function Badges() {
   const session = await auth0.getSession();
-  const email = session?.user.email;
 
-  if (!email) {
+  if (!session?.user) {
     return <p>Sign in to see your badges.</p>;
   }
 
-  const res = await backendFetch(
-    "GET",
-    "/user/" + encodeURIComponent(email) + "/badges"
-  );
+  // "me" is the signed-in user, found by their Auth0 sub: the session's
+  // email can differ from the one the backend has on file.
+  const res = await backendFetch("GET", "/user/me/badges");
   if (!res.ok) {
     // Let the dashboard error boundary show its retry page rather than
     // rendering an error body as if the user had no badges.

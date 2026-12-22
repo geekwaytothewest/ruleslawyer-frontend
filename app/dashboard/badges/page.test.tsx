@@ -41,13 +41,11 @@ describe("Badges page", () => {
     getSession.mockResolvedValue({ user: { email: "ada+con@test.dev" } });
   });
 
-  it("fetches the signed-in user's badges by email", async () => {
+  // As "me", not by the session's email, which can differ from the stored one.
+  it("fetches the signed-in user's badges as me", async () => {
     respond([]);
     await renderPage();
-    expect(fetchMock).toHaveBeenCalledWith(
-      "GET",
-      "/user/ada%2Bcon%40test.dev/badges"
-    );
+    expect(fetchMock).toHaveBeenCalledWith("GET", "/user/me/badges");
   });
 
   it("shows a card per badge, in the order the API sends them", async () => {
