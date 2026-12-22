@@ -19,16 +19,20 @@ export default async function Profile({
   }
 
   return (
-    <div className="flex justify-center items-center">
-      <Image
-        src={session.user.picture ?? ""}
-        width={50}
-        height={50}
-        alt="Profile Picture"
-      />
-      <h1 className="p-5">{session.user.email}</h1>
-      <Link href="/dashboard" className="p-5 hover:text-gwgreen">Dashboard</Link>
-      <SignOut />
+    <div className="flex flex-col items-center">
+      <div className="flex justify-center items-center">
+        <Image
+          src={session.user.picture ?? ""}
+          width={50}
+          height={50}
+          alt="Profile Picture"
+        />
+        <h1 className="p-5">{session.user.email}</h1>
+      </div>
+      <div className="flex justify-center items-center">
+        <Link href="/dashboard" className="p-5 hover:text-gwgreen">Dashboard</Link>
+        <SignOut />
+      </div>
     </div>
   );
 }
