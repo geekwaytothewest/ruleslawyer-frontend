@@ -187,7 +187,7 @@ function CollectionCard(props: CollectionCardProps) {
 
   return (
     <Link
-      className="relative"
+      className="block"
       href={
         readOnly
           ? "/dashboard/collection/" + collection.id
@@ -197,7 +197,7 @@ function CollectionCard(props: CollectionCardProps) {
             collection.id
       }
     >
-      <div className="flex items-center border-2 border-gwblue w-80 h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/[.50] cursor-pointer">
+      <div className="relative flex items-center border-2 border-gwblue w-80 h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/[.50] cursor-pointer">
         <div className="flex-col p-3 w-24">
           <IoLibrary size={64} />
         </div>
@@ -212,7 +212,7 @@ function CollectionCard(props: CollectionCardProps) {
           </span>
         </div>
         {conventionId && !readOnly ? (
-          <div className="absolute bottom-5 right-10">
+          <div className="absolute bottom-5 right-5">
             {" "}
             <SimpleTooltip
               content={"Detach " + collection.name}
@@ -228,7 +228,7 @@ function CollectionCard(props: CollectionCardProps) {
           null
         )}
         {!readOnly && !collection.archived ? (
-          <div className="absolute top-5 right-10">
+          <div className="absolute top-5 right-5">
             <SimpleTooltip
               content={"Edit " + collection.name}
               delay={1000}
@@ -243,7 +243,7 @@ function CollectionCard(props: CollectionCardProps) {
           null
         )}
         {collection.archived ? (
-          <div className="absolute top-5 right-10 text-gwdarkred">
+          <div className="absolute top-5 right-5 text-gwdarkred">
             <SimpleTooltip
               content={"Archived collection"}
               showArrow={true}
@@ -259,7 +259,7 @@ function CollectionCard(props: CollectionCardProps) {
           null
         )}
         {collection.allowWinning ? (
-          <div className="absolute top-10 right-10 text-gwgreen">
+          <div className="absolute top-10 right-5 text-gwgreen">
             <SimpleTooltip
               content={"Allows winning copies"}
               showArrow={true}
@@ -277,7 +277,7 @@ function CollectionCard(props: CollectionCardProps) {
         {!readOnly &&
         collection._count.copies === 0 &&
         collection._count.conventions === 0 ? (
-          <div className="absolute top-15 right-10">
+          <div className="absolute top-15 right-5">
             {" "}
             <SimpleTooltip
               content={"Delete " + collection.name}
