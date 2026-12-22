@@ -24,7 +24,7 @@ describe("usePermissions", () => {
     useAuthMock.mockReset();
   });
 
-  it("builds a null SWR key when the user has no email or token", () => {
+  it("builds a null SWR key when there is no user or token", () => {
     mockAuth({});
     useSWRMock.mockReturnValue({ data: undefined, error: undefined, isLoading: false });
 
@@ -34,7 +34,8 @@ describe("usePermissions", () => {
     expect(useSWRMock.mock.calls[0][0]).toBeNull();
   });
 
-  it("builds the permissions key from the user's email and token", () => {
+  // As "me", not by the session's email, which can differ from the stored one.
+  it("builds the permissions key for me with the user's token", () => {
     mockAuth({ email: "user@test.dev", token: "tok" });
     useSWRMock.mockReturnValue({ data: undefined, error: undefined, isLoading: true });
 
@@ -42,7 +43,7 @@ describe("usePermissions", () => {
 
     expect(useSWRMock.mock.calls[0][0]).toEqual([
       "GET",
-      "/permissions/user@test.dev",
+      "/permissions/me",
       "tok",
     ]);
   });

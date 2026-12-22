@@ -15,12 +15,10 @@ type Params = Promise<{ qrCode: string }>;
  * Any failure (network, non-2xx, bad JSON) returns false so the user still
  * gets the registration form rather than an error page.
  */
-async function isAlreadyRegistered(email: string, qrCode: string) {
+async function isAlreadyRegistered(qrCode: string) {
   try {
-    const res = await backendFetch(
-      "GET",
-      `/user/${encodeURIComponent(email)}/badges`
-    );
+    // "me" is the signed-in user (see the badges page).
+    const res = await backendFetch("GET", "/user/me/badges");
     if (!res.ok) return false;
     const badges: Attendee[] = await res.json();
     return badges.some((badge) => badge.registrationCode === qrCode);
@@ -35,7 +33,7 @@ export default async function QrCodePage(props: { params: Params }) {
   const session = await auth0.getSession();
 
   // redirect() works by throwing, so keep it outside the try/catch above.
-  if (session?.user?.email && (await isAlreadyRegistered(session.user.email, qrCode))) {
+  if (session?.user && (await isAlreadyRegistered(qrCode))) {
     redirect("/dashboard");
   }
 

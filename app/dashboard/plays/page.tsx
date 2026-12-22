@@ -65,16 +65,13 @@ function CheckOutSection({
 
 export default async function Plays() {
   const session = await auth0.getSession();
-  const email = session?.user.email;
 
-  if (!email) {
+  if (!session?.user) {
     return <p>Sign in to see your plays.</p>;
   }
 
-  const res = await backendFetch(
-    "GET",
-    "/user/" + encodeURIComponent(email) + "/checkOutsAndPlays"
-  );
+  // "me" is the signed-in user (see the badges page).
+  const res = await backendFetch("GET", "/user/me/checkOutsAndPlays");
   if (!res.ok) {
     // Let the dashboard error boundary show its retry page rather than
     // rendering an error body as if it were an empty history.

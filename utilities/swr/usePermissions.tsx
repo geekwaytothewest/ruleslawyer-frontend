@@ -13,12 +13,11 @@ export default function usePermissions({
   const session = useAuth();
 
   const combined = useSWR<PermissionsResponse>(
-    enabled && session?.data?.user?.email && session?.data?.token
-      ? [
-          "GET",
-          "/permissions/" + session?.data?.user?.email,
-          session?.data?.token,
-        ]
+    // "me" is the signed-in user, found by their Auth0 sub: the session's
+    // email can differ from the one the backend has on file. The token in the
+    // key keeps one user's cached permissions from serving another.
+    enabled && session?.data?.user && session?.data?.token
+      ? ["GET", "/permissions/me", session?.data?.token]
       : null,
     ([method, url, token]: [string, string, string]) =>
       frontendFetch(method, url, null, token).then((res) => res.json())

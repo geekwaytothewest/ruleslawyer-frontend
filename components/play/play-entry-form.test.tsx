@@ -24,7 +24,7 @@ jest.mock("@/utilities/toastFetchError", () => ({
 const fetchMock = frontendFetch as jest.Mock;
 const useAuthMock = useAuth as jest.Mock;
 
-const PLAY_URL = "/user/ada%40test.dev/play/1";
+const PLAY_URL = "/user/me/play/1";
 
 // A checked-in, unsubmitted checkout of a Play & Win copy on Ada's badge.
 function entry(over: Partial<PlayEntryCheckOut> = {}): PlayEntryCheckOut {
