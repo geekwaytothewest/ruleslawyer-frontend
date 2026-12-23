@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { Auth0Provider } from "@auth0/nextjs-auth0";
-import geekgayLogo from "@/public/geekgay.png";
+import geekgayLogo from "@/public/geekwaylogo.png";
 import Profile from "@/components/ui/profile";
 import RegistrationForm from "@/components/registration/registration-form";
 import { auth0 } from "@/lib/auth0";
@@ -47,7 +47,7 @@ export default async function QrCodePage(props: { params: Params }) {
         className="h-auto w-full max-w-[250px]"
       />
 
-      <p>Welcome to the Convention!</p>
+      <h1>The official Geekway Convention App</h1>
 
       {session?.user ? (
         <Auth0Provider>
@@ -56,6 +56,8 @@ export default async function QrCodePage(props: { params: Params }) {
       ) : (
         <Profile returnTo={`/qr/${encodeURIComponent(qrCode)}`} />
       )}
+
+      <h1>Enter your Play and Win plays and view the game library status at Geekway.</h1>
     </main>
   );
 }
