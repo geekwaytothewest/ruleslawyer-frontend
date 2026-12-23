@@ -1,5 +1,5 @@
 import Image from "next/image";
-import geekgayLogo from "@/public/geekgay.png";
+import geekgayLogo from "@/public/geekwaylogo.png";
 import Profile from "@/components/ui/profile";
 
 export default async function Home() {
@@ -9,11 +9,15 @@ export default async function Home() {
         src={geekgayLogo}
         width={500}
         height={436}
-        alt="Geekway to the West Pride Logo"
+        alt="Geekway to the West Logo"
         className="h-auto w-full max-w-[500px]"
       ></Image>
 
+      <h1>The official Geekway Convention App</h1>
+
       <Profile />
+
+      <h1>Enter your Play and Win plays and view the game library status at Geekway.</h1>
     </main>
   );
 }
