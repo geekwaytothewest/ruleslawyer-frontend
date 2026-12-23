@@ -28,13 +28,16 @@ export default async function Badges() {
 
       <section aria-labelledby="badges">
         {badges.length > 0 ? (
-          <div className="flex flex-wrap gap-5">
-            {badges.map((b) => (
-              <BadgeCard key={b.id} badge={b} />
-            ))}
+          <div>
+            <p>To add a badge, scan the QR code on the back of your badge when you pick it up at the convention.</p>
+            <div className="flex flex-wrap gap-5">
+              {badges.map((b) => (
+                <BadgeCard key={b.id} badge={b} />
+              ))}
+            </div>
           </div>
         ) : (
-          <p>No badges linked to your account yet. Scan the QR code on the back of your badge.</p>
+          <p>No badges linked to your account yet. Scan the QR code on the back of your badge when you pick it up at the convention.</p>
         )}
       </section>
     </div>
