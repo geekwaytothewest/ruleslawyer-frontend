@@ -67,7 +67,7 @@ describe("Badges page", () => {
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
     expect(
       screen.getByText(
-        "No badges linked to your account yet. Scan the QR code on the back of your badge."
+        "No badges linked to your account yet. Scan the QR code on the back of your badge when you pick it up at the convention."
       )
     ).toBeInTheDocument();
   });
