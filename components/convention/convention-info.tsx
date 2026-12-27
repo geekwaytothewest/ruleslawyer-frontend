@@ -36,10 +36,12 @@ interface ConventionInfoProps {
   conventionIn?: Convention;
   hideTitle?: boolean;
   hideSubtitle?: boolean;
+  /** Called when the edit modal closes, so a parent list can refresh too. */
+  onEditClose?: () => void;
 }
 
 export default function ConventionInfo(props: ConventionInfoProps) {
-  const { id, conventionIn, hideTitle, hideSubtitle } = props;
+  const { id, conventionIn, hideTitle, hideSubtitle, onEditClose } = props;
 
   const fallback = useMemo(
     () =>
@@ -191,7 +193,10 @@ export default function ConventionInfo(props: ConventionInfoProps) {
   } = importCollectionDisclosure;
 
   const editDisclosure = useDisclosure({
-    onClose: onModalClose,
+    onClose: () => {
+      onModalClose();
+      onEditClose?.();
+    },
   });
 
   const {

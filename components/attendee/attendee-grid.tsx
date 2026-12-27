@@ -48,7 +48,7 @@ export default function AttendeeGrid(props: AttendeeGridProps) {
   };
 
   const missingBadgeDisclosure = useDisclosure();
-  const createAttendeeDisclosure = useDisclosure();
+  const createAttendeeDisclosure = useDisclosure({ onClose: onModalClose });
   const createAttendeeImportDisclosure = useDisclosure({ onClose: onModalClose });
   const createSyncTabletopEventsDisclosure = useDisclosure({ onClose: onModalClose });
 

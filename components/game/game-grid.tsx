@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import GameCard from "./game-card";
 import {
   Spinner,
@@ -107,7 +107,14 @@ export default function GameGrid(props: GameGridProps) {
     }
   };
 
-  const importDisclosure = useDisclosure();
+  // Stable identity: GameCard is memoized and receives this as a prop.
+  const onModalClose = useCallback(() => {
+    setTrigger((t) => t + 1);
+  }, []);
+
+  const importDisclosure = useDisclosure({
+    onClose: onModalClose,
+  });
 
   const {
     isOpen: isOpenImport,
@@ -205,10 +212,6 @@ export default function GameGrid(props: GameGridProps) {
     return () => clearInterval(interval);
   }, []);
 
-  const onModalClose = () => {
-    setTrigger(trigger + 1);
-  };
-
   const createDisclosure = useDisclosure({
     onClose: onModalClose,
   });
@@ -264,7 +267,15 @@ export default function GameGrid(props: GameGridProps) {
       <div className="flex flex-wrap gap-5">
         {games?.map(
           (g) => {
-            return <GameCard key={g.id} gameIn={g} gameId={g.id} archived={collection?.archived} />;
+            return (
+              <GameCard
+                key={g.id}
+                gameIn={g}
+                gameId={g.id}
+                archived={collection?.archived}
+                onModalClose={onModalClose}
+              />
+            );
           }
         )}
       </div>

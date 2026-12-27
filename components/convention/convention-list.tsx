@@ -110,12 +110,14 @@ export default function ConventionList(props: ConventionListProps) {
   const onModalClose = () => {
     frontendFetch(
       "GET",
-      "/org/" + organizationId + "/conventions",
+      organizationId ? "/org/" + organizationId + "/conventions" : "/con",
       null,
       session?.data?.token
     )
       .then((res) => res.json())
       .then((data) => {
+        // Keep the current list if the refresh came back as an error body.
+        if (!Array.isArray(data)) return;
         setData(data);
         setLoading(false);
       })
@@ -176,6 +178,7 @@ export default function ConventionList(props: ConventionListProps) {
                       conventionIn={c}
                       hideTitle={true}
                       hideSubtitle={true}
+                      onEditClose={onModalClose}
                     />
                   )}
                 </Accordion.Panel>

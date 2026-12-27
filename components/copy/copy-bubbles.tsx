@@ -107,7 +107,7 @@ export default function CopyBubbles(props: CopyBubblesProps) {
         })
         .catch(() => {});
     }
-  }, [game?.id, session?.data?.token]);
+  }, [game?.id, game?.copies, session?.data?.token]);
 
   if (isLoading) return <div></div>;
   if (!copies) return <div></div>;
