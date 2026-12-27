@@ -65,6 +65,21 @@ describe("SignUp", () => {
 });
 
 describe("SignOut", () => {
+  it.each([false, true])(
+    "clears play drafts, and nothing else (collapsed: %s)",
+    async (collapsed) => {
+      localStorage.setItem("play-draft:1", "[]");
+      localStorage.setItem("play-draft:2", "[]");
+      localStorage.setItem("other", "kept");
+      render(<SignOut collapsed={collapsed} />);
+
+      await userEvent.click(screen.getByRole("button", { name: "Sign Out" }));
+
+      expect(Object.keys(localStorage)).toEqual(["other"]);
+      localStorage.clear();
+    }
+  );
+
   it("shows the 'Sign Out' label when expanded", () => {
     render(<SignOut />);
     expect(screen.getByText("Sign Out")).toBeInTheDocument();
