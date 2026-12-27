@@ -65,7 +65,7 @@ export default function UserCard(props: ConventionTypeCardProps) {
 
   if (isLoading || isLoadingPermissions) {
     return (
-      <div className="flex items-center border-2 w-80 h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/[.50] border-slate-800">
+      <div className="flex items-center border-2 w-80 h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/20 border-slate-800">
         <div className="flex-col p-3 w-24">
           <PiTreeViewBold size={64} className="text-slate-800" />
         </div>
@@ -80,7 +80,7 @@ export default function UserCard(props: ConventionTypeCardProps) {
 
   if (!conventionType) {
     return (
-      <div className="flex items-center border-2 w-80 h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/[.50] border-slate-800">
+      <div className="flex items-center border-2 w-80 h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/20 border-slate-800">
         <div className="flex-col p-3 w-24">
           <BiSolidMessageAltError size={64} className="text-slate-500" />
         </div>
@@ -97,7 +97,7 @@ export default function UserCard(props: ConventionTypeCardProps) {
 
   return (
     <div
-      className="flex items-center border-2 w-80 h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/[.50] border-gwblue"
+      className="flex items-center border-2 w-80 h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/20 border-gwblue"
       onClick={onOpen}
     >
       <div className="flex-col p-3 w-24">

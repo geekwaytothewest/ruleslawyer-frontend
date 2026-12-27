@@ -143,7 +143,7 @@ export default function UserCard(props: UserCardProps) {
 
   if (isLoading || isLoadingPermissions) {
     return (
-      <div className="flex items-center border-2 w-80 h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/[.50] border-slate-800">
+      <div className="flex items-center border-2 w-80 h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/20 border-slate-800">
         <div className="flex-col p-3 w-24">
           <IoLibrary size={64} className="text-slate-800" />
         </div>
@@ -158,7 +158,7 @@ export default function UserCard(props: UserCardProps) {
 
   if (!user) {
     return (
-      <div className="flex items-center border-2 w-80 h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/[.50] border-slate-800">
+      <div className="flex items-center border-2 w-80 h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/20 border-slate-800">
         <div className="flex-col p-3 w-24">
           <BiSolidMessageAltError size={64} className="text-slate-500" />
         </div>
@@ -191,7 +191,7 @@ export default function UserCard(props: UserCardProps) {
               onOpen();
             }
           }}
-          className="relative flex items-center border-2 border-gwblue w-80 h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/[.50] cursor-pointer"
+          className="relative flex items-center border-2 border-gwblue w-80 h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/20 cursor-pointer"
         >
         <div className="flex-col p-3 w-24">
             <FaUser size={64} />
@@ -212,7 +212,7 @@ export default function UserCard(props: UserCardProps) {
                 </p>
             </div>
             {userType === "organization" ? (
-              <div className="align-middle h-full text-sm pt-3 text-slate-400">
+              <div className="align-middle h-full text-sm pt-3 text-slate-300">
                   {[
                       user.admin ? "Admin" : null,
                       user.geekGuide ? "Geek Guide" : null,
@@ -226,7 +226,7 @@ export default function UserCard(props: UserCardProps) {
               null
             )}
             {userType === "convention" ? (
-              <div className="align-middle h-full text-sm pt-3 text-slate-400">
+              <div className="align-middle h-full text-sm pt-3 text-slate-300">
                   {[
                       user.admin ? "Admin" : null,
                       user.attendee ? "Attendee" : null,
