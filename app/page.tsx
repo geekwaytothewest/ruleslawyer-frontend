@@ -1,8 +1,16 @@
 import Image from "next/image";
+import { redirect } from "next/navigation";
 import geekgayLogo from "@/public/geekwaylogo.png";
 import Profile from "@/components/ui/profile";
+import { auth0 } from "@/lib/auth0";
 
 export default async function Home() {
+  const session = await auth0.getSession();
+
+  if (session?.user) {
+    redirect("/dashboard");
+  }
+
   return (
     <main className="flex min-h-dvh flex-col items-center justify-start gap-8 p-8 pt-16 md:p-12 md:pt-12">
       <Image
