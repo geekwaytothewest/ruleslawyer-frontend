@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import CollectionCard from "../collection/collection-card";
 import { Button, Link, Modal } from "@heroui/react";
 import { SimpleTooltip } from "@/components/ui/simple-tooltip";
+import { TouchLabel, touchTargetClass } from "@/components/ui/touch-label";
 import { SimpleSelect, SimpleSelectItem } from "@/components/ui/simple-select";
 import { useDisclosure } from "@/utilities/useDisclosure";
 import { GrAttachment } from "react-icons/gr";
@@ -218,13 +219,13 @@ export default function ConventionInfo(props: ConventionInfoProps) {
           </h2>
         </div>
 
-        <div className="flex gap-2 mb-8 items-center">
+        <div className="flex gap-2 mb-8 items-center pointer-coarse:flex-wrap pointer-coarse:gap-x-4">
           <div>
             {readOnly ? (
               null
             ) : (
-              <div className="flex gap-2 items-center">
-                <div className="flex gap-2 items-center">
+              <div className="flex gap-2 items-center pointer-coarse:flex-wrap pointer-coarse:gap-x-4">
+                <div className="flex gap-2 items-center pointer-coarse:flex-wrap pointer-coarse:gap-x-4">
                   <SimpleTooltip
                     content={"Edit " + convention.name}
                     delay={1000}
@@ -233,6 +234,7 @@ export default function ConventionInfo(props: ConventionInfoProps) {
                     }}
                     ariaLabel={"Edit " + convention.name}
                     triggerClassName="inline-block appearance-none border-0 bg-transparent p-0 hover:cursor-pointer"
+                    label="Edit"
                     onPress={onOpenEdit}
                   >
                     <span className="text-3xl inline-flex items-center hover:cursor-pointer">
@@ -254,13 +256,14 @@ export default function ConventionInfo(props: ConventionInfoProps) {
                     <span className="text-3xl inline-flex items-center hover:cursor-pointer">
                       <Link
                         aria-label="Attendees"
-                        className="text-white hover:text-gwgreen"
+                        className={`text-white hover:text-gwgreen ${touchTargetClass}`}
                         href={`/dashboard/organization/${String(convention.organizationId)}/convention/${String(convention.id)}/attendees`}
                       >
                         <FaRegIdBadge
                           aria-hidden="true"
                           className="h-8 w-auto"
                         />
+                        <TouchLabel>Attendees</TouchLabel>
                       </Link>
                     </span>
                   </SimpleTooltip>
@@ -277,15 +280,16 @@ export default function ConventionInfo(props: ConventionInfoProps) {
                     <span className="text-3xl inline-flex items-center hover:cursor-pointer">
                       <Link
                         aria-label="User Permissions"
-                        className="text-white hover:text-gwgreen"
+                        className={`text-white hover:text-gwgreen ${touchTargetClass}`}
                         href={`/dashboard/organization/${String(convention.organizationId)}/convention/${String(convention.id)}/users`}
                       >
                         <FaUsersCog aria-hidden="true" className="h-8 w-auto" />
+                        <TouchLabel>User Permissions</TouchLabel>
                       </Link>
                     </span>
                   </SimpleTooltip>
 
-                  <div className="border-r border-gwblue mr-2 ml-2 self-stretch"></div>
+                  <div className="border-r border-gwblue mr-2 ml-2 self-stretch pointer-coarse:hidden"></div>
                 </div>
               </div>
             )}
@@ -307,13 +311,14 @@ export default function ConventionInfo(props: ConventionInfoProps) {
                 <Link
                   target="_blank"
                   aria-label="Legacy Board Game Admin Frontend (opens in new tab)"
-                  className="text-white hover:text-gwgreen"
+                  className={`text-white hover:text-gwgreen ${touchTargetClass}`}
                   href={`${legacyUrls.adminUrl}/org/${String(convention.organizationId)}/con/${String(convention.id)}`}
                 >
                   <MdAdminPanelSettings
                     aria-hidden="true"
                     className="h-8 w-auto"
                   />
+                  <TouchLabel>Board Game Admin</TouchLabel>
                 </Link>
               </span>
             </SimpleTooltip>
@@ -335,13 +340,14 @@ export default function ConventionInfo(props: ConventionInfoProps) {
                 <Link
                   target="_blank"
                   aria-label="Legacy Librarian Frontend (opens in new tab)"
-                  className="text-white hover:text-gwgreen"
+                  className={`text-white hover:text-gwgreen ${touchTargetClass}`}
                   href={`${legacyUrls.librarianUrl}/org/${String(convention.organizationId)}/con/${String(convention.id)}`}
                 >
                   <MdOutlineShoppingCartCheckout
                     aria-hidden="true"
                     className="h-8 w-auto"
                   />
+                  <TouchLabel>Librarian</TouchLabel>
                 </Link>
               </span>
             </SimpleTooltip>
@@ -363,10 +369,11 @@ export default function ConventionInfo(props: ConventionInfoProps) {
                 <Link
                   target="_blank"
                   aria-label="Legacy Play Prize Entry Frontend (opens in new tab)"
-                  className="text-white hover:text-gwgreen"
+                  className={`text-white hover:text-gwgreen ${touchTargetClass}`}
                   href={`${legacyUrls.playPrizeEntryUrl}/org/${String(convention.organizationId)}/con/${String(convention.id)}`}
                 >
                   <FaTrophy aria-hidden="true" className="h-8 w-auto" />
+                  <TouchLabel>Play Prize Entry</TouchLabel>
                 </Link>
               </span>
             </SimpleTooltip>
@@ -386,19 +393,20 @@ export default function ConventionInfo(props: ConventionInfoProps) {
           {formatter.format(new Date(convention.endDate))}
         </p>
 
-        <h3 className="flex">
+        <h3 className="flex pointer-coarse:flex-wrap pointer-coarse:items-center">
           <span className="text-gwlightblue">
             <b>Collections:</b>
           </span>{" "}
           {readOnly ? (
             null
           ) : (
-            <div className="flex">
+            <div className="flex pointer-coarse:flex-wrap pointer-coarse:gap-x-2">
               <SimpleTooltip
                 content="Create Collection"
                 delay={1000}
                 ariaLabel="Create Collection"
                 triggerClassName="ml-2 hover:cursor-pointer hover:text-gwgreen"
+                label="Create"
                 onPress={onOpenCreate}
               >
                 <IoMdAddCircle aria-hidden="true" />
@@ -408,6 +416,7 @@ export default function ConventionInfo(props: ConventionInfoProps) {
                 delay={1000}
                 ariaLabel="Import Collection"
                 triggerClassName="ml-2 hover:cursor-pointer hover:text-gwgreen"
+                label="Import"
                 onPress={onOpenImport}
               >
                 <TbPackageImport aria-hidden="true" />
@@ -417,6 +426,7 @@ export default function ConventionInfo(props: ConventionInfoProps) {
                 delay={1000}
                 ariaLabel="Attach Collection"
                 triggerClassName="ml-2 hover:cursor-pointer hover:text-gwgreen"
+                label="Attach"
                 onPress={onOpen}
               >
                 <GrAttachment aria-hidden="true" />

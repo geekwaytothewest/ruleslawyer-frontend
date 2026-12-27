@@ -1,6 +1,6 @@
 "use client";
 import { Accordion, Selection } from "@heroui/react";
-import { SimpleTooltip } from "@/components/ui/simple-tooltip";
+import { FloatingActions } from "@/components/ui/floating-actions";
 import { useDisclosure } from "@/utilities/useDisclosure";
 import React, { useEffect, useState } from "react";
 import ConventionInfo from "./convention-info";
@@ -188,19 +188,13 @@ export default function ConventionList(props: ConventionListProps) {
         )}
       </Accordion>
 
-      {readOnly || !organizationId ? (
-        null
-      ) : (
-        <SimpleTooltip
-          content="Create Convention"
-          delay={1000}
-          ariaLabel="Create Convention"
-          triggerClassName="text-7xl fixed bottom-24 right-8 hover:text-gwgreen hover:cursor-pointer bg-gwdarkgreen rounded-full p-2"
-          onPress={onOpenCreate}
-        >
-          <IoMdAddCircle aria-hidden="true" />
-        </SimpleTooltip>
-      )}
+      {!readOnly && organizationId ? (
+        <FloatingActions
+          actions={[
+            { label: "Create Convention", icon: <IoMdAddCircle aria-hidden="true" />, onPress: onOpenCreate },
+          ]}
+        />
+      ) : null}
 
       <ConventionModal
         disclosure={createDisclosure}

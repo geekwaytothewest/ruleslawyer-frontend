@@ -204,7 +204,7 @@ describe("GameGrid — refresh on modal close", () => {
     render(<GameGrid collectionId={3} />);
     await screen.findByTestId("game-card");
 
-    await userEvent.click(screen.getByRole("button", { name: "Import Collection" }));
+    await userEvent.click(screen.getByRole("button", { name: "Import Copies" }));
     mockCollection([{ id: 1 }, { id: 2 }]);
     await userEvent.click(await screen.findByText("close import"));
 

@@ -191,7 +191,7 @@ export default function UserCard(props: UserCardProps) {
               onOpen();
             }
           }}
-          className="relative flex items-center border-2 border-gwblue w-80 h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/20 cursor-pointer"
+          className="relative flex items-center border-2 border-gwblue w-80 h-32 pointer-coarse:h-auto pointer-coarse:flex-wrap mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/20 cursor-pointer"
         >
         <div className="flex-col p-3 w-24">
             <FaUser size={64} />
@@ -242,13 +242,14 @@ export default function UserCard(props: UserCardProps) {
             )}
         </div>
         {!readOnly ? (
-            <div className="absolute top-15 right-10">
+            <div className="absolute top-15 right-10 pointer-coarse:static pointer-coarse:basis-full pointer-coarse:px-3">
             {" "}
             <SimpleTooltip
                 content={"Delete " + user.user.name}
                 delay={1000}
                 ariaLabel={"Delete " + (user.user.name !== "" ? user.user.name : "user")}
                 triggerClassName="hover:text-gwgreen hover:cursor-pointer"
+                label="Delete"
                 onPress={deleteUser}
             >
                 <FaTrashCan aria-hidden="true" />

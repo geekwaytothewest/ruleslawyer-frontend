@@ -1,5 +1,5 @@
 "use client";
-import { SimpleTooltip } from "@/components/ui/simple-tooltip";
+import { FloatingActions } from "@/components/ui/floating-actions";
 import { useDisclosure } from "@/utilities/useDisclosure";
 import React, { useEffect, useState } from "react";
 import { IoMdAddCircle } from "react-icons/io";
@@ -96,33 +96,14 @@ export default function CollectionGrid(props: CollectionGridProps) {
         )}
       </div>
 
-      {readOnly ? (
-        null
-      ) : (
-        <SimpleTooltip
-          content="Import Collection"
-          delay={1000}
-          ariaLabel="Import Collection"
-          triggerClassName="text-7xl fixed bottom-48 right-8 hover:text-gwgreen hover:cursor-pointer bg-gwdarkgreen rounded-full p-2"
-          onPress={onOpenImport}
-        >
-          <TbPackageImport aria-hidden="true" />
-        </SimpleTooltip>
-      )}
-
-      {readOnly ? (
-        null
-      ) : (
-        <SimpleTooltip
-          content="Create Collection"
-          delay={1000}
-          ariaLabel="Create Collection"
-          triggerClassName="text-7xl fixed bottom-24 right-8 hover:text-gwgreen hover:cursor-pointer bg-gwdarkgreen rounded-full p-2"
-          onPress={onOpenCreate}
-        >
-          <IoMdAddCircle aria-hidden="true" />
-        </SimpleTooltip>
-      )}
+      {!readOnly ? (
+        <FloatingActions
+          actions={[
+            { label: "Import Collection", icon: <TbPackageImport aria-hidden="true" />, onPress: onOpenImport },
+            { label: "Create Collection", icon: <IoMdAddCircle aria-hidden="true" />, onPress: onOpenCreate },
+          ]}
+        />
+      ) : null}
 
       {/* Only mount modals while open — avoids needless mounts (incl. for
           read-only viewers) and the react-aria hidden-trigger warnings. */}

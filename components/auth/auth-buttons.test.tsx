@@ -85,10 +85,10 @@ describe("SignOut", () => {
     expect(screen.getByText("Sign Out")).toBeInTheDocument();
   });
 
-  it("hides the label text when collapsed", () => {
+  it("hides the label text when collapsed, except on touch", () => {
     render(<SignOut collapsed />);
-    // The visible label is gone, but the button is still reachable by aria-label.
-    expect(screen.queryByText("Sign Out")).not.toBeInTheDocument();
+    // The label is only shown on touch devices, but the button is still reachable by aria-label.
+    expect(screen.getByText("Sign Out")).toHaveClass("hidden", "pointer-coarse:inline");
     expect(screen.getByRole("button", { name: "Sign Out" })).toBeInTheDocument();
   });
 

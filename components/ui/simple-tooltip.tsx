@@ -1,7 +1,9 @@
 "use client";
 import { Tooltip } from "@heroui/react";
 import { Button } from "react-aria-components";
+import clsx from "clsx";
 import type { ReactNode } from "react";
+import { TouchLabel, touchTargetClass } from "./touch-label";
 
 // HeroUI v3 replaced the v2 prop-based <Tooltip content="..."> with a compound
 // component. This wrapper preserves the old ergonomics. v2's `color` prop was
@@ -24,6 +26,7 @@ export function SimpleTooltip({
   onPress,
   ariaLabel,
   triggerClassName,
+  label,
   children,
 }: {
   content: ReactNode;
@@ -38,6 +41,11 @@ export function SimpleTooltip({
   onPress?: () => void;
   ariaLabel?: string;
   triggerClassName?: string;
+  /**
+   * Short text shown beside the icon on touch devices, which have no hover.
+   * Only applies with `onPress`; for links put a <TouchLabel> inside the <Link>.
+   */
+  label?: string;
 }) {
   return (
     <Tooltip delay={delay}>
@@ -45,7 +53,7 @@ export function SimpleTooltip({
         <Button
           type="button"
           aria-label={ariaLabel}
-          className={triggerClassName}
+          className={clsx(triggerClassName, label && touchTargetClass)}
           onPress={onPress}
           // Stop the click from bubbling to a clickable ancestor (e.g. a <Link>
           // card) and suppress default navigation — preserves the behavior the
@@ -56,6 +64,7 @@ export function SimpleTooltip({
           }}
         >
           {children}
+          {label && <TouchLabel>{label}</TouchLabel>}
         </Button>
       ) : (
         <Tooltip.Trigger tabIndex={0} aria-label={ariaLabel} className={triggerClassName}>
