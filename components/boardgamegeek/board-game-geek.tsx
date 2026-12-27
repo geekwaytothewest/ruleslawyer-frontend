@@ -91,7 +91,7 @@ export default function BoardGameGeek(props: BoardGameGeekProps) {
         rel="noopener noreferrer"
         onClick={(e) => e.stopPropagation()}
         aria-label="View on BoardGameGeek (opens in new tab)"
-        className="inline-flex items-center mb-1 text-bggorange hover:text-gwblue"
+        className="inline-flex items-center mb-1 text-gwlightorange hover:text-white"
       >
         BoardGameGeek
         <FaExternalLinkAlt className="ml-1" aria-hidden="true" />

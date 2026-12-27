@@ -81,7 +81,7 @@ export default function SideBar({
           onClick={toggleCollapsed}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!collapsed}
-          className="p-2 text-gwdarkblue hover:text-gwdarkgreen hover:cursor-pointer"
+          className="p-2 text-gwdarkblue hover:bg-gwlightblue hover:cursor-pointer"
         >
           {collapsed ? <FaAnglesRight aria-hidden="true" /> : <FaAnglesLeft aria-hidden="true" />}
         </button>
@@ -95,12 +95,12 @@ export default function SideBar({
             >
               <div
                 className={clsx(
-                  "text-center border-b-2 border-gwblue group-hover:bg-gwblue p-2",
+                  "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
                   {
                     "bg-transparent": pathname.startsWith(`/dashboard/organization`) && !pathname.includes(`/conventions`) && !pathname.includes(`/games`) && !pathname.includes(`/collection`),
                   },
                   {
-                    "bg-gwgreen border-right-2": !pathname.startsWith(`/dashboard/organization`) || pathname.includes(`/conventions`) || pathname.includes(`/games`) || pathname.includes(`/collection`),
+                    "bg-gwgreen text-gwdarkblue border-right-2": !pathname.startsWith(`/dashboard/organization`) || pathname.includes(`/conventions`) || pathname.includes(`/games`) || pathname.includes(`/collection`),
                   }
                 )}
               >
@@ -109,10 +109,10 @@ export default function SideBar({
                     "text-4xl mx-auto",
                     !collapsed && "mb-2",
                     {
-                      "text-gwgreen group-hover:text-gwdarkgreen": pathname.startsWith(`/dashboard/organization`) && !pathname.includes(`/conventions`) && !pathname.includes(`/games`) && !pathname.includes(`/collection`),
+                      "text-gwgreen group-hover:text-gwdarkblue": pathname.startsWith(`/dashboard/organization`) && !pathname.includes(`/conventions`) && !pathname.includes(`/games`) && !pathname.includes(`/collection`),
                     },
                     {
-                      "text-gwdarkblue group-hover:text-gwdarkgreen": !pathname.startsWith(`/dashboard/organization`) || pathname.includes(`/conventions`) || pathname.includes(`/games`) || pathname.includes(`/collection`),
+                      "text-gwdarkblue": !pathname.startsWith(`/dashboard/organization`) || pathname.includes(`/conventions`) || pathname.includes(`/games`) || pathname.includes(`/collection`),
                     }
                   )}
                 />
@@ -126,14 +126,14 @@ export default function SideBar({
           <Link className="group" aria-label="Organizations" href="/dashboard/organizations">
             <div
               className={clsx(
-                "text-center border-b-2 border-gwblue group-hover:bg-gwblue p-2",
+                "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
                 {
                   "bg-transparent": pathname?.startsWith(
                     "/dashboard/organization"
                   ),
                 },
                 {
-                  "bg-gwgreen border-right-2": !pathname?.startsWith(
+                  "bg-gwgreen text-gwdarkblue border-right-2": !pathname?.startsWith(
                     "/dashboard/organization"
                   ),
                 }
@@ -144,12 +144,12 @@ export default function SideBar({
                   "text-4xl mx-auto",
                   !collapsed && "mb-2",
                   {
-                    "text-gwgreen group-hover:text-gwdarkgreen": pathname?.startsWith(
+                    "text-gwgreen group-hover:text-gwdarkblue": pathname?.startsWith(
                       `/dashboard/organization`
                     ),
                   },
                   {
-                    "text-gwdarkblue group-hover:text-gwdarkgreen": !pathname?.startsWith(
+                    "text-gwdarkblue": !pathname?.startsWith(
                       `/dashboard/organization`
                     ),
                   }
@@ -168,14 +168,14 @@ export default function SideBar({
           >
             <div
               className={clsx(
-                "text-center border-b-2 border-gwblue group-hover:bg-gwblue p-2",
+                "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
                 {
                   "bg-transparent": pathname?.startsWith(
                     `/dashboard/organization/${permissions.organizations.data[0].organizationId}/conventions`
                   ),
                 },
                 {
-                  "bg-gwgreen border-right-2": !pathname?.startsWith(
+                  "bg-gwgreen text-gwdarkblue border-right-2": !pathname?.startsWith(
                     `/dashboard/organization/${permissions.organizations.data[0].organizationId}/conventions`
                   ),
                 }
@@ -186,12 +186,12 @@ export default function SideBar({
                     "text-4xl mx-auto",
                     !collapsed && "mb-2",
                     {
-                      "text-gwgreen group-hover:text-gwgreen": pathname?.startsWith(
+                      "text-gwgreen group-hover:text-gwdarkblue": pathname?.startsWith(
                         `/dashboard/organization/${permissions.organizations.data[0].organizationId}/conventions`
                       ),
                     },
                     {
-                      "text-gwdarkblue group-hover:text-gwdarkgreen": !pathname?.startsWith(
+                      "text-gwdarkblue": !pathname?.startsWith(
                         `/dashboard/organization/${permissions.organizations.data[0].organizationId}/conventions`
                       ),
                     }
@@ -221,14 +221,14 @@ export default function SideBar({
             <Link className="group" aria-label="All Conventions" href={`/dashboard/conventions`}>
               <div
                 className={clsx(
-                  "text-center border-b-2 border-gwblue group-hover:bg-gwblue p-2",
+                  "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
                   {
                     "bg-transparent": pathname?.startsWith(
                       `/dashboard/convention`
                     ),
                   },
                   {
-                    "bg-gwgreen border-right-2": !pathname?.startsWith(
+                    "bg-gwgreen text-gwdarkblue border-right-2": !pathname?.startsWith(
                       `/dashboard/convention`
                     ),
                   }
@@ -239,12 +239,12 @@ export default function SideBar({
                     "text-4xl mx-auto",
                     !collapsed && "mb-2",
                     {
-                      "text-gwgreen group-hover:text-gwdarkgreen": pathname?.startsWith(
+                      "text-gwgreen group-hover:text-gwdarkblue": pathname?.startsWith(
                         `/dashboard/convention`
                       ),
                     },
                     {
-                      "text-gwdarkblue group-hover:text-gwdarkgreen": !pathname?.startsWith(
+                      "text-gwdarkblue": !pathname?.startsWith(
                         `/dashboard/convention`
                       ),
                     }
@@ -263,14 +263,14 @@ export default function SideBar({
             >
               <div
                 className={clsx(
-                  "text-center border-b-2 border-gwblue group-hover:bg-gwblue p-2",
+                  "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
                   {
                     "bg-transparent border-right-0": pathname?.startsWith(
                       `/dashboard/organization/${permissions.organizations.data[0].organizationId}/games`
                     ),
                   },
                   {
-                    "bg-gwgreen border-right-2": !pathname?.startsWith(
+                    "bg-gwgreen text-gwdarkblue border-right-2": !pathname?.startsWith(
                       `/dashboard/organization/${permissions.organizations.data[0].organizationId}/games`
                     ),
                   }
@@ -281,12 +281,12 @@ export default function SideBar({
                     "text-4xl mx-auto",
                     !collapsed && "mb-2",
                     {
-                      "text-gwgreen group-hover:text-gwdarkgreen": pathname?.startsWith(
+                      "text-gwgreen group-hover:text-gwdarkblue": pathname?.startsWith(
                         `/dashboard/organization/${permissions.organizations.data[0].organizationId}/games`
                       ),
                     },
                     {
-                      "text-gwdarkblue group-hover:text-gwdarkgreen": !pathname?.startsWith(
+                      "text-gwdarkblue": !pathname?.startsWith(
                         `/dashboard/organization/${permissions.organizations.data[0].organizationId}/games`
                       ),
                     }
@@ -305,14 +305,14 @@ export default function SideBar({
             >
               <div
                 className={clsx(
-                  "text-center border-b-2 border-gwblue group-hover:bg-gwblue p-2",
+                  "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
                   {
                     "bg-transparent border-right-0": pathname?.startsWith(
                       `/dashboard/organization/${permissions.organizations.data[0].organizationId}/collection`
                     ),
                   },
                   {
-                    "bg-gwgreen border-right-2": !pathname?.startsWith(
+                    "bg-gwgreen text-gwdarkblue border-right-2": !pathname?.startsWith(
                       `/dashboard/organization/${permissions.organizations.data[0].organizationId}/collection`
                     ),
                   }
@@ -323,12 +323,12 @@ export default function SideBar({
                     "text-4xl mx-auto",
                     !collapsed && "mb-2",
                     {
-                      "text-gwgreen group-hover:text-gwdarkgreen": pathname?.startsWith(
+                      "text-gwgreen group-hover:text-gwdarkblue": pathname?.startsWith(
                         `/dashboard/organization/${permissions.organizations.data[0].organizationId}/collection`
                       ),
                     },
                     {
-                      "text-gwdarkblue group-hover:text-gwdarkgreen": !pathname?.startsWith(
+                      "text-gwdarkblue": !pathname?.startsWith(
                         `/dashboard/organization/${permissions.organizations.data[0].organizationId}/collection`
                       ),
                     }
@@ -344,14 +344,14 @@ export default function SideBar({
             href="/dashboard/badges">
             <div
               className={clsx(
-                "text-center border-b-2 border-gwblue group-hover:bg-gwblue p-2",
+                "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
                 {
                   "bg-transparent border-right-0": pathname?.startsWith(
                     `/dashboard/badges`
                   ),
                 },
                 {
-                  "bg-gwgreen border-right-2": !pathname?.startsWith(
+                  "bg-gwgreen text-gwdarkblue border-right-2": !pathname?.startsWith(
                     `/dashboard/badges`
                   ),
                 }
@@ -362,12 +362,12 @@ export default function SideBar({
                   "text-4xl mx-auto",
                   !collapsed && "mb-2",
                   {
-                    "text-gwgreen group-hover:text-gwdarkgreen": pathname?.startsWith(
+                    "text-gwgreen group-hover:text-gwdarkblue": pathname?.startsWith(
                       `/dashboard/badges`
                     ),
                   },
                   {
-                    "text-gwdarkblue group-hover:text-gwdarkgreen": !pathname?.startsWith(
+                    "text-gwdarkblue": !pathname?.startsWith(
                       `/dashboard/badges`
                     ),
                   }
@@ -382,14 +382,14 @@ export default function SideBar({
             href="/dashboard/plays">
             <div
               className={clsx(
-                "text-center border-b-2 border-gwblue group-hover:bg-gwblue p-2",
+                "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
                 {
                   "bg-transparent border-right-0": pathname?.startsWith(
                     `/dashboard/play`
                   ),
                 },
                 {
-                  "bg-gwgreen border-right-2": !pathname?.startsWith(
+                  "bg-gwgreen text-gwdarkblue border-right-2": !pathname?.startsWith(
                     `/dashboard/play`
                   ),
                 }
@@ -400,12 +400,12 @@ export default function SideBar({
                   "text-4xl mx-auto",
                   !collapsed && "mb-2",
                   {
-                    "text-gwgreen group-hover:text-gwdarkgreen": pathname?.startsWith(
+                    "text-gwgreen group-hover:text-gwdarkblue": pathname?.startsWith(
                       `/dashboard/play`
                     ),
                   },
                   {
-                    "text-gwdarkblue group-hover:text-gwdarkgreen": !pathname?.startsWith(
+                    "text-gwdarkblue": !pathname?.startsWith(
                       `/dashboard/play`
                     ),
                   }

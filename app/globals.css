@@ -17,6 +17,10 @@
   --color-gwlightblue: #70BCD7;
   --color-gwred: #FF0000;
   --color-gwdarkred: #7e0909;
+  /* Lighter tints for text and icons on dark backgrounds, where gwred,
+     gwdarkred and bggorange don't have enough contrast. */
+  --color-gwlightred: #ff8080;
+  --color-gwlightorange: #ff9466;
   --color-bggorange: #FF5100;
   --color-bgg-10: #249563;
   --color-bgg-9: #249563;
@@ -62,6 +66,35 @@
   .text-balance {
     text-wrap: balance;
   }
+}
+
+/* HeroUI's dark theme assumes near-black surfaces. These overrides keep its
+   controls at WCAG AA contrast on our navy and teal. They are unlayered so they
+   win over HeroUI's layered styles. */
+.dark {
+  --accent: oklch(0.55 0.195 253.83);
+  --accent-hover: oklch(0.5 0.195 253.83);
+  --danger-hover: oklch(0.51 0.1967 24.63);
+  --focus: var(--color-gwlightblue);
+  --field-placeholder: var(--color-slate-300);
+  --field-border: var(--color-gwlightblue);
+  --field-border-width: 1px;
+}
+
+.button--danger {
+  --button-bg: oklch(0.56 0.1967 24.63);
+}
+
+/* Danger as text needs a lighter red than danger as a button background. */
+.label,
+.field-error,
+.error-message {
+  --danger: var(--color-gwlightred);
+}
+
+/* The darker accent is too dim for a spinner on teal. */
+.spinner--accent {
+  color: var(--color-gwlightblue);
 }
 
 input, textarea {
