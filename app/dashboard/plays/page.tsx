@@ -5,7 +5,6 @@ import PlayCard from "@/components/play/play-card";
 import AutoRefresh from "@/components/ui/auto-refresh";
 import {
   CheckOutsAndPlays,
-  CheckOutWithCopy,
   PlayConvention,
   PlayWithCheckOut,
   UserCheckOut,
@@ -17,11 +16,16 @@ import {
 const isOpen = (convention: PlayConvention | undefined) =>
   convention?.playAndWinOpen !== false;
 
-// A play can be entered for a checked-in, unsubmitted checkout of a Play & Win
-// copy; those cards link to the play entry form. (A backend that predates
+// A play can be entered for an unsubmitted checkout of a Play & Win copy while
+// Play & Win is open; those cards link to the play entry form. One still out can
+// be started there, and submitted once it's checked in. (A backend that predates
 // collection on checkouts leaves it out, so no card links.)
-function canEnterPlay(c: CheckOutWithCopy) {
-  return c.checkIn !== null && !c.submitted && !!c.copy?.collection?.allowWinning;
+function canEnterPlay(c: UserCheckOut) {
+  return (
+    !c.submitted &&
+    !!c.copy?.collection?.allowWinning &&
+    isOpen(c.attendee?.convention)
+  );
 }
 
 // A play can be edited by whoever's badge checked the game out (one of the
@@ -41,7 +45,7 @@ function CheckOutSection({
 }: {
   id: string;
   title: string;
-  checkOuts: CheckOutWithCopy[];
+  checkOuts: UserCheckOut[];
 }) {
   if (checkOuts.length === 0) return null;
 

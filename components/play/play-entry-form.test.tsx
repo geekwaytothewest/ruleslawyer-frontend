@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SWRConfig } from "swr";
 import PlayEntryForm from "@/components/play/play-entry-form";
@@ -130,6 +130,7 @@ async function addPlayer(search: string, who: string) {
 describe("PlayEntryForm", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    localStorage.clear();
     useAuthMock.mockReturnValue({
       data: { token: "tok", user: { email: "ada@test.dev" } },
       status: "authenticated",
@@ -210,7 +211,6 @@ describe("PlayEntryForm", () => {
       },
       /isn't part of Play & Win/,
     ],
-    ["still checked out", { checkIn: null }, /is still checked out/],
     [
       "Play & Win closed",
       {
@@ -570,6 +570,170 @@ describe("PlayEntryForm", () => {
       "href",
       "/dashboard/plays"
     );
+  });
+
+  it("can be filled out while the game is still out, but not submitted", async () => {
+    serve({
+      checkOut: json(entry({ checkIn: null })),
+      previous: json([{ id: 9, badgeName: "Alan", badgeNumber: "12" }]),
+      searches: {
+        gra: {
+          attendees: [{ id: 8, badgeName: "Grace", badgeNumber: "42" }],
+          tooBroad: false,
+        },
+      },
+    });
+    renderForm();
+
+    await userEvent.click(await screen.findByRole("button", { name: "5 stars" }));
+    await addPlayer("gra", "Grace (#42)");
+    // Someone they've played with before.
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Add Alan (#12)" })
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+
+    expect(screen.getByText("Rating: 5★")).toBeInTheDocument();
+    expect(playerRow("Grace")).toBeInTheDocument();
+    expect(playerRow("Alan")).toBeInTheDocument();
+    const submit = screen.getByRole("button", { name: "Submit Play" });
+    expect(submit).toBeDisabled();
+    expect(submit).toHaveAccessibleDescription(
+      "You must check in Azul before submitting your play."
+    );
+  });
+
+  it("unlocks submitting once the game is checked in, keeping what was filled in", async () => {
+    jest.useFakeTimers();
+    try {
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      serve({ checkOut: json(entry({ checkIn: null })) });
+      renderForm();
+      await user.click(await screen.findByRole("button", { name: "5 stars" }));
+      await user.click(screen.getByRole("button", { name: "Review" }));
+
+      // A failed poll doesn't lose the form.
+      serve({ checkOut: json({}, 500) });
+      await act(() => jest.advanceTimersByTimeAsync(30_000));
+      expect(screen.getByRole("button", { name: "Submit Play" })).toBeDisabled();
+
+      serve();
+      await act(() => jest.advanceTimersByTimeAsync(30_000));
+      expect(screen.getByRole("button", { name: "Submit Play" })).toBeEnabled();
+      expect(screen.queryByText(/You must check in/)).not.toBeInTheDocument();
+      expect(screen.getByText("Rating: 5★")).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  describe("draft", () => {
+    const DRAFT_KEY = "play-draft:1";
+    const grace = {
+      attendeeId: 8,
+      badgeName: "Grace",
+      badgeNumber: "42",
+      rating: 3,
+      wantToWin: false,
+    };
+
+    it("keeps progress when the page is left and reopened", async () => {
+      serve({
+        previous: json([{ id: 8, badgeName: "Grace", badgeNumber: "42" }]),
+      });
+      const { unmount } = renderForm();
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Add Grace (#42)" })
+      );
+      await userEvent.click(
+        within(playerRow("Grace")).getByRole("button", { name: "3 stars" })
+      );
+      await userEvent.click(
+        within(playerRow("Grace")).getByRole("checkbox", { name: "Enter to win" })
+      );
+      unmount();
+
+      renderForm();
+      await screen.findByRole("list", { name: "Players" });
+      const row = within(playerRow("Grace"));
+      expect(row.getByRole("button", { name: "3 stars" })).toHaveAttribute(
+        "aria-pressed",
+        "true"
+      );
+      expect(row.getByRole("checkbox", { name: "Enter to win" })).not.toBeChecked();
+      expect(playerRow("Ada (you)")).toBeInTheDocument();
+    });
+
+    it("is kept after a rejected submission and dropped after a successful one", async () => {
+      serve({ submit: json({ message: "nope" }, 400) });
+      renderForm();
+      await userEvent.click(await screen.findByRole("button", { name: "Review" }));
+      await userEvent.click(screen.getByRole("button", { name: "Submit Play" }));
+      await waitFor(() => expect(toastPlaySubmitError).toHaveBeenCalled());
+      expect(localStorage.getItem(DRAFT_KEY)).not.toBeNull();
+
+      serve();
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Submit Play" })
+      );
+      await screen.findByRole("heading", { name: "Play entered!" });
+      expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
+    });
+
+    it("is ignored and dropped once the play was entered elsewhere", async () => {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify([grace]));
+      serve({ checkOut: json(entered()) });
+      renderForm();
+
+      await screen.findByRole("heading", { name: "Edit Your Play" });
+      expect(within(playersList()).getByText("Grace Hopper")).toBeInTheDocument();
+      expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
+    });
+
+    it("isn't used for a different checkout", async () => {
+      localStorage.setItem("play-draft:2", JSON.stringify([grace]));
+      serve();
+      renderForm();
+
+      await screen.findByRole("list", { name: "Players" });
+      expect(within(playersList()).getAllByRole("listitem")).toHaveLength(1);
+      expect(playerRow("Ada (you)")).toBeInTheDocument();
+    });
+
+    it.each(["not json", "{}", '[{"attendeeId":8}]'])(
+      "starts over when it can't be read (%s)",
+      async (stored) => {
+        localStorage.setItem(DRAFT_KEY, stored);
+        serve();
+        renderForm();
+
+        await screen.findByRole("list", { name: "Players" });
+        expect(playerRow("Ada (you)")).toBeInTheDocument();
+      }
+    );
+
+    it("doesn't break the form when storage is blocked", async () => {
+      const blocked = () => {
+        throw new Error("blocked");
+      };
+      const spies = (["getItem", "setItem", "removeItem"] as const).map((m) =>
+        jest.spyOn(Storage.prototype, m).mockImplementation(blocked)
+      );
+      try {
+        serve();
+        renderForm();
+        await userEvent.click(
+          await screen.findByRole("button", { name: "Review" })
+        );
+        await userEvent.click(screen.getByRole("button", { name: "Submit Play" }));
+        expect(
+          await screen.findByRole("heading", { name: "Play entered!" })
+        ).toBeInTheDocument();
+      } finally {
+        spies.forEach((s) => s.mockRestore());
+      }
+    });
   });
 
   it("can go back from the review to fix something", async () => {

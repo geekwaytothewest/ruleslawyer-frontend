@@ -223,7 +223,7 @@ describe("Plays page", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("links only checked-in Play & Win checkouts to the play entry form", async () => {
+  it("links Play & Win checkouts, checked in or still out, to the play entry form", async () => {
     const collection = (allowWinning: boolean) => ({
       id: allowWinning ? 5 : 6,
       name: allowWinning ? "Play & Win" : "Library",
@@ -246,13 +246,13 @@ describe("Plays page", () => {
     });
     await renderPage();
 
-    const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(1);
-    expect(links[0]).toHaveAccessibleName("Enter Play for Azul");
-    expect(links[0]).toHaveAttribute("href", "/dashboard/play/1");
-    expect(
-      screen.getByRole("article", { name: "Checkout of Azul" })
-    ).toContainElement(links[0]);
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+    for (const [name, id] of [["Azul", 1], ["Brass", 3]]) {
+      const link = within(
+        screen.getByRole("article", { name: `Checkout of ${name}` })
+      ).getByRole("link", { name: `Enter Play for ${name}` });
+      expect(link).toHaveAttribute("href", `/dashboard/play/${id}`);
+    }
   });
 
   it("links plays the user entered, in Play & Win, to editing them", async () => {

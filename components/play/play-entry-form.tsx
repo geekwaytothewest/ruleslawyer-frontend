@@ -16,6 +16,12 @@ import frontendFetch from "@/utilities/frontendFetch";
 import { formatDateTime } from "@/utilities/formatTime";
 import { useAuth } from "@/utilities/swr/useAuth";
 import {
+  clearPlayDraft,
+  EnteredPlayer,
+  loadPlayDraft,
+  savePlayDraft,
+} from "@/utilities/playDraft";
+import {
   toastNetworkError,
   toastPlaySubmitError,
 } from "@/utilities/toastFetchError";
@@ -31,14 +37,8 @@ import {
 const DEFAULT_MAX_PLAYERS = 4;
 const MIN_NAME_SEARCH = 3;
 const SEARCH_DEBOUNCE_MS = 300;
-
-interface EnteredPlayer {
-  attendeeId: number;
-  badgeName: string;
-  badgeNumber: string;
-  rating: number | null;
-  wantToWin: boolean;
-}
+// How often to look for the check-in while the game is still out.
+const CHECK_IN_POLL_MS = 30_000;
 
 // A player's name with their badge number, which tells apart people who share
 // a name: "Ada (#7)".
@@ -82,7 +82,8 @@ const isEntered = (checkOut: PlayEntryCheckOut) =>
 // Why no play can be entered or edited for this checkout, or null if one can.
 // Play & Win comes first: checkouts outside it are created already submitted,
 // with no players, and stay that way if their collection joins Play & Win.
-// Then whether staff have closed Play & Win at the convention.
+// Then whether staff have closed Play & Win at the convention. A game that's
+// still out isn't blocked: the form can be started, just not submitted.
 function blockedReason(checkOut: PlayEntryCheckOut, name: string) {
   if (
     !checkOut.copy?.collection.allowWinning ||
@@ -94,9 +95,6 @@ function blockedReason(checkOut: PlayEntryCheckOut, name: string) {
   if (checkOut.attendee.convention.playAndWinOpen === false) {
     return `Play & Win is closed for ${checkOut.attendee.convention.name}, so plays can no longer be entered or changed.`;
   }
-  if (checkOut.checkIn === null) {
-    return `${name} is still checked out. Once it's checked back in at the library, come back here to enter your play.`;
-  }
   return null;
 }
 
@@ -104,7 +102,8 @@ function blockedReason(checkOut: PlayEntryCheckOut, name: string) {
  * Enter a Play & Win play for one of the signed-in user's own checkouts:
  * choose who played, whether each wants to be entered to win, and optional
  * ratings, then review and submit. Once entered, the same form edits it,
- * starting from what was entered. playId is the checkout's id.
+ * starting from what was entered. A play can be started while the game is still
+ * out, but only submitted once it's checked in. playId is the checkout's id.
  */
 export default function PlayEntryForm({ playId }: { playId: number }) {
   const session = useAuth();
@@ -122,7 +121,14 @@ export default function PlayEntryForm({ playId }: { playId: number }) {
     validId && token ? [playUrl, token] : null,
     fetchPlayEntry,
     // Don't swap the checkout out from under someone mid-entry.
-    { revalidateOnFocus: false, revalidateOnReconnect: false }
+    // While the game is out, though, poll so submitting unlocks once it's
+    // checked in; what's been filled in is kept.
+    {
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
+      refreshInterval: (latest) =>
+        latest?.checkIn === null ? CHECK_IN_POLL_MS : 0,
+    }
   );
   // Set once the play is saved: whether that was an edit, kept so the page
   // keeps saying what was done after the checkout reloads as entered.
@@ -142,7 +148,8 @@ export default function PlayEntryForm({ playId }: { playId: number }) {
     );
   }
 
-  if (error) {
+  // A failed reload keeps the form, and what's been filled in, on screen.
+  if (error && !checkOut) {
     return (
       <Shell>
         <Notice>
@@ -309,12 +316,16 @@ function PlayEntrySteps({
   onConflict: () => void;
 }) {
   const me = checkOut.attendee;
+  const name = checkOut.copy?.game.name || "[unknown game]";
+  // The backend refuses submissions until check-in.
+  const isCheckedIn = checkOut.checkIn !== null;
   const maxPlayers =
     (checkOut.copy?.game.maxPlayers ?? DEFAULT_MAX_PLAYERS) + 1;
 
   const [step, setStep] = useState<"enter" | "review">("enter");
-  // An edit starts from what was entered. A new play starts with the user at
-  // the table, since they borrowed the game.
+  // An edit starts from what was entered. A new play picks up the draft left in
+  // this browser, or starts with the user at the table, since they borrowed the
+  // game.
   const [players, setPlayers] = useState<EnteredPlayer[]>(() =>
     isEditing
       ? checkOut.players.map((p) => ({
@@ -324,7 +335,7 @@ function PlayEntrySteps({
           rating: p.rating,
           wantToWin: p.wantToWin,
         }))
-      : [
+      : (loadPlayDraft(checkOut.id)?.slice(0, maxPlayers) ?? [
           {
             attendeeId: me.id,
             badgeName: me.badgeName,
@@ -332,9 +343,16 @@ function PlayEntrySteps({
             rating: null,
             wantToWin: true,
           },
-        ]
+        ])
   );
   const [isSubmitting, setSubmitting] = useState(false);
+
+  // Keep a new play's progress until it's submitted. One that's already entered
+  // (perhaps on another device) has no more use for a draft.
+  useEffect(() => {
+    if (isEditing) clearPlayDraft(checkOut.id);
+    else savePlayDraft(checkOut.id, players);
+  }, [checkOut.id, isEditing, players]);
 
   const updatePlayer = (attendeeId: number, change: Partial<EnteredPlayer>) =>
     setPlayers((ps) =>
@@ -386,6 +404,7 @@ function PlayEntrySteps({
           if (res.status === 409) onConflict();
           return;
         }
+        clearPlayDraft(checkOut.id);
         onSubmitted();
       })
       .catch(() => {
@@ -435,6 +454,12 @@ function PlayEntrySteps({
           ))}
         </ul>
 
+        {!isCheckedIn ? (
+          <p id="check-in-required" role="status" className="text-gwlightblue">
+            You must check in <em>{name}</em> before submitting your play.
+          </p>
+        ) : null}
+
         <div className="flex gap-3">
           <Button
             variant="secondary"
@@ -445,7 +470,8 @@ function PlayEntrySteps({
           </Button>
           <Button
             variant="primary"
-            isDisabled={isSubmitting || players.length === 0}
+            isDisabled={isSubmitting || players.length === 0 || !isCheckedIn}
+            aria-describedby={isCheckedIn ? undefined : "check-in-required"}
             onPress={submit}
           >
             {isEditing
