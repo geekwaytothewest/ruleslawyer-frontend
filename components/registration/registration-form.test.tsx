@@ -47,6 +47,16 @@ describe("RegistrationForm", () => {
     expect(screen.getByLabelText(/Badge Number/)).toBeInTheDocument();
   });
 
+  it("states the minimum age and links to the privacy policy", () => {
+    render(<RegistrationForm qrCode="4WLCDW1RJ7SY" />);
+
+    expect(screen.getByText(/13 or older/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute(
+      "href",
+      "/privacy"
+    );
+  });
+
   it("POSTs the trimmed fields to /qr and forwards to the dashboard", async () => {
     fetchMock.mockResolvedValue({ ok: true });
     render(<RegistrationForm qrCode="4WLCDW1RJ7SY" />);

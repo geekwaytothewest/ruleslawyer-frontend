@@ -15,7 +15,15 @@ export default async function Profile({
   const session = await auth0.getSession();
 
   if (!session?.user) {
-    return <div><SignIn returnTo={returnTo} /> <SignUp returnTo={returnTo} /></div>;
+    return (
+      <div className="text-center">
+        <SignIn returnTo={returnTo} /> <SignUp returnTo={returnTo} />
+        <p className="pt-4 text-sm">
+          You must be 13 or older to register. See our{" "}
+          <Link href="/privacy" className="underline hover:text-gwgreen">Privacy Policy</Link>.
+        </p>
+      </div>
+    );
   }
 
   return (
