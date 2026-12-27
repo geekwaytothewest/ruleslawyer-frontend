@@ -23,7 +23,7 @@ function BubbleModal({ c, bubbleStyle, onCloseModal }: BubbleModalProps) {
         {c.checkOuts.length === 0 || c.checkOuts[0].checkIn !== null ? (
           <BsBox2Heart role="img" aria-label="Available" className="inline-block mr-2 mb-2 text-gwgreen" />
         ) : (
-          <BsBox2Heart role="img" aria-label="Checked out" className="inline-block mr-2 mb-2 text-gwdarkred" />
+          <BsBox2Heart role="img" aria-label="Checked out" className="inline-block mr-2 mb-2 text-gwlightred" />
         )}
       </div>
     );
@@ -56,7 +56,7 @@ function BubbleModal({ c, bubbleStyle, onCloseModal }: BubbleModalProps) {
           {c.checkOuts.length === 0 || c.checkOuts[0].checkIn !== null ? (
             <BsBox2Heart role="img" aria-label="Available" className="inline-block text-gwgreen mr-2 mb-2" />
           ) : (
-            <BsBox2Heart role="img" aria-label="Checked out" className="inline-block text-gwdarkred mr-2 mb-2" />
+            <BsBox2Heart role="img" aria-label="Checked out" className="inline-block text-gwlightred mr-2 mb-2" />
           )}
           {c.barcodeLabel}
         </div>
@@ -129,14 +129,14 @@ export default function CopyBubbles(props: CopyBubblesProps) {
           null
         )}
         {checkedOutCount > 0 ? (
-          <div className="rounded-full bg-gwdarkred p-1 mr-2 mt-2 text-sm text-gwdarkblue">
+          <div className="rounded-full bg-gwdarkred p-1 mr-2 mt-2 text-sm text-white">
             {checkedOutCount} Checked Out
           </div>
         ) : (
           null
         )}
         {archived ? (
-          <div className="rounded-full bg-bggorange p-1 mr-2 mt-2 text-sm text-white">
+          <div className="rounded-full bg-bggorange p-1 mr-2 mt-2 text-sm text-black">
             {copies.length} Archived
           </div>
         ) : (

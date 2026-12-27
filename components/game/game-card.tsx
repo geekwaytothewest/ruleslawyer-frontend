@@ -97,7 +97,7 @@ function GameCard(props: GameCardProps) {
 
   if (isLoading) {
     return (
-      <div className="flex items-center border-2 w-full sm:w-100 h-46 bg-gwdarkblue hover:bg-gwgreen/[.50] border-slate-800">
+      <div className="flex items-center border-2 w-full sm:w-100 h-46 bg-gwdarkblue hover:bg-gwgreen/20 border-slate-800">
         <div className="flex-col p-3 w-24">
           <IoLibrary size={64} className="text-slate-800" />
         </div>
@@ -142,7 +142,7 @@ function GameCard(props: GameCardProps) {
             }
           }
         }}
-        className="flex items-center border-2 border-gwblue w-full h-46 bg-gwdarkblue hover:bg-gwgreen/[.50] cursor-pointer"
+        className="flex items-center border-2 border-gwblue w-full h-46 bg-gwdarkblue hover:bg-gwgreen/20 cursor-pointer"
       >
         <div className="flex-col p-3 w-40">
           <GameCover game={game} />
