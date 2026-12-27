@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import GameGrid from "@/components/game/game-grid";
 import frontendFetch from "@/utilities/frontendFetch";
 import usePermissions from "@/utilities/swr/usePermissions";
@@ -12,7 +13,16 @@ jest.mock("@/utilities/swr/usePermissions");
 // GameGrid is tested in isolation.
 jest.mock("@/components/game/game-card", () => ({
   __esModule: true,
-  default: ({ gameId }: { gameId: number }) => <div data-testid="game-card">{gameId}</div>,
+  default: ({ gameId, onModalClose }: { gameId: number; onModalClose?: () => void }) => (
+    <div data-testid="game-card" onClick={onModalClose}>{gameId}</div>
+  ),
+}));
+// Stand-in for the import modal: a button that closes it, as a successful import does.
+jest.mock("@/components/collection/collection-modal", () => ({
+  __esModule: true,
+  default: ({ disclosure }: { disclosure: { onClose: () => void } }) => (
+    <button onClick={disclosure.onClose}>close import</button>
+  ),
 }));
 jest.mock("@/components/copy/copy-modal", () => ({
   __esModule: true,
@@ -168,5 +178,47 @@ describe("GameGrid", () => {
 
       expect(screen.queryByRole("button", { name: "Create Game" })).not.toBeInTheDocument();
     });
+  });
+});
+
+describe("GameGrid — refresh on modal close", () => {
+  function mockCollection(games: { id: number }[]) {
+    fetchMock.mockImplementation((_method: string, url: string) =>
+      Promise.resolve({
+        json: async () =>
+          url.includes("/copiesByGames")
+            ? { name: "Main", games, total: games.length, totalPages: 1 }
+            : { id: 3, name: "Main", organizationId: 9 },
+      })
+    );
+  }
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    usePermissionsMock.mockReset();
+    mockPermissions({ superAdmin: true });
+  });
+
+  it("shows imported games when the import modal closes", async () => {
+    mockCollection([{ id: 1 }]);
+    render(<GameGrid collectionId={3} />);
+    await screen.findByTestId("game-card");
+
+    await userEvent.click(screen.getByRole("button", { name: "Import Collection" }));
+    mockCollection([{ id: 1 }, { id: 2 }]);
+    await userEvent.click(await screen.findByText("close import"));
+
+    await waitFor(() => expect(screen.getAllByTestId("game-card")).toHaveLength(2));
+  });
+
+  it("drops a deleted game when its card's modal closes", async () => {
+    mockCollection([{ id: 1 }, { id: 2 }]);
+    render(<GameGrid collectionId={3} />);
+    const cards = await screen.findAllByTestId("game-card");
+
+    mockCollection([{ id: 2 }]);
+    await userEvent.click(cards[0]);
+
+    await waitFor(() => expect(screen.getAllByTestId("game-card")).toHaveLength(1));
   });
 });

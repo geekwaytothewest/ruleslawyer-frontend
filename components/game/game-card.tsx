@@ -17,10 +17,16 @@ interface GameCardProps {
   gameIn?: GameWithCopies;
   gameId: number;
   archived?: boolean;
+  /**
+   * Refreshes the list this card belongs to. Preferred over the card refetching
+   * itself: an edit can delete the game or move a copy to another card, and
+   * /game/:id returns copies from every collection, not just the one on screen.
+   */
+  onModalClose?: () => void;
 }
 
 function GameCard(props: GameCardProps) {
-  const { gameIn, gameId, archived } = props;
+  const { gameIn, gameId, archived, onModalClose: onParentRefresh } = props;
 
   const [game, setData] = useState<GameWithCopies | null>(null);
   const [isLoading, setLoading] = useState(true);
@@ -55,6 +61,11 @@ function GameCard(props: GameCardProps) {
   const session = useAuth();
 
   const onModalClose = () => {
+    if (onParentRefresh) {
+      onParentRefresh();
+      return;
+    }
+
     frontendFetch("GET", "/game/" + gameId, null, session?.data?.token)
       .then((res) => res.json())
       .then((data) => {

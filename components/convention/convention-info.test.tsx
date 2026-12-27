@@ -23,7 +23,12 @@ jest.mock("@/utilities/frontendFetch", () => jest.fn());
 jest.mock("@/utilities/swr/usePermissions");
 // Stub the heavy modal / card children — this suite is about ConventionInfo's
 // own data + readOnly gating, not their internals.
-jest.mock("@/components/convention/convention-modal", () => ({ __esModule: true, default: () => null }));
+jest.mock("@/components/convention/convention-modal", () => ({
+  __esModule: true,
+  default: ({ disclosure }: { disclosure: { onClose: () => void } }) => (
+    <button onClick={disclosure.onClose}>close edit</button>
+  ),
+}));
 jest.mock("@/components/collection/collection-modal", () => ({ __esModule: true, default: () => null }));
 jest.mock("@/components/collection/collection-card", () => ({
   __esModule: true,
@@ -256,5 +261,22 @@ describe("ConventionInfo — attach collection", () => {
     await userEvent.click(await openAttachModal());
 
     await waitFor(() => expect(toastNetworkErrorMock).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("ConventionInfo — edit modal close", () => {
+  it("refetches the convention and notifies the parent list", async () => {
+    fetchMock.mockReset();
+    mockPermissions({ superAdmin: true });
+    routeFetch(makeConvention());
+    const onEditClose = jest.fn();
+    render(<ConventionInfo id={5} onEditClose={onEditClose} />, { wrapper });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit GeekWay 2026" }));
+    routeFetch(makeConvention({ name: "GeekWay 2027" }));
+    await userEvent.click(await screen.findByText("close edit"));
+
+    expect(await screen.findByText("GeekWay 2027")).toBeInTheDocument();
+    expect(onEditClose).toHaveBeenCalledTimes(1);
   });
 });

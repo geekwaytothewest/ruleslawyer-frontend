@@ -159,6 +159,10 @@ export default function CollectionModal(props: CollectionModalProps) {
           }
           return res.json();
         })
+        .then((data) => {
+          if (!data) return;
+          onClose();
+        })
         .catch(() => {
           toastNetworkError();
         });

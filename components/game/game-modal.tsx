@@ -32,7 +32,8 @@ export default function GameModal(props: GameModalProps) {
   const [bggVersionId, setBggVersionId] = useState<string | number | null>("");
   const [readOnly, setReadOnly] = useState(true);
   const [trigger, setTrigger] = useState(0);
-  const [copyCount, setCopyCount] = useState(0);
+  // null until counted, so Delete isn't offered before we know there are none.
+  const [copyCount, setCopyCount] = useState<number | null>(null);
   const { permissions, isLoading: isLoadingPermissions } = usePermissions();
 
   const session = useAuth();
@@ -164,20 +165,7 @@ export default function GameModal(props: GameModalProps) {
 
     if (!isOpen) return;
 
-    if (gameIn && trigger === 0) {
-      frontendFetch(
-        "GET",
-        "/game/" + (game !== null ? game.id : gameId) + "/copies",
-        null,
-        session?.data?.token
-      )
-        .then((res) => res.json())
-        .then((data) => {
-          setCopyCount(data.length);
-          setLoading(false);
-        })
-        .catch(() => {});
-    } else {
+    if (!gameIn || trigger > 0) {
       frontendFetch(
         "GET",
         "/game/" + (game !== null ? game.id : gameId),
@@ -197,6 +185,31 @@ export default function GameModal(props: GameModalProps) {
     // copyDisclosure is not a dependency - remove a warning and prevent errors
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, gameIn, gameId, session?.data?.token, trigger]);
+
+  // Count the game's copies on open and again whenever a copy modal closes
+  // (trigger), so deleting the last copy makes the game deletable right away.
+  const countGameId = gameIn?.id ?? gameId;
+  useEffect(() => {
+    if (!isOpen) return;
+
+    let ignore = false;
+    frontendFetch(
+      "GET",
+      "/game/" + countGameId + "/copies",
+      null,
+      session?.data?.token
+    )
+      .then((res) => res.json())
+      .then((data) => {
+        // A newer count, or closing the modal, supersedes this one.
+        if (!ignore) setCopyCount(Array.isArray(data) ? data.length : null);
+      })
+      .catch(() => {});
+
+    return () => {
+      ignore = true;
+    };
+  }, [isOpen, gameIn, countGameId, session?.data?.token, trigger]);
 
   useEffect(() => {
     if (permissions.user?.data) {

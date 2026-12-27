@@ -161,3 +161,18 @@ describe("CopyBubbles — fetch fallback", () => {
     expect(fetchMock).toHaveBeenCalledWith("GET", "/game/7", null, "tok");
   });
 });
+
+describe("CopyBubbles — refresh", () => {
+  it("updates the tallies when the same game arrives with new copies", () => {
+    const disclosure = { onClose: jest.fn() } as unknown as ReturnType<typeof useDisclosure>;
+    const bubbles = (copies: GameCopy[]) => (
+      <CopyBubbles disclosure={disclosure} game={makeGame(copies)} bubbleStyle="statusOnly" />
+    );
+    const { rerender } = render(bubbles([makeCopy({ id: 1 })]));
+    expect(screen.getByText("1 Available")).toBeInTheDocument();
+
+    rerender(bubbles([makeCopy({ id: 1 }), makeCopy({ id: 2 }), checkedOut({ id: 3 })]));
+    expect(screen.getByText("2 Available")).toBeInTheDocument();
+    expect(screen.getByText("1 Checked Out")).toBeInTheDocument();
+  });
+});

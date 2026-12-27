@@ -17,6 +17,13 @@ jest.mock("@/components/attendee/attendee-card", () => ({
   ),
 }));
 
+// Stand-in for the create modal: a button that closes it, as a save does.
+jest.mock("@/components/attendee/attendee-modal", () => ({
+  __esModule: true,
+  default: ({ disclosure }: { disclosure: { isOpen: boolean; onClose: () => void } }) =>
+    disclosure.isOpen ? <button onClick={disclosure.onClose}>close create</button> : null,
+}));
+
 const fetchMock = frontendFetch as jest.Mock;
 const usePermissionsMock = usePermissions as jest.Mock;
 
@@ -158,5 +165,21 @@ describe("AttendeeGrid", () => {
       null,
       "tok"
     );
+  });
+});
+
+describe("AttendeeGrid — refresh on modal close", () => {
+  it("shows a newly created attendee when the create modal closes", async () => {
+    fetchMock.mockReset();
+    mockPermissions({ superAdmin: true });
+    mockResponse({ data: [{ id: 1 }], total: 1, totalPages: 1 });
+    render(<AttendeeGrid conventionId={5} organizationId={7} />);
+    await screen.findByTestId("attendee-card");
+
+    await userEvent.click(screen.getByRole("button", { name: "Create Attendee Badge" }));
+    mockResponse({ data: [{ id: 1 }, { id: 2 }], total: 2, totalPages: 1 });
+    await userEvent.click(await screen.findByText("close create"));
+
+    await waitFor(() => expect(screen.getAllByTestId("attendee-card")).toHaveLength(2));
   });
 });

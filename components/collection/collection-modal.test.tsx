@@ -334,3 +334,52 @@ describe("CollectionModal — permissions", () => {
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
   });
 });
+
+describe("CollectionModal — import copies", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    usePermissionsMock.mockReset();
+    toastSaveErrorMock.mockReset();
+    mockPermissions({ superAdmin: true });
+  });
+
+  // The modal also GETs the collection on mount, so route by method.
+  async function importCopies(putResponse: unknown) {
+    fetchMock.mockImplementation((method: string) =>
+      Promise.resolve(
+        method === "PUT" ? putResponse : { ok: true, json: async () => makeCollection({ id: 8 }) }
+      )
+    );
+    const disclosure = openDisclosure();
+    render(
+      <CollectionModal
+        organizationId={7}
+        collectionId={8}
+        importFile
+        importCopiesOnly
+        disclosure={disclosure}
+      />
+    );
+    const button = await screen.findByRole("button", { name: "Import" });
+    await userEvent.upload(
+      document.querySelector('input[type="file"]') as HTMLInputElement,
+      new File(["a,b,c"], "import.csv", { type: "text/csv" })
+    );
+    await userEvent.click(button);
+    return disclosure;
+  }
+
+  it("closes once the import succeeds", async () => {
+    const disclosure = await importCopies({
+      ok: true,
+      json: async () => ({ collectionId: 8, importCount: 1 }),
+    });
+    await waitFor(() => expect(disclosure.onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it("stays open when the import fails", async () => {
+    const disclosure = await importCopies({ ok: false, status: 400 });
+    await waitFor(() => expect(toastSaveErrorMock).toHaveBeenCalledTimes(1));
+    expect(disclosure.onClose).not.toHaveBeenCalled();
+  });
+});

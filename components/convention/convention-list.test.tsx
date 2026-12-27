@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import ConventionList from "@/components/convention/convention-list";
+import frontendFetch from "@/utilities/frontendFetch";
 import usePermissions from "@/utilities/swr/usePermissions";
 import type { Convention } from "@/types/models";
 
@@ -9,7 +10,12 @@ jest.mock("@/utilities/swr/useAuth", () => ({
 jest.mock("@/utilities/frontendFetch", () => jest.fn());
 jest.mock("@/utilities/swr/usePermissions");
 // ConventionInfo fetches its own data; the list only cares about which item is open.
-jest.mock("@/components/convention/convention-info", () => ({ __esModule: true, default: () => null }));
+jest.mock("@/components/convention/convention-info", () => ({
+  __esModule: true,
+  default: ({ onEditClose }: { onEditClose?: () => void }) => (
+    <button onClick={onEditClose}>close edit</button>
+  ),
+}));
 jest.mock("@/components/convention/convention-modal", () => ({ __esModule: true, default: () => null }));
 
 const usePermissionsMock = usePermissions as jest.Mock;
@@ -100,5 +106,28 @@ describe("ConventionList — create button", () => {
     mockPermissions({ superAdmin: true });
     render(<ConventionList conventionsIn={[]} organizationId={7} />);
     expect(screen.getByRole("button", { name: "Create Convention" })).toBeInTheDocument();
+  });
+});
+
+describe("ConventionList — refresh after an edit", () => {
+  const fetchMock = frontendFetch as jest.Mock;
+
+  it.each([
+    [7, "/org/7/conventions"],
+    [undefined, "/con"],
+  ])("updates the accordion header (organizationId=%s)", async (organizationId, url) => {
+    fetchMock.mockReset();
+    mockPermissions({ superAdmin: true });
+    const con = { id: 2, start: -1, end: 1 };
+    fetchMock.mockResolvedValue({
+      json: async () => [makeConvention({ ...con, name: "RenamedCon" })],
+    });
+    const conventionsIn = [makeConvention({ ...con, name: "LiveCon" })];
+    render(<ConventionList conventionsIn={conventionsIn} organizationId={organizationId} />);
+
+    fireEvent.click(screen.getByText("close edit"));
+
+    expect(await screen.findByText("RenamedCon")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith("GET", url, null, "tok");
   });
 });

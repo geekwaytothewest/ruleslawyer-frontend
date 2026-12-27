@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import GameCard from "@/components/game/game-card";
+import frontendFetch from "@/utilities/frontendFetch";
 import usePermissions from "@/utilities/swr/usePermissions";
 import type { GameWithCopies } from "@/types/models";
 
@@ -8,7 +9,11 @@ jest.mock("@/utilities/swr/useAuth", () => ({
 }));
 jest.mock("@/utilities/frontendFetch", () => jest.fn());
 // Isolate GameCard from its (heroui / fetch heavy) children.
-jest.mock("@/components/game/game-modal", () => ({ __esModule: true, default: () => null }));
+jest.mock("@/components/game/game-modal", () => ({
+  __esModule: true,
+  default: ({ disclosure }: { disclosure: { isOpen: boolean; onClose: () => void } }) =>
+    disclosure.isOpen ? <button onClick={disclosure.onClose}>close modal</button> : null,
+}));
 jest.mock("@/components/copy/copy-bubbles", () => ({ __esModule: true, default: () => null }));
 jest.mock("@/components/boardgamegeek/board-game-geek", () => ({ __esModule: true, default: () => null }));
 jest.mock("@/utilities/swr/usePermissions");
@@ -139,5 +144,35 @@ describe("GameCard — rendering", () => {
 
     const img = await screen.findByRole("img", { name: "Catan" });
     expect(img.getAttribute("src")).toMatch(/\?v=2026-06-02T00%3A00%3A00Z$/);
+  });
+});
+
+describe("GameCard — refresh on modal close", () => {
+  const fetchMock = frontendFetch as jest.Mock;
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    mockPermissions({ superAdmin: true });
+  });
+
+  it("asks the parent list to refresh instead of refetching the game itself", async () => {
+    const onModalClose = jest.fn();
+    render(<GameCard gameIn={makeGame()} gameId={1} onModalClose={onModalClose} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Catan" }));
+    fireEvent.click(screen.getByText("close modal"));
+
+    expect(onModalClose).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refetches the game itself when it has no parent list", async () => {
+    fetchMock.mockResolvedValue({ json: async () => makeGame({ name: "Azul" }) });
+    render(<GameCard gameIn={makeGame()} gameId={1} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Catan" }));
+    fireEvent.click(screen.getByText("close modal"));
+
+    expect(await screen.findByText("Azul")).toBeInTheDocument();
   });
 });
