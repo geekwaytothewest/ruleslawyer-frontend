@@ -1,5 +1,5 @@
 "use client";
-import { SimpleTooltip } from "@/components/ui/simple-tooltip";
+import { FloatingActions } from "@/components/ui/floating-actions";
 import { useDisclosure } from "@/utilities/useDisclosure";
 import React, { useEffect, useState } from "react";
 import { IoMdAddCircle } from "react-icons/io";
@@ -130,19 +130,13 @@ export default function ConventionTypeGrid(props: ConventionTypeGridProps) {
         }
       </div>
 
-      {readOnly ? (
-        null
-      ) : (
-        <SimpleTooltip
-          content="Add Convention Type"
-          delay={1000}
-          ariaLabel="Add Convention Type"
-          triggerClassName="text-7xl fixed bottom-24 right-8 hover:text-gwgreen hover:cursor-pointer bg-gwdarkgreen rounded-full p-2"
-          onPress={onOpenCreate}
-        >
-          <IoMdAddCircle aria-hidden="true" />
-        </SimpleTooltip>
-      )}
+      {!readOnly ? (
+        <FloatingActions
+          actions={[
+            { label: "Add Convention Type", icon: <IoMdAddCircle aria-hidden="true" />, onPress: onOpenCreate },
+          ]}
+        />
+      ) : null}
 
       <ConventionTypeModal
         disclosure={createDisclosure}

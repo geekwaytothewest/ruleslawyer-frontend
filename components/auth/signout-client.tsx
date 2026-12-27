@@ -29,7 +29,8 @@ export function SignOut({ collapsed = false }: { collapsed?: boolean }) {
       content="Sign Out"
       delay={1000}
       ariaLabel="Sign Out"
-      triggerClassName="hover:text-gwgreen hover:cursor-pointer"
+      triggerClassName="hover:text-gwgreen hover:cursor-pointer pointer-coarse:flex-col"
+      label="Sign Out"
       onPress={signOut}
     >
       <span className="text-lg">

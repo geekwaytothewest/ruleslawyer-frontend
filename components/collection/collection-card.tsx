@@ -197,7 +197,7 @@ function CollectionCard(props: CollectionCardProps) {
             collection.id
       }
     >
-      <div className="relative flex items-center border-2 border-gwblue w-80 h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/20 cursor-pointer">
+      <div className="relative flex items-center border-2 border-gwblue w-80 min-h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/20 cursor-pointer pointer-coarse:flex-wrap">
         <div className="flex-col p-3 w-24">
           <IoLibrary size={64} />
         </div>
@@ -210,88 +210,62 @@ function CollectionCard(props: CollectionCardProps) {
             </p>
             <p>Copies: {collection._count.copies}</p>
           </span>
+          {collection.archived || collection.allowWinning ? (
+            <div className="mt-1 flex flex-wrap gap-1 text-xs">
+              {collection.archived ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-gwlightred px-2 py-0.5 text-gwlightred">
+                  <FaLock aria-hidden="true" /> Archived
+                </span>
+              ) : null}
+              {collection.allowWinning ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-gwgreen px-2 py-0.5 text-gwgreen">
+                  <FaTrophy aria-hidden="true" /> Allows winning
+                </span>
+              ) : null}
+            </div>
+          ) : null}
         </div>
-        {conventionId && !readOnly ? (
-          <div className="absolute bottom-5 right-5">
-            {" "}
-            <SimpleTooltip
-              content={"Detach " + collection.name}
-              delay={1000}
-              ariaLabel={"Detach " + collection.name}
-              triggerClassName="hover:text-gwlightblue hover:cursor-pointer"
-              onPress={() => detachCollection(collection.id)}
-            >
-              <GrDetach aria-hidden="true" />
-            </SimpleTooltip>
+        {!readOnly ? (
+          <div className="absolute inset-y-5 right-5 flex flex-col gap-3 pointer-coarse:static pointer-coarse:basis-full pointer-coarse:flex-row pointer-coarse:flex-wrap pointer-coarse:gap-x-4 pointer-coarse:gap-y-0 pointer-coarse:px-3 empty:hidden">
+            {!collection.archived ? (
+              <SimpleTooltip
+                content={"Edit " + collection.name}
+                delay={1000}
+                ariaLabel={"Edit " + collection.name}
+                triggerClassName="hover:text-gwgreen hover:cursor-pointer"
+                label="Edit"
+                onPress={onOpen}
+              >
+                <FaEdit aria-hidden="true" />
+              </SimpleTooltip>
+            ) : null}
+            {collection._count.copies === 0 &&
+            collection._count.conventions === 0 ? (
+              <SimpleTooltip
+                content={"Delete " + collection.name}
+                delay={1000}
+                ariaLabel={"Delete " + collection.name}
+                triggerClassName="hover:text-gwgreen hover:cursor-pointer"
+                label="Delete"
+                onPress={() => deleteCollection(collection.id)}
+              >
+                <FaTrashCan aria-hidden="true" />
+              </SimpleTooltip>
+            ) : null}
+            {conventionId ? (
+              <SimpleTooltip
+                content={"Detach " + collection.name}
+                delay={1000}
+                ariaLabel={"Detach " + collection.name}
+                triggerClassName="mt-auto pointer-coarse:mt-0 hover:text-gwlightblue hover:cursor-pointer"
+                label="Detach"
+                onPress={() => detachCollection(collection.id)}
+              >
+                <GrDetach aria-hidden="true" />
+              </SimpleTooltip>
+            ) : null}
           </div>
-        ) : (
-          null
-        )}
-        {!readOnly && !collection.archived ? (
-          <div className="absolute top-5 right-5">
-            <SimpleTooltip
-              content={"Edit " + collection.name}
-              delay={1000}
-              ariaLabel={"Edit " + collection.name}
-              triggerClassName="hover:text-gwgreen hover:cursor-pointer"
-              onPress={onOpen}
-            >
-              <FaEdit aria-hidden="true" />
-            </SimpleTooltip>
-          </div>
-        ) : (
-          null
-        )}
-        {collection.archived ? (
-          <div className="absolute top-5 right-5 text-gwlightred">
-            <SimpleTooltip
-              content={"Archived collection"}
-              showArrow={true}
-              color="success"
-              delay={1000}
-            >
-              <span>
-                <FaLock role="img" aria-label="Archived collection" />
-              </span>
-            </SimpleTooltip>
-          </div>
-        ) : (
-          null
-        )}
-        {collection.allowWinning ? (
-          <div className="absolute top-10 right-5 text-gwgreen">
-            <SimpleTooltip
-              content={"Allows winning copies"}
-              showArrow={true}
-              color="success"
-              delay={1000}
-            >
-              <span>
-                <FaTrophy role="img" aria-label="Allows winning copies" />
-              </span>
-            </SimpleTooltip>
-          </div>
-        ) : (
-          null
-        )}
-        {!readOnly &&
-        collection._count.copies === 0 &&
-        collection._count.conventions === 0 ? (
-          <div className="absolute top-15 right-5">
-            {" "}
-            <SimpleTooltip
-              content={"Delete " + collection.name}
-              delay={1000}
-              ariaLabel={"Delete " + collection.name}
-              triggerClassName="hover:text-gwgreen hover:cursor-pointer"
-              onPress={() => deleteCollection(collection.id)}
-            >
-              <FaTrashCan aria-hidden="true" />
-            </SimpleTooltip>
-          </div>
-        ) : (
-          null
-        )}
+        ) : null}
       </div>
       {/* Only mount the modal while open. Rendering one per card unconditionally
           is wasted mount work across a grid and, like the modals in ConventionInfo,

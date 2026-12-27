@@ -8,7 +8,7 @@ import {
   TextField,
 } from "@heroui/react";
 import { SimpleSelect, SimpleSelectItem } from "@/components/ui/simple-select";
-import { SimpleTooltip } from "@/components/ui/simple-tooltip";
+import { FloatingActions } from "@/components/ui/floating-actions";
 import { useDisclosure } from "@/utilities/useDisclosure";
 import { useAuth } from "@/utilities/swr/useAuth";
 import frontendFetch from "@/utilities/frontendFetch";
@@ -288,47 +288,19 @@ export default function GameGrid(props: GameGridProps) {
         onPageChange={setPage}
       />
 
-      {readOnly || !collectionId ? (
-        null
-      ) : (
-        <SimpleTooltip
-          content="Export Collection Plays"
-          delay={1000}
-          ariaLabel="Export Collection Plays"
-          triggerClassName="text-7xl fixed bottom-72 right-8 hover:text-gwgreen hover:cursor-pointer bg-gwdarkgreen rounded-full p-2"
-          onPress={onOpenExport}
-        >
-          <TbPackageExport aria-hidden="true" />
-        </SimpleTooltip>
-      )}
-
-      {readOnly || !collectionId ? (
-        null
-      ) : (
-        <SimpleTooltip
-          content="Import Copies"
-          delay={1000}
-          ariaLabel="Import Collection"
-          triggerClassName="text-7xl fixed bottom-48 right-8 hover:text-gwgreen hover:cursor-pointer bg-gwdarkgreen rounded-full p-2"
-          onPress={onOpenImport}
-        >
-          <TbPackageImport aria-hidden="true" />
-        </SimpleTooltip>
-      )}
-
-      {readOnly ? (
-        null
-      ) : (
-        <SimpleTooltip
-          content="Create Game"
-          delay={1000}
-          ariaLabel="Create Game"
-          triggerClassName="text-7xl fixed bottom-24 right-8 hover:text-gwgreen hover:cursor-pointer bg-gwdarkgreen rounded-full p-2"
-          onPress={onOpenCreate}
-        >
-          <IoMdAddCircle aria-hidden="true" />
-        </SimpleTooltip>
-      )}
+      {!readOnly ? (
+        <FloatingActions
+          actions={[
+            ...(collectionId
+              ? [
+                  { label: "Export Collection Plays", icon: <TbPackageExport aria-hidden="true" />, onPress: onOpenExport },
+                  { label: "Import Copies", icon: <TbPackageImport aria-hidden="true" />, onPress: onOpenImport },
+                ]
+              : []),
+            { label: "Create Game", icon: <IoMdAddCircle aria-hidden="true" />, onPress: onOpenCreate },
+          ]}
+        />
+      ) : null}
 
       <CopyModal
         disclosure={createDisclosure}

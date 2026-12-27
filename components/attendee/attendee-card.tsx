@@ -122,11 +122,11 @@ export default function AttendeeCard(props: AttendeeCardProps) {
 
   return (
     <div className="w-full sm:w-100">
-      <div className="relative flex items-center border-2 border-gwblue h-40 bg-gwdarkblue w-full">
+      <div className="relative flex items-center border-2 border-gwblue h-40 bg-gwdarkblue w-full pointer-coarse:h-auto pointer-coarse:flex-wrap">
         <div className="flex-col p-3 w-24">
             <FaRegIdBadge size={64} />
         </div>
-        <div className="flex-col pr-3 w-full">
+        <div className="flex-col pr-3 w-full pointer-coarse:w-auto pointer-coarse:flex-1 pointer-coarse:min-w-0 pointer-coarse:wrap-anywhere">
           <div className="align-middle h-full font-bold">
             #{attendee.badgeNumber}
           </div>
@@ -147,38 +147,33 @@ export default function AttendeeCard(props: AttendeeCardProps) {
           }
         </div>
         {!readOnly ? (
-          <div className="absolute top-5 right-5">
+          <div className="absolute top-5 right-5 flex flex-col gap-4 pointer-coarse:static pointer-coarse:basis-full pointer-coarse:flex-row pointer-coarse:flex-wrap pointer-coarse:gap-x-4 pointer-coarse:gap-y-0 pointer-coarse:px-3">
             <SimpleTooltip
               content={`Edit ${attendee.badgeName}`}
               delay={1000}
               ariaLabel={"Edit " + attendee.badgeName}
               triggerClassName="hover:text-gwgreen hover:cursor-pointer"
+              label="Edit"
               onPress={onOpen}
             >
               <FaEdit aria-hidden="true" className="text-2xl" />
             </SimpleTooltip>
-          </div>
-        ) : null}
-        {!readOnly ? (
-          <div className="absolute top-15 right-5">
             <SimpleTooltip
               content={`Transfer ${attendee.badgeName}`}
               delay={1000}
               ariaLabel={"Transfer " + attendee.badgeName}
               triggerClassName="hover:text-gwgreen hover:cursor-pointer"
+              label="Transfer"
               onPress={onOpenBadgeTransfer}
             >
               <FaMoneyBillTransfer aria-hidden="true" className="text-2xl" />
             </SimpleTooltip>
-          </div>
-        ) : null}
-        {!readOnly ? (
-          <div className="absolute top-25 right-5">
             <SimpleTooltip
               content={`Report ${attendee.badgeName}'s badge lost and replace`}
               delay={1000}
               ariaLabel={"Report " + attendee.badgeName + "'s badge lost and replace"}
               triggerClassName="hover:text-gwgreen hover:cursor-pointer"
+              label="Badge lost"
               onPress={onOpenLostBadge}
             >
               <LuReplace aria-hidden="true" className="text-2xl" />

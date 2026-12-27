@@ -1,5 +1,5 @@
 "use client";
-import { SimpleTooltip } from "@/components/ui/simple-tooltip";
+import { FloatingActions } from "@/components/ui/floating-actions";
 import { useDisclosure } from "@/utilities/useDisclosure";
 import React, { useEffect, useState } from "react";
 import { IoMdAddCircle } from "react-icons/io";
@@ -156,19 +156,13 @@ export default function UserGrid(props: UserGridProps) {
         }
       </div>
 
-      {readOnly ? (
-        null
-      ) : (
-        <SimpleTooltip
-          content="Add User"
-          delay={1000}
-          ariaLabel="Add User"
-          triggerClassName="text-7xl fixed bottom-24 right-8 hover:text-gwgreen hover:cursor-pointer"
-          onPress={onOpenCreate}
-        >
-          <IoMdAddCircle aria-hidden="true" />
-        </SimpleTooltip>
-      )}
+      {!readOnly ? (
+        <FloatingActions
+          actions={[
+            { label: "Add User", icon: <IoMdAddCircle aria-hidden="true" />, onPress: onOpenCreate },
+          ]}
+        />
+      ) : null}
 
       <UserModal
         disclosure={createDisclosure}

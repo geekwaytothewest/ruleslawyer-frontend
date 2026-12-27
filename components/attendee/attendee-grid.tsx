@@ -8,7 +8,7 @@ import AttendeeCard from "./attendee-card";
 import { Attendee } from "@/types/models";
 import { Spinner, Input, Label, TextField, Button } from "@heroui/react";
 import { SimpleSelect, SimpleSelectItem } from "@/components/ui/simple-select";
-import { SimpleTooltip } from '@/components/ui/simple-tooltip';
+import { FloatingActions } from "@/components/ui/floating-actions";
 import Pagination from "../ui/pagination";
 import AttendeeMissingBadgeModal from "./atttendee-missing-badge-modal";
 import AttendeeImportCSVModal from './atttendee-import-csv-modal';
@@ -262,61 +262,16 @@ export default function AttendeeGrid(props: AttendeeGridProps) {
 
       {pagination}
 
-      {readOnly ? (
-        null
-      ) : (
-        <SimpleTooltip
-          content="Sync with Tabletop Events"
-          delay={1000}
-          ariaLabel="Sync with Tabletop Events"
-          triggerClassName="text-7xl fixed bottom-96 right-8 hover:text-gwgreen hover:cursor-pointer bg-gwdarkgreen rounded-full p-2"
-          onPress={onOpenSyncTabletopEvents}
-        >
-          <MdOutlineCloudSync aria-hidden="true" />
-        </SimpleTooltip>
-      )}
-
-      {readOnly ? (
-        null
-      ) : (
-        <SimpleTooltip
-          content="Import Attendees From CSV"
-          delay={1000}
-          ariaLabel="Import Attendees From CSV"
-          triggerClassName="text-7xl fixed bottom-72 right-8 hover:text-gwgreen hover:cursor-pointer bg-gwdarkgreen rounded-full p-2"
-          onPress={onOpenCreateAttendeeImport}
-        >
-          <RiImportLine aria-hidden="true" />
-        </SimpleTooltip>
-      )}
-
-      {readOnly ? (
-        null
-      ) : (
-        <SimpleTooltip
-          content="Export Badge File"
-          delay={1000}
-          ariaLabel="Export Badge File"
-          triggerClassName="text-7xl fixed bottom-48 right-8 hover:text-gwgreen hover:cursor-pointer bg-gwdarkgreen rounded-full p-2"
-          onPress={onExportBadgeFile}
-        >
-          <RiExportLine aria-hidden="true" />
-        </SimpleTooltip>
-      )}
-
-      {readOnly ? (
-        null
-      ) : (
-        <SimpleTooltip
-          content="Create Attendee Badge"
-          delay={1000}
-          ariaLabel="Create Attendee Badge"
-          triggerClassName="text-7xl fixed bottom-24 right-8 hover:text-gwgreen hover:cursor-pointer bg-gwdarkgreen rounded-full p-2"
-          onPress={onOpenCreateAttendee}
-        >
-          <IoMdAddCircle aria-hidden="true" />
-        </SimpleTooltip>
-      )}
+      {!readOnly ? (
+        <FloatingActions
+          actions={[
+            { label: "Sync with Tabletop Events", icon: <MdOutlineCloudSync aria-hidden="true" />, onPress: onOpenSyncTabletopEvents },
+            { label: "Import Attendees From CSV", icon: <RiImportLine aria-hidden="true" />, onPress: onOpenCreateAttendeeImport },
+            { label: "Export Badge File", icon: <RiExportLine aria-hidden="true" />, onPress: onExportBadgeFile },
+            { label: "Create Attendee Badge", icon: <IoMdAddCircle aria-hidden="true" />, onPress: onOpenCreateAttendee },
+          ]}
+        />
+      ) : null}
 
       {isOpenMissingBadge && (
         <AttendeeMissingBadgeModal disclosure={missingBadgeDisclosure} />

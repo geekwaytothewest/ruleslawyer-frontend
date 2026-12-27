@@ -67,13 +67,13 @@ describe("CollectionCard — display", () => {
   it("marks archived collections with a lock and no edit button", async () => {
     mockPermissions({ superAdmin: true });
     render(<CollectionCard collectionIn={makeCollection({ archived: true })} onDeleted={jest.fn()} />);
-    expect(await screen.findByLabelText("Archived collection")).toBeInTheDocument();
+    expect(await screen.findByText("Archived")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Edit/ })).not.toBeInTheDocument();
   });
 
   it("shows a trophy when the collection allows winning", async () => {
     render(<CollectionCard collectionIn={makeCollection({ allowWinning: true })} onDeleted={jest.fn()} />);
-    expect(await screen.findByLabelText("Allows winning copies")).toBeInTheDocument();
+    expect(await screen.findByText("Allows winning")).toBeInTheDocument();
   });
 });
 
