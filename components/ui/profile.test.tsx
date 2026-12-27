@@ -46,6 +46,16 @@ describe("Profile", () => {
       expect(screen.queryByTestId("signout")).not.toBeInTheDocument();
     });
 
+    it("states the minimum age and links to the privacy policy", async () => {
+      await renderProfile();
+
+      expect(screen.getByText(/13 or older/)).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute(
+        "href",
+        "/privacy"
+      );
+    });
+
     it("forwards a custom returnTo to both buttons", async () => {
       await renderProfile({ returnTo: "/qr/ABC" });
 

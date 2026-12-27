@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@heroui/react";
 import frontendFetch from "@/utilities/frontendFetch";
@@ -43,6 +44,10 @@ export default function RegistrationForm({ qrCode }: { qrCode: string }) {
       <SimpleTextField label="QR Code" value={qrCode} isReadOnly isRequired />
       <SimpleTextField label="Badge Name" value={name} onChange={setName} isRequired />
       <SimpleTextField label="Badge Number" value={badgeNumber} onChange={setBadgeNumber} isRequired />
+      <p className="text-sm">
+        You must be 13 or older to have an app account. See our{" "}
+        <Link href="/privacy" className="underline hover:text-gwgreen">Privacy Policy</Link>.
+      </p>
       <Button
         type="submit"
         isDisabled={isSubmitting || !session?.data?.token}

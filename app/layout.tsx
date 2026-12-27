@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import Link from "next/link";
 import "./globals.css";
 import { Providers } from "./providers";
 
@@ -23,6 +24,9 @@ export default function RootLayout({
         <footer className="justify-center gap-3 text-center text-sm text-gray-500 py-4">
           <div>
             &copy; {new Date().getFullYear()} <a href="https://geekway.com" target="_blank">Geekway to the West</a> and <a href="https://ruleslawyer.net" target="_blank">Rules Lawyer</a>. All rights reserved.
+          </div>
+          <div>
+            <Link href="/privacy" className="underline">Privacy Policy</Link>
           </div>
           <div className="text-center">
             <a href="https://boardgamegeek.com" target="_blank"><img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/poweredbybgg.png`} alt="Powered by BGG" className="h-10 inline-block" /></a>
