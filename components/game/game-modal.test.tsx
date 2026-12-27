@@ -11,7 +11,13 @@ jest.mock("@/utilities/swr/useAuth", () => ({
 }));
 jest.mock("@/utilities/frontendFetch", () => jest.fn());
 jest.mock("@/utilities/swr/usePermissions");
-jest.mock("@/components/copy/copy-bubbles", () => ({ __esModule: true, default: () => null }));
+// Stand-in for the copy bubbles: a button that signals a copy modal has closed.
+jest.mock("@/components/copy/copy-bubbles", () => ({
+  __esModule: true,
+  default: ({ disclosure }: { disclosure: { onClose: () => void } }) => (
+    <button type="button" onClick={disclosure.onClose}>close copy</button>
+  ),
+}));
 
 const fetchMock = frontendFetch as jest.Mock;
 const usePermissionsMock = usePermissions as jest.Mock;
@@ -184,6 +190,26 @@ describe("GameModal", () => {
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument()
     );
+  });
+
+  it("offers Delete once the last copy has been deleted", async () => {
+    routeFetch([{ id: 1 }]);
+    render(<GameModal gameIn={makeGame({ id: 5 })} disclosure={openDisclosure()} />);
+    await screen.findByText("Catan");
+    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+
+    routeFetch([]);
+    await userEvent.click(screen.getByText("close copy"));
+
+    expect(await screen.findByRole("button", { name: "Delete" })).toBeInTheDocument();
+  });
+
+  it("does not offer Delete before the copies have been counted", async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    render(<GameModal gameIn={makeGame({ id: 5 })} disclosure={openDisclosure()} />);
+
+    await screen.findByText("Catan");
+    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
   });
 
   it("hides editing controls from read-only viewers", async () => {
