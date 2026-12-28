@@ -197,11 +197,11 @@ function CollectionCard(props: CollectionCardProps) {
             collection.id
       }
     >
-      <div className="relative flex items-center border-2 border-gwblue w-100 min-h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/20 cursor-pointer pointer-coarse:flex-wrap">
+      <div className="relative flex items-center border-2 border-gwblue w-80 min-h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/20 cursor-pointer pointer-coarse:flex-wrap">
         <div className="flex-col p-3 w-24">
           <IoLibrary size={64} />
         </div>
-        <div className="flex-col pr-3 w-40">
+        <div className="flex-col pr-3 w-50">
           <span className="inline-block align-middle h-full">
             <p>
               {collection.name !== ""
