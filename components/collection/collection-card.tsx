@@ -211,7 +211,7 @@ function CollectionCard(props: CollectionCardProps) {
             <p>Copies: {collection._count.copies}</p>
           </span>
           {collection.archived || collection.allowWinning ? (
-            <div className="mt-1 flex flex-wrap gap-1 text-xs">
+            <div className="mt-1 grid w-fit gap-1 text-xs">
               {collection.archived ? (
                 <span className="inline-flex items-center gap-1 rounded-full border border-gwlightred px-2 py-0.5 text-gwlightred">
                   <FaLock aria-hidden="true" /> Archived
