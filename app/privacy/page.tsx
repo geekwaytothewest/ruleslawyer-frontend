@@ -4,14 +4,6 @@ export const metadata: Metadata = {
   title: "Privacy Policy - Geekway to the West",
 };
 
-// Public: linked from the footer and the badge registration form. Update the
-// effective date whenever the policy changes.
-//
-// The policy describes categories of information, not individual fields. Update
-// it for a new category of information (especially anything sensitive: health,
-// accessibility needs, precise location, government ID, payment details), or a
-// new purpose, audience, provider, tracking technology, or retention or deletion
-// practice. A new field within an existing category doesn't need an update.
 export default function PrivacyPage() {
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-4 p-8">
