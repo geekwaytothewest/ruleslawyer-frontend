@@ -6,6 +6,12 @@ export const metadata: Metadata = {
 
 // Public: linked from the footer and the badge registration form. Update the
 // effective date whenever the policy changes.
+//
+// The policy describes categories of information, not individual fields. Update
+// it for a new category of information (especially anything sensitive: health,
+// accessibility needs, precise location, government ID, payment details), or a
+// new purpose, audience, provider, tracking technology, or retention or deletion
+// practice. A new field within an existing category doesn't need an update.
 export default function PrivacyPage() {
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-4 p-8">
@@ -18,7 +24,7 @@ export default function PrivacyPage() {
       <ul className="list-disc space-y-1 pl-6">
         <li>We use your information to run the convention: badges, game library checkouts, and Play & Win.</li>
         <li>We don&apos;t sell it, show ads, or use advertising or analytics trackers.</li>
-        <li>Other attendees can find your badge name and badge number when they add players to a Play & Win game. They can&apos;t look up your email address or legal name.</li>
+        <li>Other attendees can find basic badge details, such as your badge name, badge number, and pronouns, when they add players to a Play & Win game. They can&apos;t look up your email address or legal name.</li>
         <li>We keep convention records indefinitely, and we don&apos;t currently offer deletion.</li>
         <li>To see or correct your information, email <a href="mailto:geekway@geekway.com" className="underline hover:text-gwgreen">geekway@geekway.com</a>.</li>
       </ul>
@@ -26,26 +32,17 @@ export default function PrivacyPage() {
       <h3 className="font-bold">Your registration</h3>
       <p>We import attendee information from Tabletop.Events, or staff enter it. You have an attendee record even if you never sign in to the app. It can include:</p>
       <ul className="list-disc space-y-1 pl-6">
-        <li>your badge name, first and last name, and legal name</li>
-        <li>your email address</li>
-        <li>your pronouns, if you gave them</li>
-        <li>your badge type, badge number, barcode, and Tabletop.Events badge ID</li>
-        <li>the names of merchandise and other items you bought with your badge</li>
-        <li>a registration code, printed on your badge as a QR code, that links the badge to an app account</li>
-        <li>whether you have checked in, whether your badge was printed or reported lost, and whether you can win prizes</li>
+        <li><strong>Identity and contact details,</strong> such as your name, legal name, badge name, email address, and pronouns if you gave them</li>
+        <li><strong>Badge and registration details,</strong> such as your badge type, badge identifiers, and items you bought with your badge</li>
+        <li><strong>Convention status,</strong> such as check-in, badge printing, and prize eligibility</li>
       </ul>
       <p>We keep a separate record for each convention you attend. We don&apos;t store payment card details.</p>
       <h3 className="font-bold">Your account</h3>
-      <p>If you sign in, we store your email address, your name, an ID from our sign-in provider (Auth0), any badges linked to your account, and any staff or volunteer roles you hold. Your account can also have a username and pronouns.</p>
-      <p>Auth0 handles sign-in, so we don&apos;t store your password in our database. Auth0 may supply a profile picture, which we may show in the app but don&apos;t save in our database.</p>
+      <p>If you sign in, we store basic account details, such as your name, email address, and sign-in ID, along with your linked badges and any staff or volunteer roles. Auth0 handles sign-in, so we don&apos;t store your password.</p>
       <h3 className="font-bold">Your games</h3>
-      <ul className="list-disc space-y-1 pl-6">
-        <li><strong>Library checkouts:</strong> which game you borrowed, and when you borrowed and returned it.</li>
-        <li><strong>Play & Win:</strong> which games you played, who you played with, your rating, and whether you want to win the game. The person who checked out the game may enter this for everyone at the table.</li>
-        <li><strong>Prizes:</strong> any game copy you win.</li>
-      </ul>
+      <p>We keep records of your library checkouts, Play & Win activity (such as games played, who you played with, ratings, and prize interest), and prizes you win. Someone else at your table may enter Play & Win information for you.</p>
       <h3 className="font-bold">Technical information</h3>
-      <p>Our servers keep logs so we can fix problems and protect the system. These can include record IDs, badge numbers, and search terms, which may contain names. Our firewall also logs requests that match its security rules, including the IP address and browser details.</p>
+      <p>Our systems keep logs for troubleshooting and security. These can include IP addresses, browser details, and information about activity in the app, which may include names or badge numbers.</p>
       <h2 className="pt-4">How we use it</h2>
       <p>We use this information to:</p>
       <ul className="list-disc space-y-1 pl-6">
@@ -59,7 +56,7 @@ export default function PrivacyPage() {
       </ul>
       <h2 className="pt-4">Who can see it</h2>
       <ul className="list-disc space-y-1 pl-6">
-        <li><strong>Other attendees:</strong> People entering a Play & Win game can search for players by badge name or badge number. They see badge names and numbers, and one of our older tools can also return pronouns. People you played with can see that you were part of the game.</li>
+        <li><strong>Other attendees:</strong> People entering a Play & Win game can search for players by badge name or badge number. They can see basic badge details, such as badge name, number, and pronouns. People you played with can see that you were part of the game.</li>
         <li><strong>Staff and volunteers:</strong> What they see depends on their role. Convention administrators can see full attendee records, including legal names and email addresses. Library and Play & Win volunteers can see what they need for checkouts and plays.</li>
         <li><strong>People at the convention:</strong> Your badge shows your badge details. Labels on Play & Win prizes can show the winner&apos;s name.</li>
         <li><strong>Service providers:</strong> Amazon Web Services hosts the system and its database in the United States. Auth0 handles sign-in. Tabletop.Events provides registration data.</li>
@@ -67,18 +64,11 @@ export default function PrivacyPage() {
       <p>We get game details from BoardGameGeek, but we don&apos;t send it your personal information.</p>
       <p>We may also share information if the law requires it, or when necessary to protect someone&apos;s safety.</p>
       <h2 className="pt-4">Cookies and browser storage</h2>
-      <p>We use only what the app needs to work:</p>
-      <ul className="list-disc space-y-1 pl-6">
-        <li><strong>Sign-in cookies</strong> keep you signed in to the main app. The session lasts up to 3 days, or 1 day without activity. Auth0 also sets its own cookies when you sign in.</li>
-        <li><strong>A sidebar cookie</strong> remembers whether you collapsed the menu. It lasts up to 1 year.</li>
-        <li><strong>Browser storage</strong> holds unfinished Play & Win entries, which can include the badge names and numbers of the players you added. Submitting the play or signing out clears them. Our older library, administration, and Play & Win tools also use browser storage to keep you signed in and remember settings.</li>
-      </ul>
+      <p>We use cookies and browser storage only to keep you signed in, remember your settings, and save unfinished entries. Auth0 also sets cookies when you sign in.</p>
       <h2 className="pt-4">How long we keep it</h2>
       <ul className="list-disc space-y-1 pl-6">
         <li><strong>Attendee records, accounts, checkouts, plays, and prizes:</strong> we keep these indefinitely. We don&apos;t currently have a process for deleting them.</li>
-        <li><strong>Application logs:</strong> 1 month.</li>
-        <li><strong>Firewall logs:</strong> 3 months.</li>
-        <li><strong>Automated database backups:</strong> 7 days.</li>
+        <li><strong>Logs and automated backups:</strong> we keep these for a limited time, generally no more than a few months.</li>
         <li><strong>Exported files,</strong> such as badge lists and prize results: we don&apos;t have a set deletion period.</li>
       </ul>
       <h2 className="pt-4">How we protect it</h2>
