@@ -6,6 +6,7 @@ import {
   toastSaveError,
 } from "@/utilities/toastFetchError";
 import { Button, Modal } from "@heroui/react";
+import { SimpleCheckbox } from "@/components/ui/simple-checkbox";
 import { SimpleTextField } from "@/components/ui/simple-field";
 import {
   SimpleAutocomplete,
@@ -13,7 +14,7 @@ import {
   SimpleSelectItem,
 } from "@/components/ui/simple-select";
 import { useAuth } from "@/utilities/swr/useAuth";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import usePermissions from "@/utilities/swr/usePermissions";
 import { useDisclosure } from "@/utilities/useDisclosure";
 import { Attendee, UserSummary } from "@/types/models";
@@ -52,6 +53,7 @@ interface AttendeeUpdate {
   email?: string | null;
   userId?: number | null;
   user?: UserSummary | null;
+  eligibleForPrizes?: boolean;
 }
 
 interface AttendeeModalProps {
@@ -82,6 +84,10 @@ export default function AttendeeModal(props: AttendeeModalProps) {
   const [attendeeEmail, setAttendeeEmail] = useState<string | null>(null);
   const [attendeeBadgeNumber, setAttendeeBadgeNumber] = useState("");
   const [attendeeBarcode, setAttendeeBarcode] = useState("");
+  const [eligibleForPrizes, setEligibleForPrizes] = useState(true);
+  // The eligibility on the server. It can move ahead of attendeeIn: when a save
+  // sets it but then fails to link the user, the form stays open for a retry.
+  const savedEligibleForPrizes = useRef(true);
   // Linked user: the chosen account, the dropdown's text, what the admin last
   // typed (only typing searches, not showing a chosen account's label), and
   // the search results.
@@ -102,6 +108,25 @@ export default function AttendeeModal(props: AttendeeModalProps) {
   const session = useAuth();
 
   const { isOpen, onClose } = disclosure;
+
+  // Eligibility has its own admin-only route; the attendee PUT rejects it.
+  // Resolves true when there was nothing to change or the change was saved.
+  const savePrizeEligibility = async (saving: Attendee): Promise<boolean> => {
+    if (eligibleForPrizes === savedEligibleForPrizes.current) return true;
+
+    const res = await frontendFetch(
+      "PUT",
+      `/con/${saving.conventionId}/attendee/${saving.id}/prizeEligibility`,
+      { eligibleForPrizes },
+      session?.data?.token
+    );
+    if (!res.ok) {
+      toastSaveError(res);
+      return false;
+    }
+    savedEligibleForPrizes.current = eligibleForPrizes;
+    return true;
+  };
 
   // Link (or unlink) the chosen account through its own admin-only route; the
   // attendee PUT can't change the user. Resolves true when there was nothing
@@ -147,9 +172,12 @@ export default function AttendeeModal(props: AttendeeModalProps) {
             toastSaveError(res);
             return;
         }
-        if (!(await saveLinkedUser(attendeeIn))) {
-          // The fields saved but the link didn't. Stay open with the form as
-          // the admin left it, to pick another account or retry (re-saving the
+        if (
+          !(await savePrizeEligibility(attendeeIn)) ||
+          !(await saveLinkedUser(attendeeIn))
+        ) {
+          // The fields saved but the rest didn't. Stay open with the form as
+          // the admin left it, to change something or retry (re-saving the
           // fields is harmless). Not calling onSaved keeps the form from being
           // reset to the attendee; the grid refetches when the modal closes.
           return;
@@ -158,6 +186,7 @@ export default function AttendeeModal(props: AttendeeModalProps) {
           ...fields,
           userId: linkedUser?.id ?? null,
           user: linkedUser,
+          eligibleForPrizes,
         });
         onClose();
       })
@@ -176,6 +205,7 @@ export default function AttendeeModal(props: AttendeeModalProps) {
           legalName: attendeeLegalName,
           badgeNumber: attendeeBadgeNumber,
           barcode: attendeeBarcode,
+          eligibleForPrizes,
           ...(attendeePronounsId != null
             ? { pronouns: { connect: { id: attendeePronounsId } } }
             : {}),
@@ -229,11 +259,17 @@ export default function AttendeeModal(props: AttendeeModalProps) {
       setAttendeeEmail(attendee.email ?? null);
       setAttendeeBadgeNumber(attendee.badgeNumber ?? "");
       setAttendeeBarcode(attendee.barcode ?? "");
+      setEligibleForPrizes(attendee.eligibleForPrizes);
+      savedEligibleForPrizes.current = attendee.eligibleForPrizes;
       const user = initialLinkedUser(attendee);
       setLinkedUser(user);
       setLinkedUserInput(user ? userLabel(user) : "");
       setUserQuery("");
       setUserResults([]);
+    } else if (isOpen) {
+      // The create form stays mounted between uses; don't let one attendee's
+      // ineligibility carry over to the next.
+      setEligibleForPrizes(true);
     }
   }, [attendee, isOpen]);
 
@@ -403,6 +439,15 @@ export default function AttendeeModal(props: AttendeeModalProps) {
                       />
                     ))}
                   </SimpleSelect>
+                  <div className="mb-4">
+                    <SimpleCheckbox
+                      id="attendee-eligible-for-prizes"
+                      label="Eligible to win prizes"
+                      isSelected={eligibleForPrizes}
+                      onChange={setEligibleForPrizes}
+                      isDisabled={readOnly}
+                    />
+                  </div>
                   {/* Linking is for existing attendees: a new one is created
                       first, then linked from here. Both the text and the
                       selection are controlled, so this keeps them in step. */}

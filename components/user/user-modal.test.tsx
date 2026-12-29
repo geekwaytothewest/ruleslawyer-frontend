@@ -47,6 +47,7 @@ function makeUser(over: Partial<UserPermissionRow> = {}): UserPermissionRow {
     organizationId: 7,
     admin: false,
     geekGuide: false,
+    librarian: false,
     kiosk: false,
     readOnly: false,
     attendee: false,
@@ -114,7 +115,7 @@ describe("UserModal — organization save", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "PUT",
       "/userOrgPerm/55",
-      { admin: true, geekGuide: false, kiosk: false, readOnly: true },
+      { admin: true, geekGuide: false, librarian: false, kiosk: false, readOnly: true },
       "tok"
     );
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
@@ -134,7 +135,7 @@ describe("UserModal — organization save", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "POST",
       "/userOrgPerm/organization/7/addUser",
-      { email: "new@test.dev", admin: true, geekGuide: false, kiosk: false, readOnly: false },
+      { email: "new@test.dev", admin: true, geekGuide: false, librarian: false, kiosk: false, readOnly: false },
       "tok"
     );
   });
@@ -152,7 +153,7 @@ describe("UserModal — organization save", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "POST",
       "/userOrgPerm/organization/7/addUser",
-      { email: "kiosk@test.dev", admin: false, geekGuide: false, kiosk: true, readOnly: false },
+      { email: "kiosk@test.dev", admin: false, geekGuide: false, librarian: false, kiosk: true, readOnly: false },
       "tok"
     );
   });
@@ -180,10 +181,36 @@ describe("UserModal — convention save", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "PUT",
       "/userConPerm/88",
-      { admin: false, geekGuide: true, kiosk: false, attendee: true },
+      { admin: false, geekGuide: true, librarian: false, kiosk: false, attendee: true },
       "tok"
     );
   });
+
+  it.each(["organization", "convention"] as const)(
+    "flips an existing %s user's librarian flag without touching geek guide",
+    async (userType) => {
+      fetchMock.mockResolvedValue({ ok: true });
+      render(
+        <UserModal
+          userIn={makeUser({ id: 88, geekGuide: true, librarian: true })}
+          disclosure={openDisclosure().disclosure}
+          userType={userType}
+        />
+      );
+
+      const box = await screen.findByRole("checkbox", { name: "Librarian" });
+      expect(box).toBeChecked();
+      await userEvent.click(box);
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        "PUT",
+        userType === "organization" ? "/userOrgPerm/88" : "/userConPerm/88",
+        expect.objectContaining({ geekGuide: true, librarian: false }),
+        "tok"
+      );
+    }
+  );
 
   it("POSTs a new convention user to the convention endpoint", async () => {
     fetchMock.mockResolvedValue({ ok: true });
@@ -201,7 +228,7 @@ describe("UserModal — convention save", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "POST",
       "/userConPerm/convention/3/addUser",
-      { email: "con@test.dev", admin: false, geekGuide: false, kiosk: false, attendee: false },
+      { email: "con@test.dev", admin: false, geekGuide: false, librarian: false, kiosk: false, attendee: false },
       "tok"
     );
   });

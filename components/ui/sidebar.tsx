@@ -53,7 +53,7 @@ export default function SideBar({
   };
 
   const privilegedOrgNonKioskCount = permissions.organizations.data.filter(
-    (org) => org.readOnly || org.admin || org.geekGuide
+    (org) => org.readOnly || org.admin || org.librarian
   ).length;
 
   const containerClass = clsx("mr-10", collapsed ? "min-w-16" : "min-w-48");

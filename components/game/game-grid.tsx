@@ -16,10 +16,12 @@ import { toastNetworkError, toastSaveError } from "@/utilities/toastFetchError";
 import { IoMdAddCircle } from "react-icons/io";
 import CopyModal from "../copy/copy-modal";
 import usePermissions from "@/utilities/swr/usePermissions";
-import { Collection, GameWithCopies } from "@/types/models";
+import { CollectionWithRelations, GameWithCopies } from "@/types/models";
 import Pagination from "../ui/pagination";
 import { TbPackageExport, TbPackageImport } from "react-icons/tb";
 import CollectionModal from "../../components/collection/collection-modal";
+import DrawModal from "../collection/draw-modal";
+import { FaGift } from "react-icons/fa6";
 
 interface GameGridProps {
   collectionId?: number;
@@ -41,7 +43,7 @@ export default function GameGrid(props: GameGridProps) {
   const [total, setTotal] = useState<number>(0);
   const [trigger, setTrigger] = useState(0);
   const [readOnly, setReadOnly] = useState(true);
-  const [collection, setCollection] = useState<Collection | null>(null);
+  const [collection, setCollection] = useState<CollectionWithRelations | null>(null);
 
   const { permissions } = usePermissions();
 
@@ -72,6 +74,21 @@ export default function GameGrid(props: GameGridProps) {
       }
     }
   }, [permissions.user?.data, permissions.organizations?.data, effectiveOrgId]);
+
+  // Organization admins may draw at any convention using the collection, and
+  // convention admins at their own.
+  const drawConventionIds = (collection?.conventions ?? [])
+    .map((c) => c.conventionId)
+    .filter(
+      (id) =>
+        !readOnly ||
+        permissions.conventions.data?.some(
+          (d) => d.conventionId == id && d.admin === true
+        )
+    );
+  const canDraw =
+    Boolean(collectionId && collection?.allowWinning) &&
+    (!readOnly || drawConventionIds.length > 0);
 
   // Fetch the collection's plays as CSV and download it in the browser. The
   // endpoint returns { csvText, collectionName } JSON rather than a file.
@@ -121,6 +138,12 @@ export default function GameGrid(props: GameGridProps) {
     onOpen: onOpenImport,
     onClose: onCloseImport,
   } = importDisclosure;
+
+  const drawDisclosure = useDisclosure({
+    onClose: onModalClose,
+  });
+
+  const { isOpen: isOpenDraw, onOpen: onOpenDraw } = drawDisclosure;
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchText), 300);
@@ -288,16 +311,23 @@ export default function GameGrid(props: GameGridProps) {
         onPageChange={setPage}
       />
 
-      {!readOnly ? (
+      {!readOnly || canDraw ? (
         <FloatingActions
           actions={[
-            ...(collectionId
+            // FaGift fills its whole box, unlike the other icons, which have
+            // built-in margins; scaled down to match them.
+            ...(canDraw
+              ? [{ label: "Draw", icon: <FaGift aria-hidden="true" className="scale-75" />, onPress: onOpenDraw }]
+              : []),
+            ...(!readOnly && collectionId
               ? [
                   { label: "Export Collection Plays", icon: <TbPackageExport aria-hidden="true" />, onPress: onOpenExport },
                   { label: "Import Copies", icon: <TbPackageImport aria-hidden="true" />, onPress: onOpenImport },
                 ]
               : []),
-            { label: "Create Game", icon: <IoMdAddCircle aria-hidden="true" />, onPress: onOpenCreate },
+            ...(!readOnly
+              ? [{ label: "Create Game", icon: <IoMdAddCircle aria-hidden="true" />, onPress: onOpenCreate }]
+              : []),
           ]}
         />
       ) : null}
@@ -306,6 +336,15 @@ export default function GameGrid(props: GameGridProps) {
         disclosure={createDisclosure}
         organizationId={effectiveOrgId}
       ></CopyModal>
+
+      {isOpenDraw && canDraw && collection && (
+        <DrawModal
+          disclosure={drawDisclosure}
+          collection={collection}
+          conventionIds={drawConventionIds}
+          canCertify={!readOnly}
+        />
+      )}
 
       {isOpenImport && (
         <CollectionModal

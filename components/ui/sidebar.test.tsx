@@ -24,6 +24,7 @@ interface OrgEntry {
   admin: boolean;
   readOnly?: boolean;
   geekGuide?: boolean;
+  librarian?: boolean;
   kiosk?: boolean;
   organization: { name: string };
 }
@@ -89,7 +90,7 @@ describe("SideBar", () => {
     expect(screen.getByRole("link", { name: "All Conventions" })).toBeInTheDocument();
   });
 
-  it("shows the 'Organizations' link when a user has admin/readOnly/geekGuide in more than one org", () => {
+  it("shows the 'Organizations' link when a user has admin/readOnly/librarian in more than one org", () => {
     mockPermissions({
       organizations: [
         { organizationId: 7, admin: true, organization: { name: "GeekWay" } },
@@ -102,11 +103,23 @@ describe("SideBar", () => {
     expect(screen.queryByRole("link", { name: "GeekWay" })).not.toBeInTheDocument();
   });
 
-  it("shows the single-org link when only one of several orgs grants admin/readOnly/geekGuide", () => {
+  it("shows the single-org link when only one of several orgs grants admin/readOnly/librarian", () => {
     mockPermissions({
       organizations: [
         { organizationId: 7, admin: true, organization: { name: "GeekWay" } },
         { organizationId: 8, admin: false, organization: { name: "OtherCon" } },
+      ],
+    });
+    render(<SideBar />);
+    expect(screen.getByRole("link", { name: "GeekWay" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Organizations" })).not.toBeInTheDocument();
+  });
+
+  it("counts librarians, but not geek guides, as organization staff", () => {
+    mockPermissions({
+      organizations: [
+        { organizationId: 7, admin: false, librarian: true, organization: { name: "GeekWay" } },
+        { organizationId: 8, admin: false, geekGuide: true, organization: { name: "OtherCon" } },
       ],
     });
     render(<SideBar />);
