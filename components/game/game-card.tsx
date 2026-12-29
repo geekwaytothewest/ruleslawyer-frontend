@@ -116,33 +116,30 @@ function GameCard(props: GameCardProps) {
 
   return (
     <div className="w-full sm:w-100">
+      {/* A read-only card has nothing to open, so it isn't a button. */}
       <div
-        role="button"
-        tabIndex={0}
-        aria-label={(readOnly ? "View " : "Edit ") + (game.name !== "" ? game.name : "game")}
-        onClick={
-          readOnly
-            ? () => {
-                alert("Not Yet Implmeneted.");
-              }
-            : onOpen
-        }
-        onKeyDown={(e) => {
-          // Only the card itself activates on Enter/Space; anything bubbling
-          // up from a descendant (a nested control, a portalled modal) keeps
-          // its own default — otherwise preventDefault() here eats e.g. every
-          // space typed into a field.
-          if (e.target !== e.currentTarget) return;
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            if (readOnly) {
-              alert("Not Yet Implmeneted.");
-            } else {
-              onOpen();
-            }
-          }
-        }}
-        className="flex items-center border-2 border-gwblue w-full h-46 bg-gwdarkblue hover:bg-gwgreen/20 cursor-pointer"
+        {...(readOnly
+          ? {}
+          : {
+              role: "button",
+              tabIndex: 0,
+              "aria-label": "Edit " + (game.name !== "" ? game.name : "game"),
+              onClick: onOpen,
+              onKeyDown: (e: React.KeyboardEvent) => {
+                // Only the card itself activates on Enter/Space; anything bubbling
+                // up from a descendant (a nested control, a portalled modal) keeps
+                // its own default — otherwise preventDefault() here eats e.g. every
+                // space typed into a field.
+                if (e.target !== e.currentTarget) return;
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onOpen();
+                }
+              },
+            })}
+        className={`flex items-center border-2 border-gwblue w-full h-46 bg-gwdarkblue ${
+          readOnly ? "" : "hover:bg-gwgreen/20 cursor-pointer"
+        }`}
       >
         <div className="flex-col p-3 w-40">
           <GameCover game={game} />

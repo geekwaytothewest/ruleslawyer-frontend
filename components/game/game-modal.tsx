@@ -5,6 +5,7 @@ import {
   toastDeleteNetworkError,
   toastNetworkError,
   toastSaveError,
+  toastNothingSynced,
   toastSyncError,
 } from "@/utilities/toastFetchError";
 import { Button, Modal } from "@heroui/react";
@@ -136,10 +137,13 @@ export default function GameModal(props: GameModalProps) {
           await toastSyncError(res);
           return undefined;
         }
-        // syncWithBGG can answer 200 with an empty body; tolerate that rather
-        // than letting res.json() throw into the network-error catch.
+        // syncWithBGG can answer 200 with an empty body when nothing was
+        // synced; say so rather than letting res.json() throw into the
+        // network-error catch.
         const text = await res.text();
-        return text ? JSON.parse(text) : undefined;
+        const data = text ? JSON.parse(text) : null;
+        if (!data) toastNothingSynced();
+        return data;
       })
       .then((data) => {
         if (!data) return;

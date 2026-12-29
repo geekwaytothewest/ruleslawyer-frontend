@@ -51,12 +51,11 @@ function makeGame(over: Partial<GameWithCopies> = {}): GameWithCopies {
 describe("GameCard — readOnly access logic", () => {
   beforeEach(() => usePermissionsMock.mockReset());
 
-  it("labels the card 'View' for an archived game even for an admin", async () => {
+  it("isn't a button for an archived game, even for an admin", async () => {
     mockPermissions({ superAdmin: true });
     render(<GameCard gameIn={makeGame()} gameId={1} archived />);
-    expect(
-      await screen.findByRole("button", { name: "View Catan" })
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Catan")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("labels the card 'Edit' for a super admin", async () => {
@@ -75,12 +74,11 @@ describe("GameCard — readOnly access logic", () => {
     ).toBeInTheDocument();
   });
 
-  it("labels the card 'View' for a non-admin of the game's organization", async () => {
+  it("isn't a button for a non-admin of the game's organization", async () => {
     mockPermissions({ orgAdmin: [{ organizationId: 7, admin: false }] });
     render(<GameCard gameIn={makeGame({ organizationId: 7 })} gameId={1} />);
-    expect(
-      await screen.findByRole("button", { name: "View Catan" })
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Catan")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });
 
@@ -218,14 +216,15 @@ describe("GameCard — opening", () => {
     expect(screen.queryByText("close modal")).not.toBeInTheDocument();
   });
 
-  it("never opens the editor for a read-only viewer", async () => {
+  it("does nothing, popups included, for a read-only viewer", async () => {
     usePermissionsMock.mockReturnValue({
       permissions: { user: {}, organizations: { data: [] }, conventions: { data: [] } },
     });
     render(<GameCard gameIn={makeGame()} gameId={1} />);
-    const card = await screen.findByRole("button", { name: "View Catan" });
-    fireEvent.click(card);
-    fireEvent.keyDown(card, { key: "Enter" });
+    const name = await screen.findByText("Catan");
+    fireEvent.click(name);
+    fireEvent.keyDown(name, { key: "Enter" });
+    expect(window.alert).not.toHaveBeenCalled();
     expect(screen.queryByText("close modal")).not.toBeInTheDocument();
   });
 });

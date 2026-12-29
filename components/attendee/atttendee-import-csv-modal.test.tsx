@@ -69,6 +69,7 @@ describe("AttendeeImportCSVModal", () => {
     expect(sent.name).toBe("import.csv");
     expect(sent.size).toBe(csv.size);
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(window.alert).toHaveBeenCalledWith(expect.stringContaining("in the background"));
     expect(toastSaveError).not.toHaveBeenCalled();
   });
 
@@ -80,6 +81,7 @@ describe("AttendeeImportCSVModal", () => {
 
     await waitFor(() => expect(toastSaveError).toHaveBeenCalledWith(response));
     expect(onClose).not.toHaveBeenCalled();
+    expect(window.alert).not.toHaveBeenCalled();
   });
 
   it("reports a network failure and stays open", async () => {
@@ -89,11 +91,15 @@ describe("AttendeeImportCSVModal", () => {
 
     await waitFor(() => expect(toastNetworkError).toHaveBeenCalled());
     expect(onClose).not.toHaveBeenCalled();
+    expect(window.alert).not.toHaveBeenCalled();
   });
 
   it("sends nothing when no file is chosen", async () => {
     renderModal();
-    await userEvent.click(await screen.findByRole("button", { name: "Import" }));
+    const importButton = await screen.findByRole("button", { name: "Import" });
+    expect(importButton).toBeDisabled();
+    await userEvent.click(importButton);
+    expect(window.alert).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

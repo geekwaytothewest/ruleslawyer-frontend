@@ -8,6 +8,7 @@ import {
   toastDeleteError,
   toastDeleteNetworkError,
   toastNetworkError,
+  toastNothingSynced,
   toastSaveError,
   toastSyncError,
 } from "@/utilities/toastFetchError";
@@ -271,6 +272,22 @@ describe("GameModal", () => {
     expect(puts).toEqual([
       ["PUT", "/game/5", { name: "Azul", bggId: 42, bggVersionId: 77 }, "tok"],
     ]);
+  });
+
+  it.each(["", "null"])("says so when a BGG sync comes back with nothing (%j)", async (body) => {
+    const respond = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((method: string, url: string) =>
+      url.endsWith("/syncWithBGG")
+        ? Promise.resolve({ ok: true, text: async () => body })
+        : respond(method, url)
+    );
+    (toastNothingSynced as jest.Mock).mockReset();
+    const disclosure = openDisclosure();
+    render(<GameModal gameIn={makeGame()} disclosure={disclosure} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Sync With BGG" }));
+
+    await waitFor(() => expect(toastNothingSynced).toHaveBeenCalledTimes(1));
+    expect(disclosure.onClose).not.toHaveBeenCalled();
   });
 
   describe.each([

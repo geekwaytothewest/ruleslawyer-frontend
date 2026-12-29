@@ -212,18 +212,23 @@ describe("ConventionInfo — attach collection", () => {
     return screen.findByRole("button", { name: "Attach" });
   }
 
-  it("POSTs to the conventionCollection endpoint when an attach is submitted", async () => {
+  async function chooseAvailable() {
+    await userEvent.click(screen.getByRole("button", { name: /Collection to Attach/ }));
+    await userEvent.click(await screen.findByRole("option", { name: "Available" }));
+  }
+
+  it("can't attach until a collection is chosen, each time it opens", async () => {
     mockPermissions({ superAdmin: true });
-    routeFetch(makeConvention({ organizationId: 7 }), [{ id: 99, name: "Available" }]);
+    routeFetch(makeConvention(), [{ id: 99, name: "Available" }]);
     render(<ConventionInfo id={5} />, { wrapper });
 
-    await userEvent.click(await openAttachModal());
+    expect(await openAttachModal()).toBeDisabled();
+    await chooseAvailable();
+    expect(screen.getByRole("button", { name: "Attach" })).toBeEnabled();
 
-    const call = fetchMock.mock.calls.find(
-      (c) => c[0] === "POST" && String(c[1]).startsWith("/con/5/conventionCollection/")
-    );
-    expect(call).toBeTruthy();
-    expect(call![3]).toBe("tok");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(await openAttachModal()).toBeDisabled();
+    expect(fetchMock.mock.calls.filter(([method]) => method === "POST")).toEqual([]);
   });
 
   it("attaches the chosen collection, offering only ones not attached yet", async () => {
@@ -265,7 +270,9 @@ describe("ConventionInfo — attach collection", () => {
     });
     render(<ConventionInfo id={5} />, { wrapper });
 
-    await userEvent.click(await openAttachModal());
+    const attach = await openAttachModal();
+    await chooseAvailable();
+    await userEvent.click(attach);
 
     await waitFor(() => expect(toastSaveErrorMock).toHaveBeenCalledTimes(1));
   });
@@ -283,7 +290,9 @@ describe("ConventionInfo — attach collection", () => {
     });
     render(<ConventionInfo id={5} />, { wrapper });
 
-    await userEvent.click(await openAttachModal());
+    const attach = await openAttachModal();
+    await chooseAvailable();
+    await userEvent.click(attach);
 
     await waitFor(() => expect(toastNetworkErrorMock).toHaveBeenCalledTimes(1));
   });

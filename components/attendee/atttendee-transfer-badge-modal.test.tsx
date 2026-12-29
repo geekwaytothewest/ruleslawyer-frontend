@@ -74,6 +74,7 @@ describe("AttendeeTransferBadgeModal", () => {
     fetchMock.mockReset();
     usePermissionsMock.mockReset();
     mockPermissions({ superAdmin: true });
+    jest.spyOn(window, "alert").mockReset().mockImplementation(() => {});
   });
 
   it("titles the modal with the source attendee's badge name", async () => {
@@ -121,6 +122,8 @@ describe("AttendeeTransferBadgeModal", () => {
       "tok"
     );
     await waitFor(() => expect(onClose).toHaveBeenCalled());
+    // The transfer is already done, so nothing is "running in the background".
+    expect(window.alert).not.toHaveBeenCalled();
   });
 
   it("does not close when the server rejects the transfer", async () => {
@@ -232,7 +235,6 @@ describe("AttendeeTransferBadgeModal", () => {
   });
 
   it("sends every detail of the new attendee, pronouns included", async () => {
-    jest.spyOn(window, "alert").mockImplementation(() => {});
     fetchMock.mockResolvedValue({ ok: true });
     render(
       <AttendeeTransferBadgeModal

@@ -153,6 +153,17 @@ export async function toastSyncError(res: Response) {
 }
 
 /**
+ * Surface a "Sync with BoardGameGeek" that succeeded but had nothing to save,
+ * so the game is unchanged.
+ */
+export function toastNothingSynced() {
+  toastError(
+    "Nothing synced",
+    "No details came back from BoardGameGeek. Check the BoardGameGeek ID and try again."
+  );
+}
+
+/**
  * Surface a failed link of a user account to an attendee, preferring the
  * server's reason for client errors (e.g. "ada@example.com is already linked
  * to badge #101 at this convention.").
