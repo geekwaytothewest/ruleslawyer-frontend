@@ -30,6 +30,7 @@ export default async function Badges() {
         {badges.length > 0 ? (
           <div>
             <p>To add a badge, scan the QR code on the back of your badge when you pick it up at the convention.</p>
+            <p>You can have only one badge connected per convention.</p>
             <div className="flex flex-wrap gap-5">
               {badges.map((b) => (
                 <BadgeCard key={b.id} badge={b} />
