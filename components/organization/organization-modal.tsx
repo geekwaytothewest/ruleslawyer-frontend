@@ -1,6 +1,9 @@
 "use client";
 import frontendFetch from "@/utilities/frontendFetch";
-import { toastNetworkError, toastSaveError } from "@/utilities/toastFetchError";
+import {
+  toastCreateOrganizationError,
+  toastNetworkError,
+} from "@/utilities/toastFetchError";
 import { Button, Modal } from "@heroui/react";
 import { SimpleTextField } from "@/components/ui/simple-field";
 import { useAuth } from "@/utilities/swr/useAuth";
@@ -29,9 +32,9 @@ export default function OrganizationModal(props: OrganizationModalProps) {
 
     setSaving(true);
     frontendFetch("POST", "/org", { name: trimmedName }, session?.data?.token)
-      .then((res) => {
+      .then(async (res) => {
         if (!res.ok) {
-          toastSaveError(res);
+          await toastCreateOrganizationError(res);
           return;
         }
         onCreated();

@@ -4,7 +4,10 @@ import useSWR, { SWRConfig } from "swr";
 import CreateOrganization from "@/components/organization/create-organization";
 import frontendFetch from "@/utilities/frontendFetch";
 import usePermissions from "@/utilities/swr/usePermissions";
-import { toastNetworkError, toastSaveError } from "@/utilities/toastFetchError";
+import {
+  toastCreateOrganizationError,
+  toastNetworkError,
+} from "@/utilities/toastFetchError";
 
 const refresh = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
@@ -14,7 +17,7 @@ jest.mock("@/utilities/swr/useAuth", () => ({
 jest.mock("@/utilities/frontendFetch", () => jest.fn());
 jest.mock("@/utilities/swr/usePermissions");
 jest.mock("@/utilities/toastFetchError", () => ({
-  toastSaveError: jest.fn(),
+  toastCreateOrganizationError: jest.fn(),
   toastNetworkError: jest.fn(),
 }));
 
@@ -103,7 +106,7 @@ describe("CreateOrganization", () => {
   });
 
   it.each([
-    ["is rejected", async () => ({ ok: false, status: 500 }), toastSaveError],
+    ["is rejected", async () => ({ ok: false, status: 409 }), toastCreateOrganizationError],
     ["can't be sent", () => Promise.reject(new Error("offline")), toastNetworkError],
   ])("says so and allows another try when it %s", async (_, respond, toast) => {
     fetchMock.mockImplementation(respond);
