@@ -11,3 +11,11 @@ export function loginUrl(
   const screenHint = signup ? "screen_hint=signup&" : "";
   return `${basePath}/auth/login?${screenHint}returnTo=${encodedReturnTo}`;
 }
+
+/**
+ * The `returnTo` query param of a page, if it's a single app path. Anyone can
+ * put anything in the URL, so everything else is ignored.
+ */
+export function returnToParam(value: string | string[] | undefined) {
+  return typeof value === "string" && /^\/(?![/\\])/.test(value) ? value : undefined;
+}

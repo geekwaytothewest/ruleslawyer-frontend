@@ -1,3 +1,4 @@
+/** @jest-environment node */
 import { Auth0Client } from "@auth0/nextjs-auth0/server";
 
 jest.mock("@auth0/nextjs-auth0/server", () => ({ Auth0Client: jest.fn() }), {
@@ -18,6 +19,7 @@ describe("auth0 client", () => {
       expect.objectContaining({
         authorizationParameters: { audience: "https://api.test" },
         session: { cookie: { path: "/" } },
+        onCallback: expect.any(Function),
       })
     );
   });

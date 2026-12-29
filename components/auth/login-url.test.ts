@@ -1,4 +1,4 @@
-import { loginUrl } from "@/components/auth/login-url";
+import { loginUrl, returnToParam } from "@/components/auth/login-url";
 
 describe("loginUrl", () => {
   const original = process.env.NEXT_PUBLIC_BASE_PATH;
@@ -51,4 +51,17 @@ describe("loginUrl", () => {
       );
     });
   });
+});
+
+describe("returnToParam", () => {
+  it("keeps an app path", () => {
+    expect(returnToParam("/qr/ABC?x=1")).toBe("/qr/ABC?x=1");
+  });
+
+  it.each([undefined, "", "dashboard", "https://evil.test", "//evil.test", "/\\evil.test", ["/a"]])(
+    "ignores %j",
+    (value) => {
+      expect(returnToParam(value)).toBeUndefined();
+    }
+  );
 });
