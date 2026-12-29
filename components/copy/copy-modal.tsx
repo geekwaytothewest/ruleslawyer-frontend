@@ -57,7 +57,7 @@ export default function CopyModal(props: CopyModalProps) {
 
   const onDelete = () => {
     if (copy) {
-      if (confirm("Are you sure you want to delete this collection?")) {
+      if (confirm("Are you sure you want to delete this copy?")) {
         frontendFetch(
           "DELETE",
           "/copy/" + copy.id,

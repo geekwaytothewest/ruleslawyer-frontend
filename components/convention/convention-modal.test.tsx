@@ -4,6 +4,7 @@ import { useDisclosure } from "@/utilities/useDisclosure";
 import ConventionModal from "@/components/convention/convention-modal";
 import frontendFetch from "@/utilities/frontendFetch";
 import usePermissions from "@/utilities/swr/usePermissions";
+import { toastNetworkError, toastSaveError } from "@/utilities/toastFetchError";
 import type { Convention } from "@/types/models";
 
 jest.mock("@/utilities/swr/useAuth", () => ({
@@ -11,6 +12,10 @@ jest.mock("@/utilities/swr/useAuth", () => ({
 }));
 jest.mock("@/utilities/frontendFetch", () => jest.fn());
 jest.mock("@/utilities/swr/usePermissions");
+jest.mock("@/utilities/toastFetchError", () => ({
+  toastNetworkError: jest.fn(),
+  toastSaveError: jest.fn(),
+}));
 
 const fetchMock = frontendFetch as jest.Mock;
 const usePermissionsMock = usePermissions as jest.Mock;
@@ -228,5 +233,177 @@ describe("ConventionModal", () => {
       await screen.findByText("Edit Convention");
       expect(playAndWinOpen()).toBeDisabled();
     });
+  });
+});
+
+describe("ConventionModal — saving", () => {
+  const types = [
+    { id: 1, name: "Annual" },
+    { id: 2, name: "Mini" },
+  ];
+
+  /** Answer the type list as usual, and the save with `save`. */
+  function routeSave(save: () => Promise<unknown>) {
+    fetchMock.mockImplementation((method: string) =>
+      method === "GET" ? Promise.resolve({ ok: true, json: async () => types }) : save()
+    );
+  }
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    jest.mocked(toastSaveError).mockClear();
+    jest.mocked(toastNetworkError).mockClear();
+    mockPermissions({ superAdmin: true });
+  });
+
+  const modes = [
+    ["editing", { conventionIn: makeConvention(), conventionId: 5 }],
+    ["creating", {}],
+  ] as const;
+
+  async function save(props: (typeof modes)[number][1]) {
+    const disclosure = openDisclosure();
+    render(<ConventionModal {...props} organizationId={7} disclosure={disclosure} />);
+    const name = await screen.findByLabelText("Name");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Con");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    return disclosure;
+  }
+
+  it.each(modes)("closes once saved when %s", async (_mode, props) => {
+    routeSave(async () => ({ ok: true, json: async () => ({ id: 5 }) }));
+    const { onClose } = await save(props);
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it.each(modes)("reports a rejection when %s, and stays open", async (_mode, props) => {
+    const response = { ok: false, status: 403 };
+    routeSave(async () => response);
+    const { onClose } = await save(props);
+    await waitFor(() => expect(toastSaveError).toHaveBeenCalledWith(response));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it.each(modes)("reports a network failure when %s, and stays open", async (_mode, props) => {
+    routeSave(() => Promise.reject(new Error("offline")));
+    const { onClose } = await save(props);
+    await waitFor(() => expect(toastNetworkError).toHaveBeenCalledTimes(1));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("sends a changed type, TTE id and dates", async () => {
+    routeSave(async () => ({ ok: true, json: async () => ({ id: 5 }) }));
+    render(
+      <ConventionModal
+        conventionIn={makeConvention()}
+        conventionId={5}
+        organizationId={7}
+        disclosure={openDisclosure()}
+      />
+    );
+
+    await userEvent.click(await screen.findByRole("button", { name: /Convention Type/ }));
+    await userEvent.click(await screen.findByRole("option", { name: "Mini" }));
+    const tteId = screen.getByLabelText("TTE Convention Id");
+    await userEvent.clear(tteId);
+    await userEvent.type(tteId, "tte-2");
+    for (const label of ["Start Date", "End Date"]) {
+      await userEvent.click(
+        screen.getByRole("spinbutton", { name: new RegExp(`year.*${label}`) })
+      );
+      await userEvent.keyboard("{ArrowUp}");
+    }
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(fetchMock.mock.calls.find(([method]) => method === "PUT")![2]).toMatchObject({
+      type: { connect: { id: 2 } },
+      tteConventionId: "tte-2",
+      startDate: "2027-07-01T15:00:00.000Z",
+      endDate: "2027-07-05T15:00:00.000Z",
+    });
+  });
+});
+
+describe("ConventionModal — who can edit", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    mockConventionTypes();
+  });
+
+  function mockRoles(
+    orgs: { organizationId: number; admin: boolean }[],
+    cons: { conventionId: number; admin: boolean }[] = []
+  ) {
+    usePermissionsMock.mockReturnValue({
+      permissions: {
+        user: { data: { superAdmin: false } },
+        organizations: { data: orgs },
+        conventions: { data: cons },
+      },
+      isLoading: false,
+      isError: {},
+    });
+  }
+
+  const canSave = () => screen.queryByRole("button", { name: "Save" }) !== null;
+
+  it.each([
+    ["an admin of its organization", [{ organizationId: 7, admin: true }], [], true],
+    ["an admin of the convention", [], [{ conventionId: 5, admin: true }], true],
+    [
+      "a non-admin of both",
+      [{ organizationId: 7, admin: false }],
+      [{ conventionId: 5, admin: false }],
+      false,
+    ],
+    [
+      "an admin of others",
+      [{ organizationId: 8, admin: true }],
+      [{ conventionId: 6, admin: true }],
+      false,
+    ],
+  ])("editing, as %s", async (_who, orgs, cons, expected) => {
+    mockRoles(orgs, cons);
+    render(
+      <ConventionModal
+        conventionIn={makeConvention()}
+        conventionId={5}
+        organizationId={7}
+        disclosure={openDisclosure()}
+      />
+    );
+    await screen.findByText("Edit Convention");
+    expect(canSave()).toBe(expected);
+  });
+
+  it.each([
+    ["an admin of the organization", 7, true, true],
+    ["a non-admin of it", 7, false, false],
+    ["an admin of another organization", 8, true, false],
+  ])("creating, as %s", async (_who, organizationId, admin, expected) => {
+    mockRoles([{ organizationId, admin }]);
+    render(<ConventionModal organizationId={7} disclosure={openDisclosure()} />);
+    await screen.findByText("Create Convention");
+    expect(canSave()).toBe(expected);
+  });
+
+  it("stays read-only when the viewer has no loaded permission record", async () => {
+    usePermissionsMock.mockReturnValue({
+      permissions: { user: { data: null }, organizations: {}, conventions: {} },
+      isLoading: false,
+      isError: {},
+    });
+    render(<ConventionModal organizationId={7} disclosure={openDisclosure()} />);
+    await screen.findByText("Create Convention");
+    expect(canSave()).toBe(false);
+  });
+
+  it("renders nothing while closed", () => {
+    mockRoles([]);
+    const { container } = render(
+      <ConventionModal organizationId={7} disclosure={{ ...openDisclosure(), isOpen: false }} />
+    );
+    expect(container).toBeEmptyDOMElement();
   });
 });

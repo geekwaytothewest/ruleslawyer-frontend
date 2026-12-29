@@ -149,6 +149,7 @@ export default function UserGrid(props: UserGridProps) {
                   userIn={u}
                   onDeleted={onModalClose}
                   userType={userType}
+                  organizationId={organizationId}
                 />
               );
             }

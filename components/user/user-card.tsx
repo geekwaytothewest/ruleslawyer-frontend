@@ -20,12 +20,15 @@ interface UserCardProps {
   userIn: UserPermissionRow;
   onDeleted: () => void;
   userType: "organization" | "convention";
+  /** Needed for convention users, whose rows don't include it. */
+  organizationId?: number;
 }
 
 export default function UserCard(props: UserCardProps) {
   const { userIn, onDeleted, userType } = props;
 
   const [user, setData] = useState<UserPermissionRow | null>(null);
+  const organizationId = user?.organizationId ?? props.organizationId;
   const [isLoading, setLoading] = useState(true);
   const [readOnly, setReadOnly] = useState(true);
   const { permissions, isLoading: isLoadingPermissions } = usePermissions();
@@ -61,7 +64,7 @@ export default function UserCard(props: UserCardProps) {
         if (
           permissions.organizations.data?.filter(
             (d) =>
-              d.organizationId == user.organizationId && d.admin === true
+              d.organizationId == organizationId && d.admin === true
           ).length > 0
         ) {
           setReadOnly(false);
@@ -87,7 +90,7 @@ export default function UserCard(props: UserCardProps) {
     } else {
       setReadOnly(true);
     }
-  }, [permissions.user?.data, permissions.organizations?.data, permissions.conventions?.data, user]);
+  }, [permissions.user?.data, permissions.organizations?.data, permissions.conventions?.data, user, organizationId]);
 
   const onModalClose = () => {
   };
@@ -264,7 +267,7 @@ export default function UserCard(props: UserCardProps) {
 
         <UserModal
             userIn={user}
-            organizationId={user.organizationId}
+            organizationId={organizationId}
             disclosure={disclosure}
             onSaved={(updated) =>
                 setData((prev) => ({ ...prev, ...updated }) as UserPermissionRow)

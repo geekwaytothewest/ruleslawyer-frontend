@@ -5,6 +5,7 @@ import CollectionModal from "@/components/collection/collection-modal";
 import frontendFetch from "@/utilities/frontendFetch";
 import usePermissions from "@/utilities/swr/usePermissions";
 import { toastSaveError, toastNetworkError } from "@/utilities/toastFetchError";
+import { toast } from "@heroui/react";
 import type { Collection } from "@/types/models";
 
 jest.mock("@/utilities/swr/useAuth", () => ({
@@ -12,6 +13,10 @@ jest.mock("@/utilities/swr/useAuth", () => ({
 }));
 jest.mock("@/utilities/frontendFetch", () => jest.fn());
 jest.mock("@/utilities/swr/usePermissions");
+jest.mock("@heroui/react", () => ({
+  ...jest.requireActual("@heroui/react"),
+  toast: jest.fn(),
+}));
 // The save/archive toasts render through HeroUI's global toaster; stub them so
 // the failure-path assertions don't depend on that machinery being mounted.
 jest.mock("@/utilities/toastFetchError", () => ({
@@ -381,5 +386,186 @@ describe("CollectionModal — import copies", () => {
     const disclosure = await importCopies({ ok: false, status: 400 });
     await waitFor(() => expect(toastSaveErrorMock).toHaveBeenCalledTimes(1));
     expect(disclosure.onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("CollectionModal — creating and importing", () => {
+  const importFile = { importFile: true };
+  const importCopies = { importFile: true, importCopiesOnly: true, collectionId: 8 };
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    toastSaveErrorMock.mockReset();
+    toastNetworkErrorMock.mockReset();
+    jest.mocked(toast).mockClear();
+    mockPermissions({ superAdmin: true });
+  });
+
+  const success = async () => ({ ok: true, json: async () => ({ id: 42, collectionId: 42 }) });
+  const rejection = { ok: false, status: 403 };
+
+  /**
+   * Fill in and submit the modal. `save` answers the create or import, and
+   * `attach` adding the result to the convention.
+   */
+  async function submit(
+    props: Partial<React.ComponentProps<typeof CollectionModal>>,
+    save: () => Promise<unknown>,
+    attach: () => Promise<unknown> = success
+  ) {
+    fetchMock.mockImplementation((method: string, url: string) => {
+      if (method === "GET") {
+        return Promise.resolve({ ok: true, json: async () => makeCollection({ id: 8 }) });
+      }
+      return url.includes("/conventionCollection/") ? attach() : save();
+    });
+    const disclosure = openDisclosure();
+    render(<CollectionModal organizationId={7} {...props} disclosure={disclosure} />);
+
+    const submitButton = await screen.findByRole("button", {
+      name: props.importFile ? "Import" : "Save",
+    });
+    if (!props.importCopiesOnly) {
+      await userEvent.type(screen.getByLabelText("Name"), "Shelf");
+      await userEvent.click(screen.getByLabelText("Allow Winning"));
+    }
+    if (props.importFile) {
+      await userEvent.upload(
+        document.querySelector('input[type="file"]') as HTMLInputElement,
+        new File(["a,b,c"], "games.csv", { type: "text/csv" })
+      );
+    }
+    await userEvent.click(submitButton);
+    return disclosure.onClose;
+  }
+
+  it("sends whether winning is allowed", async () => {
+    await submit({}, success);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "POST",
+      "/org/7/collections",
+      { name: "Shelf", allowWinning: true },
+      "tok"
+    );
+  });
+
+  it.each([
+    ["creating", {}],
+    ["importing", importFile],
+    ["creating for a convention", { conventionId: 3 }],
+    ["importing for a convention", { ...importFile, conventionId: 3 }],
+  ])("closes once done when %s", async (_name, props) => {
+    const onClose = await submit(props, success);
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it.each([
+    ["creating", { conventionId: 3 }],
+    ["importing", { ...importFile, conventionId: 3 }],
+  ])("reports a rejection when %s, and attaches nothing", async (_name, props) => {
+    const onClose = await submit(props, async () => rejection);
+    await waitFor(() => expect(toastSaveErrorMock).toHaveBeenCalledWith(rejection));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      "POST",
+      expect.stringContaining("/conventionCollection/"),
+      null,
+      "tok"
+    );
+  });
+
+  it.each([
+    ["creating", {}],
+    ["importing", importFile],
+    ["importing copies", importCopies],
+  ])("reports a network failure when %s, and stays open", async (_name, props) => {
+    const onClose = await submit(props, () => Promise.reject(new Error("offline")));
+    await waitFor(() => expect(toastNetworkErrorMock).toHaveBeenCalledTimes(1));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["created", { conventionId: 3 }],
+    ["imported", { ...importFile, conventionId: 3 }],
+  ])("reports when a %s collection can't be attached, and stays open", async (_name, props) => {
+    const onClose = await submit(props, success, async () => rejection);
+    await waitFor(() => expect(toastSaveErrorMock).toHaveBeenCalledWith(rejection));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["created", { conventionId: 3 }],
+    ["imported", { ...importFile, conventionId: 3 }],
+  ])("reports a network failure attaching a %s collection", async (_name, props) => {
+    const onClose = await submit(props, success, () => Promise.reject(new Error("offline")));
+    await waitFor(() => expect(toastNetworkErrorMock).toHaveBeenCalledTimes(1));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("asks for a file rather than importing nothing", async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => makeCollection({ id: 8 }) });
+    render(<CollectionModal {...importCopies} disclosure={openDisclosure()} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Import" }));
+
+    expect(toast).toHaveBeenCalledWith("No file selected", expect.anything());
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      "PUT",
+      expect.anything(),
+      expect.anything(),
+      expect.anything(),
+      undefined,
+      true
+    );
+  });
+});
+
+describe("CollectionModal — archiving and visibility", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    toastNetworkErrorMock.mockReset();
+    mockPermissions({ superAdmin: true });
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  async function archive(confirmed: boolean) {
+    jest.spyOn(window, "confirm").mockReturnValue(confirmed);
+    const disclosure = openDisclosure();
+    render(<CollectionModal collectionIn={makeCollection()} disclosure={disclosure} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Archive" }));
+    return disclosure.onClose;
+  }
+
+  it("closes once archived", async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ id: 5 }) });
+    const onClose = await archive(true);
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it("does not archive unless confirmed", async () => {
+    const onClose = await archive(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("reports a network failure and stays open", async () => {
+    fetchMock.mockRejectedValue(new Error("offline"));
+    const onClose = await archive(true);
+    await waitFor(() => expect(toastNetworkErrorMock).toHaveBeenCalledTimes(1));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("hides Save from a non-admin creating a collection", async () => {
+    mockPermissions({ orgAdmin: [{ organizationId: 7, admin: false }] });
+    render(<CollectionModal organizationId={7} disclosure={openDisclosure()} />);
+    await screen.findByText("Create Collection");
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+  });
+
+  it("renders nothing while closed", () => {
+    const { container } = render(
+      <CollectionModal organizationId={7} disclosure={{ ...openDisclosure(), isOpen: false }} />
+    );
+    expect(container).toBeEmptyDOMElement();
   });
 });

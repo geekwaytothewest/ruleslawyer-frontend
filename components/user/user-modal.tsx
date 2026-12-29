@@ -230,7 +230,9 @@ export default function UserModal(props: UserModalProps) {
         if (
           permissions.organizations.data?.filter(
             (d) =>
-              d.organizationId == user.organizationId && d.admin === true
+              // Convention users come without their organization.
+              d.organizationId == (user.organizationId ?? organizationId) &&
+              d.admin === true
           ).length > 0
         ) {
           setReadOnly(false);
