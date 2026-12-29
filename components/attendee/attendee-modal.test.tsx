@@ -78,17 +78,17 @@ describe("AttendeeModal", () => {
     render(
       <AttendeeModal attendeeIn={makeAttendee()} disclosure={openDisclosure().disclosure} />
     );
-    expect(await screen.findByText("User Editor - Ada Lovelace")).toBeInTheDocument();
+    expect(await screen.findByText("Attendee Editor - Ada Lovelace")).toBeInTheDocument();
     expect(await screen.findByDisplayValue("Ada Lovelace")).toBeInTheDocument();
     expect(screen.getByDisplayValue("Augusta Ada King")).toBeInTheDocument();
     expect(screen.getByDisplayValue("ada@test.dev")).toBeInTheDocument();
   });
 
-  it("shows 'New User' when there is no attendee to edit", async () => {
+  it("shows 'New Attendee' when there is no attendee to edit", async () => {
     render(
       <AttendeeModal conventionId={5} disclosure={openDisclosure().disclosure} />
     );
-    expect(await screen.findByText("User Editor - New User")).toBeInTheDocument();
+    expect(await screen.findByText("Attendee Editor - New Attendee")).toBeInTheDocument();
   });
 
   it("PUTs the edited attendee fields to /attendee/:id on save", async () => {
@@ -146,7 +146,7 @@ describe("AttendeeModal", () => {
     render(
       <AttendeeModal attendeeIn={makeAttendee()} disclosure={openDisclosure().disclosure} />
     );
-    await screen.findByText("User Editor - Ada Lovelace");
+    await screen.findByText("Attendee Editor - Ada Lovelace");
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
   });
 
@@ -434,7 +434,7 @@ describe("AttendeeModal", () => {
 
     it("is not offered when creating an attendee", async () => {
       render(<AttendeeModal conventionId={5} disclosure={openDisclosure().disclosure} />);
-      await screen.findByText("User Editor - New User");
+      await screen.findByText("Attendee Editor - New Attendee");
       expect(screen.queryByRole("combobox", { name: "Linked User" })).not.toBeInTheDocument();
     });
 
