@@ -245,6 +245,34 @@ export async function toastRegistrationError(res: Response) {
   );
 }
 
+/**
+ * Surface a failed kiosk check-in, preferring the server's reason for client
+ * errors (e.g. "No attendee matches that name and badge number.").
+ */
+export async function toastCheckinError(res: Response) {
+  if (res.status === 401 || res.status === 403) {
+    toastError(
+      "Unable to check in",
+      describeStatus(res, "This account isn't a kiosk for this convention.", "")
+    );
+    return;
+  }
+
+  const message = res.status < 500 ? await readErrorMessage(res) : null;
+  toastError(
+    "Unable to check in",
+    message ?? "Something went wrong checking you in."
+  );
+}
+
+/** Surface a transport-level failure during a kiosk check-in. */
+export function toastCheckinNetworkError() {
+  toastError(
+    "Unable to check in",
+    "Could not reach the server. Please try again."
+  );
+}
+
 // Friendlier copy for the reasons POST and PUT /user/:id/play/:checkOutId give.
 const PLAY_SUBMIT_REASONS: Record<string, string> = {
   "already submitted": "A play has already been entered for this game.",

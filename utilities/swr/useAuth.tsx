@@ -29,7 +29,7 @@ function redirectToLogin() {
 
 export function useAuth() {
   const { user, isLoading } = useUser();
-  const { data: tokenData } = useSWR(
+  const { data: tokenData, mutate } = useSWR(
     // Auth0 SDK's built-in access-token endpoint (under /auth/*). NOT /api/* —
     // at the apex, CloudFront routes /api/* to the backend, so a dashboard route
     // there would be unreachable. Returns { token, scope, expires_at }.
@@ -50,5 +50,8 @@ export function useAuth() {
   return {
     data: { token: tokenData?.token, user: user },
     status: isLoading ? "loading" : user ? "authenticated" : "unauthenticated",
+    /** Fetch the access token again, for pages left open until theirs expires. */
+    refreshToken: async (): Promise<string | undefined> =>
+      (await mutate())?.token,
   };
 }

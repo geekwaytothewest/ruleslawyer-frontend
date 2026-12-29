@@ -8,6 +8,8 @@ import {
   toastDetachNetworkError,
   toastSyncError,
   toastRegistrationError,
+  toastCheckinError,
+  toastCheckinNetworkError,
   toastPlaySubmitError,
   toastLinkUserError,
   toastDrawError,
@@ -170,6 +172,31 @@ describe("toastSyncError", () => {
   it("falls back to generic copy when the body has no message field", async () => {
     await toastSyncError(res(500, JSON.stringify({ error: "x" })));
     expect(lastToast().description).toBe("Something went wrong syncing with BoardGameGeek.");
+  });
+});
+
+describe("toastCheckinError", () => {
+  it.each([
+    [401, "Unauthorized", NOT_AUTHENTICATED],
+    [403, "Forbidden resource", "This account isn't a kiosk for this convention."],
+    [404, "No attendee matches that name and badge number.", "No attendee matches that name and badge number."],
+    [500, "Internal server error", "Something went wrong checking you in."],
+  ])("describes a %s", async (status, message, description) => {
+    await toastCheckinError(res(status, JSON.stringify({ message })));
+    expect(lastToast()).toEqual({
+      title: "Unable to check in",
+      description,
+      variant: "danger",
+    });
+  });
+
+  it("describes a network failure", () => {
+    toastCheckinNetworkError();
+    expect(lastToast()).toEqual({
+      title: "Unable to check in",
+      description: "Could not reach the server. Please try again.",
+      variant: "danger",
+    });
   });
 });
 
