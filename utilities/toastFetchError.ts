@@ -190,6 +190,26 @@ export async function toastLinkUserError(res: Response) {
 }
 
 /**
+ * Surface a failed organization creation, preferring the server's reason for
+ * client errors (e.g. "An organization named \"Geekway\" already exists.").
+ */
+export async function toastCreateOrganizationError(res: Response) {
+  if (res.status === 401 || res.status === 403) {
+    toastError(
+      "Unable to create organization",
+      describeStatus(res, "You don't have permission to create organizations.", "")
+    );
+    return;
+  }
+
+  const message = res.status < 500 ? await readErrorMessage(res) : null;
+  toastError(
+    "Unable to create organization",
+    message ?? "Something went wrong creating the organization."
+  );
+}
+
+/**
  * Surface a rejected draw, redraw or certification, preferring the server's
  * reason for client errors (e.g. "the draw for this collection is certified").
  */
