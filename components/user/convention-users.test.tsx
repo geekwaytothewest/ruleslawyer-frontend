@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import UserGrid from "@/components/user/user-grid";
 import frontendFetch from "@/utilities/frontendFetch";
@@ -45,16 +45,13 @@ async function renderAs(org: { organizationId: number; admin: boolean }) {
         : {},
   }));
   render(<UserGrid conventionId={5} organizationId={7} userType="convention" />);
-  const card = await screen.findByRole("button", { name: "Edit Ada" });
-  // The card starts out read-only, and applies the permissions a render later.
-  await act(async () => {});
-  return card;
+  return await screen.findByRole("button", { name: "Edit Ada" });
 }
 
 describe("Convention users", () => {
   it("can be edited by an admin of the organization", async () => {
     const card = await renderAs({ organizationId: 7, admin: true });
-    expect(screen.getByRole("button", { name: "Delete Ada" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Delete Ada" })).toBeInTheDocument();
 
     await userEvent.click(card);
     await userEvent.click(await screen.findByRole("checkbox", { name: "Librarian" }));
@@ -75,10 +72,13 @@ describe("Convention users", () => {
     ["an admin of another organization", { organizationId: 8, admin: true }],
   ])("can't be edited by %s", async (_who, org) => {
     const card = await renderAs(org);
-    expect(screen.queryByRole("button", { name: "Delete Ada" })).not.toBeInTheDocument();
-
     await userEvent.click(card);
     expect(await screen.findByRole("checkbox", { name: "Librarian" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+    // Checked last, as the card starts out read-only until it applies the
+    // permissions. It is hidden behind the open modal by now.
+    expect(
+      screen.queryByRole("button", { name: "Delete Ada", hidden: true })
+    ).not.toBeInTheDocument();
   });
 });
