@@ -129,6 +129,11 @@ export default function AttendeeCard(props: AttendeeCardProps) {
         <div className="flex-col pr-3 w-full pointer-coarse:w-auto pointer-coarse:flex-1 pointer-coarse:min-w-0 pointer-coarse:wrap-anywhere">
           <div className="align-middle h-full font-bold">
             #{attendee.badgeNumber}
+            {attendee.checkedIn ? (
+              <span className="pl-2 text-sm font-normal text-gwgreen">
+                Checked in
+              </span>
+            ) : null}
           </div>
           <div className="align-middle h-full">
               {attendee.badgeName}

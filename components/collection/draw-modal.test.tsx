@@ -312,7 +312,7 @@ describe("DrawModal", () => {
       await choose(/Drawing type/, "Door Prizes");
 
       expect(
-        await screen.findByText("3 copies and 25 eligible badges.")
+        await screen.findByText("3 copies and 25 eligible checked-in badges.")
       ).toBeInTheDocument();
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       expect(screen.queryByLabelText("Shortest play (minutes)")).not.toBeInTheDocument();
@@ -330,7 +330,7 @@ describe("DrawModal", () => {
       await choose(/Drawing type/, "Door Prizes");
       await choose(/Who can win/, "Geek guides only");
 
-      expect(await screen.findByText(/fewer eligible badges than copies/)).toBeInTheDocument();
+      expect(await screen.findByText(/fewer eligible checked-in badges than copies/)).toBeInTheDocument();
       await waitFor(() => expect(button("Run Draw")).toBeEnabled());
       await userEvent.click(button("Run Draw")!);
       expect(posts()).toEqual([
@@ -386,7 +386,7 @@ describe("DrawModal", () => {
         draws: [[draw({ type: "DOOR_PRIZES", geekGuidesOnly: true, onePerConvention: true })]],
         summary: { playAndWinOpen: true },
       });
-      expect(await screen.findByText(/^Only geek guides were entered, except those who had already won/)).toBeInTheDocument();
+      expect(await screen.findByText(/^Only checked-in geek guides were entered, except those who had already won/)).toBeInTheDocument();
       expect(screen.getByText(/^Door Prizes, drawn/)).toBeInTheDocument();
       await waitFor(() => expect(button("Certify")).toBeEnabled());
 

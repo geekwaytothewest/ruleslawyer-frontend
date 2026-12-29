@@ -207,6 +207,66 @@ describe("AttendeeModal", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  describe("check-in", () => {
+    const checkbox = () => screen.findByRole("checkbox", { name: "Checked in" });
+    const sent = (url: string) =>
+      fetchMock.mock.calls.filter((call) => call[1] === url).map((call) => call[2]);
+
+    it.each([true, false])("flips it from %s on save", async (before) => {
+      fetchMock.mockResolvedValue({ ok: true });
+      const { disclosure, onClose } = openDisclosure();
+      const onSaved = jest.fn();
+      render(
+        <AttendeeModal
+          attendeeIn={makeAttendee({ id: 55, checkedIn: before })}
+          disclosure={disclosure}
+          onSaved={onSaved}
+        />
+      );
+
+      await userEvent.click(await checkbox());
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(sent("/attendee/55")).toEqual([
+        expect.objectContaining({ checkedIn: !before }),
+      ]);
+      expect(onSaved).toHaveBeenCalledWith(
+        expect.objectContaining({ checkedIn: !before })
+      );
+    });
+
+    it("can be flipped back after a later step of the save failed", async () => {
+      fetchMock.mockImplementation(async (_: string, url: string) => ({
+        ok: !url.endsWith("/prizeEligibility"),
+        status: 403,
+      }));
+      render(
+        <AttendeeModal attendeeIn={makeAttendee({ id: 55 })} disclosure={openDisclosure().disclosure} />
+      );
+
+      await userEvent.click(await checkbox());
+      await userEvent.click(screen.getByRole("checkbox", { name: "Eligible to win prizes" }));
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(sent("/con/5/attendee/55/prizeEligibility")).toHaveLength(1));
+      await userEvent.click(await checkbox());
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(() => expect(sent("/attendee/55")).toHaveLength(2));
+      expect(sent("/attendee/55").map((body) => body.checkedIn)).toEqual([true, false]);
+    });
+
+    it("is included when creating an attendee", async () => {
+      fetchMock.mockResolvedValue({ ok: true });
+      render(<AttendeeModal conventionId={5} disclosure={openDisclosure().disclosure} />);
+      await userEvent.click(await checkbox());
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(sent("/con/5/attendee")).toEqual([
+        expect.objectContaining({ checkedIn: true }),
+      ]);
+    });
+  });
+
   describe("prize eligibility", () => {
     const checkbox = () =>
       screen.findByRole("checkbox", { name: "Eligible to win prizes" });
