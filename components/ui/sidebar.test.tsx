@@ -208,4 +208,41 @@ describe("SideBar", () => {
     render(<SideBar />);
     expect(replaceMock).not.toHaveBeenCalled();
   });
+
+  describe("organization tab highlighting", () => {
+    const twoOrgs: OrgEntry[] = [
+      ...singleOrg,
+      { organizationId: 8, admin: true, organization: { name: "OtherCon" } },
+    ];
+    // The page's own tab has no fill; every other tab is filled in.
+    const highlighted = () =>
+      screen
+        .getAllByRole("link")
+        .filter((link) => !link.firstElementChild!.classList.contains("bg-gwgreen"))
+        .map((link) => link.getAttribute("aria-label"));
+
+    it.each([
+      // superAdmin, organizations, path, the highlighted tab
+      [true, [], "/dashboard/badges", "Your Badges"],
+      [true, [], "/dashboard/organizations", "Organizations"],
+      [true, singleOrg, "/dashboard/badges", "Your Badges"],
+      [true, singleOrg, "/dashboard/organizations", "Organizations"],
+      [true, singleOrg, "/dashboard/organization/7", "GeekWay"],
+      [true, singleOrg, "/dashboard/organization/7/games", "GeekWay"],
+      [true, twoOrgs, "/dashboard/badges", "Your Badges"],
+      [true, twoOrgs, "/dashboard/organizations", "Organizations"],
+      [true, twoOrgs, "/dashboard/organization/7/games", "Organizations"],
+      [false, twoOrgs, "/dashboard/organization/7", "Organizations"],
+      [false, singleOrg, "/dashboard/organization/7", "GeekWay"],
+      [false, singleOrg, "/dashboard/organization/7/users", "GeekWay"],
+      [false, singleOrg, "/dashboard/organization/7/games", "Games"],
+      [false, singleOrg, "/dashboard/organization/7/conventions", "Conventions"],
+      [false, singleOrg, "/dashboard/organization/7/collection/3", "Collections"],
+    ])("superAdmin %s with %j on %s: only %s", (superAdmin, organizations, path, tab) => {
+      usePathnameMock.mockReturnValue(path);
+      mockPermissions({ superAdmin, organizations });
+      render(<SideBar />);
+      expect(highlighted()).toEqual([tab]);
+    });
+  });
 });
