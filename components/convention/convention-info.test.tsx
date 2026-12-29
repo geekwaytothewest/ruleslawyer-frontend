@@ -226,6 +226,31 @@ describe("ConventionInfo — attach collection", () => {
     expect(call![3]).toBe("tok");
   });
 
+  it("attaches the chosen collection, offering only ones not attached yet", async () => {
+    mockPermissions({ superAdmin: true });
+    routeFetch(
+      makeConvention({
+        collections: [
+          { id: 1, collectionId: 11, conventionId: 5, collection: { id: 11, name: "Attached" } },
+        ],
+      } as unknown as Partial<ConventionWithCollections>),
+      [
+        { id: 11, name: "Attached" },
+        { id: 99, name: "Available" },
+      ]
+    );
+    render(<ConventionInfo id={5} />, { wrapper });
+    const attach = await openAttachModal();
+
+    await userEvent.click(screen.getByRole("button", { name: /Collection to Attach/ }));
+    const option = await screen.findByRole("option", { name: "Available" });
+    expect(screen.getAllByRole("option")).toEqual([option]);
+    await userEvent.click(option);
+    await userEvent.click(attach);
+
+    expect(fetchMock).toHaveBeenCalledWith("POST", "/con/5/conventionCollection/99", {}, "tok");
+  });
+
   it("surfaces a save error when the attach response is not ok", async () => {
     mockPermissions({ superAdmin: true });
     fetchMock.mockImplementation((_method: string, url: string) => {

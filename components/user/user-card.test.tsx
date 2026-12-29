@@ -234,7 +234,7 @@ describe("UserCard — edit affordance + permission gating", () => {
     expect(screen.queryByRole("button", { name: /Delete/ })).not.toBeInTheDocument();
   });
 
-  it.each(["organization", "convention"])(
+  it.each(["organization", "convention"] as const)(
     "reports a failed %s user delete and keeps the user",
     async (userType) => {
       mockPermissions({ superAdmin: true });

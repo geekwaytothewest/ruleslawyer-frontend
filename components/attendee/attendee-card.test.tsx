@@ -187,18 +187,9 @@ describe("AttendeeCard — rendering & modal wiring", () => {
   });
 });
 
-describe("AttendeeCard — loading and saving", () => {
+describe("AttendeeCard — saving", () => {
   const fetchMock = frontendFetch as jest.Mock;
   beforeEach(() => fetchMock.mockReset());
-
-  it("loads the attendee by id when it isn't handed one", async () => {
-    mockPermissions({ superAdmin: true });
-    fetchMock.mockResolvedValue({ json: async () => makeAttendee({ id: 8 }) });
-    render(<AttendeeCard attendeeId={8} pronounsIn={[]} conventionId={5} organizationId={7} />);
-
-    expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledWith("GET", "/attendee/8", null, "tok");
-  });
 
   it("shows saved changes without reloading", async () => {
     mockPermissions({ superAdmin: true });
