@@ -49,7 +49,7 @@ export default function GameModal(props: GameModalProps) {
   });
 
   const onDelete = () => {
-    if (confirm("Are you sure you want to delete this collection?")) {
+    if (confirm("Are you sure you want to delete this game?")) {
       frontendFetch("DELETE", "/game/" + game?.id, null, session?.data?.token)
         .then((res) => {
           if (!res.ok) {

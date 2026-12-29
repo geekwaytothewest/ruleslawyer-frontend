@@ -179,6 +179,7 @@ describe("GameModal", () => {
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith("DELETE", "/game/5", null, "tok")
     );
+    expect(confirmSpy).toHaveBeenCalledWith("Are you sure you want to delete this game?");
     confirmSpy.mockRestore();
   });
 
