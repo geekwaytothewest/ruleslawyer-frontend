@@ -68,6 +68,24 @@ describe("SideBar", () => {
     expect(screen.getByText("Loading...")).toBeInTheDocument();
   });
 
+  it("links everyone to their badges, plays and prizes", () => {
+    usePathnameMock.mockReturnValue("/dashboard/prizes");
+    mockPermissions();
+    render(<SideBar />);
+    for (const [name, href] of [
+      ["Your Badges", "/dashboard/badges"],
+      ["Your Plays", "/dashboard/plays"],
+      ["Your Prizes", "/dashboard/prizes"],
+    ]) {
+      expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
+    }
+    // Only the page being viewed is highlighted.
+    const isCurrent = (name: string) =>
+      screen.getByRole("link", { name }).firstElementChild!.classList.contains("bg-transparent");
+    expect(isCurrent("Your Prizes")).toBe(true);
+    expect(isCurrent("Your Plays")).toBe(false);
+  });
+
   it("shows the single-org nav (org/conventions/games/collections) for a member of one org", () => {
     mockPermissions({ organizations: singleOrg });
     render(<SideBar />);

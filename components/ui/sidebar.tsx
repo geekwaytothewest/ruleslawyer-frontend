@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { SignOut } from "../auth/signout-client";
 import { Spinner } from "@heroui/react";
 import usePermissions from "@/utilities/swr/usePermissions";
-import { FaBuildingFlag, FaPeopleLine, FaAnglesLeft, FaAnglesRight, FaRegIdBadge } from "react-icons/fa6";
+import { FaBuildingFlag, FaPeopleLine, FaAnglesLeft, FaAnglesRight, FaGift, FaRegIdBadge } from "react-icons/fa6";
 import { IoLibrary } from "react-icons/io5";
 import { GiMeeple, GiPawn } from "react-icons/gi";
 import { SIDEBAR_STORAGE_KEY } from "@/utilities/constants";
@@ -413,6 +413,45 @@ export default function SideBar({
               />
 
               {!collapsed && "Your Plays"}
+            </div>
+          </Link>
+          <Link className="group"
+            aria-label="Your Prizes"
+            href="/dashboard/prizes">
+            <div
+              className={clsx(
+                "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
+                {
+                  "bg-transparent border-right-0": pathname?.startsWith(
+                    `/dashboard/prizes`
+                  ),
+                },
+                {
+                  "bg-gwgreen text-gwdarkblue border-right-2": !pathname?.startsWith(
+                    `/dashboard/prizes`
+                  ),
+                }
+              )}
+            >
+              <FaGift
+                className={clsx(
+                  // It fills its box more than the other icons do.
+                  "text-4xl mx-auto scale-90",
+                  !collapsed && "mb-2",
+                  {
+                    "text-gwgreen group-hover:text-gwdarkblue": pathname?.startsWith(
+                      `/dashboard/prizes`
+                    ),
+                  },
+                  {
+                    "text-gwdarkblue": !pathname?.startsWith(
+                      `/dashboard/prizes`
+                    ),
+                  }
+                )}
+              />
+
+              {!collapsed && "Your Prizes"}
             </div>
           </Link>
       </div>

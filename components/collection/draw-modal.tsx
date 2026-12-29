@@ -8,6 +8,7 @@ import { useAuth } from "@/utilities/swr/useAuth";
 import { useDisclosure } from "@/utilities/useDisclosure";
 import frontendFetch from "@/utilities/frontendFetch";
 import { downloadWinnersCsv, printWinnerLabels } from "@/utilities/drawExports";
+import { DRAW_TYPE_NAMES } from "@/utilities/constants";
 import { toastDrawError, toastNetworkError } from "@/utilities/toastFetchError";
 import { Collection, Draw, DrawSummary, DrawType } from "@/types/models";
 
@@ -21,11 +22,6 @@ function parseLimit(text: string): number | undefined {
   if (!trimmed) return undefined;
   return /^\d+(\.\d+)?$/.test(trimmed) ? Number(trimmed) : NaN;
 }
-
-const DRAW_TYPE_NAMES: Record<DrawType, string> = {
-  PLAY_AND_WIN: "Play and Win",
-  DOOR_PRIZES: "Door Prizes",
-};
 
 // Who or what was entered in a draw.
 function describeEntries(draw: Draw) {
