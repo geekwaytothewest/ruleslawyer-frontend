@@ -3,6 +3,10 @@ import Organizations from "@/app/dashboard/organizations/page";
 import { auth0 } from "@/lib/auth0";
 import backendFetch from "@/utilities/backendFetch";
 
+jest.mock("@/components/organization/create-organization", () => ({
+  __esModule: true,
+  default: () => <button>Create Organization</button>,
+}));
 jest.mock("@/lib/auth0", () => ({ auth0: { getSession: jest.fn() } }));
 jest.mock("@/utilities/backendFetch", () => jest.fn());
 
@@ -35,6 +39,7 @@ describe("Organizations", () => {
       "href",
       "/dashboard/organization/8"
     );
+    expect(screen.getByRole("button", { name: "Create Organization" })).toBeInTheDocument();
   });
 
   it("lists organizations alphabetically, ignoring case", async () => {

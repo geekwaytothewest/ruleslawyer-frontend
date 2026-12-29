@@ -12,6 +12,7 @@ import {
   toastLinkUserError,
   toastDrawError,
   toastNothingSynced,
+  toastCreateOrganizationError,
 } from "@/utilities/toastFetchError";
 
 jest.mock("@heroui/react", () => ({ toast: jest.fn() }));
@@ -302,6 +303,24 @@ describe("toastNothingSynced", () => {
       title: "Nothing synced",
       description:
         "The game wasn't updated. Check that it still exists and has a BoardGameGeek ID saved.",
+      variant: "danger",
+    });
+  });
+});
+
+describe("toastCreateOrganizationError", () => {
+  const taken = 'An organization named "Geekway" already exists.';
+  it.each([
+    [401, undefined, NOT_AUTHENTICATED],
+    [403, "Forbidden resource", "You don't have permission to create organizations."],
+    [409, taken, taken],
+    [400, undefined, "Something went wrong creating the organization."],
+    [500, "Internal server error", "Something went wrong creating the organization."],
+  ])("explains a %s", async (status, message, description) => {
+    await toastCreateOrganizationError(res(status, message && JSON.stringify({ message })));
+    expect(lastToast()).toEqual({
+      title: "Unable to create organization",
+      description,
       variant: "danger",
     });
   });
