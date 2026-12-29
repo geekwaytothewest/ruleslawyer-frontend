@@ -266,6 +266,12 @@ export default function CopyModal(props: CopyModalProps) {
     }
   }, [orgIdForCollections, session?.data?.token]);
 
+  // The collection chosen in the form. Copies opened from the game grid come
+  // without theirs, so look it up in the list.
+  const chosenCollection =
+    collections?.find((c) => c.id === copyCollectionId) ??
+    (copy?.collection?.id === copyCollectionId ? copy?.collection : undefined);
+
   // Render nothing while closed so HeroUI Modal/DialogTrigger does not mount
   // a (hidden, thus non-focusable) trigger — e.g. inside collapsed Accordion panels.
   if (!disclosure.isOpen) return null;
@@ -304,7 +310,16 @@ export default function CopyModal(props: CopyModalProps) {
                     }
                     isDisabled={readOnly}
                     onSelectionChange={(key) => {
-                      setCopyCollectionId(key != null ? Number(key) : null);
+                      const id = key != null ? Number(key) : null;
+                      setCopyCollectionId(id);
+                      // A new copy starts out winnable if its collection is,
+                      // as an imported one does.
+                      if (!copy) {
+                        setCopyWinnable(
+                          collections?.find((c) => c.id === id)?.allowWinning ??
+                            false
+                        );
+                      }
                     }}
                     className="mb-4"
                   >
@@ -371,7 +386,7 @@ export default function CopyModal(props: CopyModalProps) {
                     onChange={(value) => setCopyComments(value)}
                     isDisabled={readOnly}
                   />
-                  {copy?.collection?.allowWinning && (
+                  {chosenCollection?.allowWinning && (
                     <SimpleCheckbox
                       isSelected={copyWinnable}
                       onChange={(isSelected) => setCopyWinnable(isSelected)}
