@@ -51,6 +51,13 @@ describe("AttendeeImportCSVModal", () => {
     expect(screen.queryByText("Import Attendees")).not.toBeInTheDocument();
   });
 
+  it("offers a sample CSV", async () => {
+    renderModal();
+    const link = await screen.findByRole("link", { name: "Download sample CSV" });
+    expect(link).toHaveAttribute("href", "/samples/attendee-import.csv");
+    expect(link).toHaveAttribute("download", "attendee-import.csv");
+  });
+
   it("POSTs the chosen file as multipart form data, then closes", async () => {
     fetchMock.mockResolvedValue({ ok: true });
     const { onClose } = renderModal();

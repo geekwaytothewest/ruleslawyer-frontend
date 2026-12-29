@@ -4,6 +4,7 @@ import { toastNetworkError, toastSaveError } from "@/utilities/toastFetchError";
 import { Button, Modal, toast } from "@heroui/react";
 import { SimpleTextField } from "@/components/ui/simple-field";
 import { SimpleCheckbox } from "@/components/ui/simple-checkbox";
+import { SampleCsv } from "@/components/ui/sample-csv";
 import { useAuth } from "@/utilities/swr/useAuth";
 import React, { useEffect, useState } from "react";
 import usePermissions from "@/utilities/swr/usePermissions";
@@ -358,11 +359,17 @@ export default function CollectionModal(props: CollectionModalProps) {
                   )}
 
                   {importFile ? (
-                    <input
-                      name="importFile"
-                      type="file"
-                      onChange={handleImportCSV}
-                    />
+                    <>
+                      <SampleCsv
+                        fileName="collection-import.csv"
+                        columns={["game name", "copy barcode number", "max players"]}
+                      />
+                      <input
+                        name="importFile"
+                        type="file"
+                        onChange={handleImportCSV}
+                      />
+                    </>
                   ) : (
                     null
                   )}

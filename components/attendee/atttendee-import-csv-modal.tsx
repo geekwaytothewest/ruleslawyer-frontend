@@ -5,6 +5,7 @@ import {
   Button,
   Modal,
 } from "@heroui/react";
+import { SampleCsv } from "@/components/ui/sample-csv";
 import { useAuth } from "@/utilities/swr/useAuth";
 import React, { useState } from "react";
 import { useDisclosure } from "@/utilities/useDisclosure";
@@ -90,6 +91,10 @@ export default function AttendeeImportCSVModal(props: AttendeeImportCSVModalProp
                   <Modal.Heading>Import Attendees</Modal.Heading>
                 </Modal.Header>
                 <Modal.Body>
+                    <SampleCsv
+                      fileName="attendee-import.csv"
+                      columns={["first name", "last name", "badge number"]}
+                    />
                     <input
                       name="importFile"
                       type="file"

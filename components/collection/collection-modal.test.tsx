@@ -439,6 +439,23 @@ describe("CollectionModal — creating and importing", () => {
     return disclosure.onClose;
   }
 
+  it.each([
+    ["a collection", importFile],
+    ["copies", importCopies],
+  ])("offers a sample CSV when importing %s", async (_name, props) => {
+    fetchMock.mockResolvedValue(await success());
+    render(<CollectionModal organizationId={7} {...props} disclosure={openDisclosure()} />);
+    const link = await screen.findByRole("link", { name: "Download sample CSV" });
+    expect(link).toHaveAttribute("href", "/samples/collection-import.csv");
+    expect(link).toHaveAttribute("download", "collection-import.csv");
+  });
+
+  it("offers no sample CSV when creating", async () => {
+    render(<CollectionModal organizationId={7} disclosure={openDisclosure()} />);
+    await screen.findByRole("button", { name: "Save" });
+    expect(screen.queryByText("Download sample CSV")).not.toBeInTheDocument();
+  });
+
   it("sends whether winning is allowed", async () => {
     await submit({}, success);
     expect(fetchMock).toHaveBeenCalledWith(
