@@ -56,6 +56,20 @@ export default function SideBar({
     (org) => org.readOnly || org.admin || org.librarian
   ).length;
 
+  // Someone with one organization has a tab for it, which covers its pages
+  // instead of the Organizations tab. Except for super admins, who don't get
+  // them, some of those pages have tabs of their own.
+  const hasSingleOrgTab = privilegedOrgNonKioskCount === 1;
+  const onOrgPage = !!pathname?.startsWith("/dashboard/organization/");
+  const onOrganizationsTab =
+    pathname === "/dashboard/organizations" || (onOrgPage && !hasSingleOrgTab);
+  const onSingleOrgTab =
+    onOrgPage &&
+    (!!permissions.user?.data?.superAdmin ||
+      !["/conventions", "/games", "/collection"].some((page) =>
+        pathname.includes(page)
+      ));
+
   const containerClass = clsx("mr-10", collapsed ? "min-w-16" : "min-w-48");
 
   if (isLoading) {
@@ -94,14 +108,10 @@ export default function SideBar({
               className={clsx(
                 "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
                 {
-                  "bg-transparent": pathname?.startsWith(
-                    "/dashboard/organization"
-                  ) && privilegedOrgNonKioskCount > 1,
+                  "bg-transparent": onOrganizationsTab,
                 },
                 {
-                  "bg-gwgreen text-gwdarkblue border-right-2": !pathname?.startsWith(
-                    "/dashboard/organization"
-                  ) && privilegedOrgNonKioskCount > 1,
+                  "bg-gwgreen text-gwdarkblue border-right-2": !onOrganizationsTab,
                 }
               )}
             >
@@ -110,14 +120,10 @@ export default function SideBar({
                   "text-4xl mx-auto",
                   !collapsed && "mb-2",
                   {
-                    "text-gwgreen group-hover:text-gwdarkblue": pathname?.startsWith(
-                      `/dashboard/organization`
-                    ) && privilegedOrgNonKioskCount > 1,
+                    "text-gwgreen group-hover:text-gwdarkblue": onOrganizationsTab,
                   },
                   {
-                    "text-gwdarkblue": !pathname?.startsWith(
-                      `/dashboard/organization`
-                    ) && privilegedOrgNonKioskCount > 1,
+                    "text-gwdarkblue": !onOrganizationsTab,
                   }
                 )}
               />
@@ -126,7 +132,7 @@ export default function SideBar({
             </div>
           </Link>
         )}
-        {privilegedOrgNonKioskCount === 1 && (
+        {hasSingleOrgTab && (
           <Link className="group"
             aria-label={permissions.organizations.data[0].organization.name}
             href={`/dashboard/organization/${permissions.organizations.data[0].organizationId}`}
@@ -135,10 +141,10 @@ export default function SideBar({
               className={clsx(
                 "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
                 {
-                  "bg-transparent": pathname.startsWith(`/dashboard/organization`) && !pathname.includes(`/conventions`) && !pathname.includes(`/games`) && !pathname.includes(`/collection`),
+                  "bg-transparent": onSingleOrgTab,
                 },
                 {
-                  "bg-gwgreen text-gwdarkblue border-right-2": !pathname.startsWith(`/dashboard/organization`) || pathname.includes(`/conventions`) || pathname.includes(`/games`) || pathname.includes(`/collection`),
+                  "bg-gwgreen text-gwdarkblue border-right-2": !onSingleOrgTab,
                 }
               )}
             >
@@ -147,10 +153,10 @@ export default function SideBar({
                   "text-4xl mx-auto",
                   !collapsed && "mb-2",
                   {
-                    "text-gwgreen group-hover:text-gwdarkblue": pathname.startsWith(`/dashboard/organization`) && !pathname.includes(`/conventions`) && !pathname.includes(`/games`) && !pathname.includes(`/collection`),
+                    "text-gwgreen group-hover:text-gwdarkblue": onSingleOrgTab,
                   },
                   {
-                    "text-gwdarkblue": !pathname.startsWith(`/dashboard/organization`) || pathname.includes(`/conventions`) || pathname.includes(`/games`) || pathname.includes(`/collection`),
+                    "text-gwdarkblue": !onSingleOrgTab,
                   }
                 )}
               />
