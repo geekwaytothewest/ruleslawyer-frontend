@@ -9,11 +9,16 @@ function csvCell(value: string) {
   return `"${text.replace(/"/g, '""')}"`;
 }
 
-/** A draw's winners as CSV, sorted by winner. */
+// A few badges have no last name; those sort by their whole name.
+const lastName = ({ attendee }: DrawWin) =>
+  attendee.badgeLastName?.trim() || attendee.badgeName;
+
+/** A draw's winners as CSV, sorted by last name. */
 export function winnersCsv(wins: DrawWin[]) {
   const rows = [...wins]
     .sort(
       (a, b) =>
+        compare(lastName(a), lastName(b)) ||
         compare(a.attendee.badgeName, b.attendee.badgeName) ||
         compare(a.attendee.badgeNumber, b.attendee.badgeNumber)
     )

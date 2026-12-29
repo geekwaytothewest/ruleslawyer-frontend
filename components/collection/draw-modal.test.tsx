@@ -44,7 +44,7 @@ const draw = (over: Partial<Draw> = {}): Draw => ({
     {
       id: 1,
       copy: { id: 1, barcodeLabel: "A1", game: { id: 1, name: "Azul" } },
-      attendee: { id: 1, badgeName: "Ada", badgeNumber: "101" },
+      attendee: { id: 1, badgeName: "Ada", badgeLastName: "Lovelace", badgeNumber: "101" },
     },
   ],
   ...over,

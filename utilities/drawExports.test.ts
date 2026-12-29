@@ -13,11 +13,27 @@ const win = (
 ): DrawWin => ({
   id,
   copy: { id, barcodeLabel, game: { id, name: game } },
-  attendee: { id, badgeName, badgeNumber: String(100 + id) },
+  attendee: {
+    id,
+    badgeName,
+    badgeLastName: badgeName.split(" ").slice(1).join(" "),
+    badgeNumber: String(100 + id),
+  },
 });
 
 describe("winnersCsv", () => {
-  it("sorts by winner and escapes values", () => {
+  it("sorts by last name, then the whole name", () => {
+    const names = ["Zed Adams", "Bo Young", "Cher", "Al Young", "Amy de Vries"];
+    expect(
+      winnersCsv(names.map((name, i) => win(i, name, "Root")))
+        .trim()
+        .split("\r\n")
+        .slice(1)
+        .map((row) => row.split(",")[0])
+    ).toEqual(['"Zed Adams"', '"Cher"', '"Amy de Vries"', '"Al Young"', '"Bo Young"']);
+  });
+
+  it("escapes values", () => {
     expect(
       winnersCsv([
         win(1, "Zoë", 'The "Big" Game, 2nd Ed.'),
