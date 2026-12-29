@@ -513,8 +513,7 @@ describe("AttendeeModal", () => {
         "grace"
       );
       expect(await screen.findByText("Searching…")).toBeInTheDocument();
-      await waitFor(() => expect(screen.queryByText("Searching…")).not.toBeInTheDocument());
-      expect(screen.queryByRole("option")).not.toBeInTheDocument();
+      expect(await screen.findByText("No matching users")).toBeInTheDocument();
     });
 
     it("unlinks when the text is cleared", async () => {

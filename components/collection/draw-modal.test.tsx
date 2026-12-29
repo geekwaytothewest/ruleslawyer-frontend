@@ -429,7 +429,7 @@ describe("DrawModal", () => {
   });
 
   it.each([
-    ["an error", async () => ({ ok: false, status: 500 })],
+    ["an error", async () => ({ ok: false, status: 500, json: async () => [] })],
     ["no connection", () => Promise.reject(new Error("offline"))],
   ])("says so when the draws can't be loaded (%s)", async (_, respond) => {
     fetchMock.mockImplementation(respond);

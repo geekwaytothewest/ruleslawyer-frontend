@@ -249,7 +249,7 @@ describe("GameModal", () => {
 
   it("renders and fetches nothing while closed", () => {
     const { container } = render(
-      <GameModal gameIn={makeGame()} disclosure={{ ...openDisclosure(), isOpen: false }} />
+      <GameModal gameId={5} disclosure={{ ...openDisclosure(), isOpen: false }} />
     );
     expect(container).toBeEmptyDOMElement();
     expect(fetchMock).not.toHaveBeenCalled();
