@@ -384,7 +384,7 @@ export default function AttendeeModal(props: AttendeeModalProps) {
               <div>
                 <Modal.Header>
                   <Modal.Heading>
-                    User Editor - {attendee?.badgeName ?? "New User"}
+                    Attendee Editor - {attendee?.badgeName ?? "New Attendee"}
                   </Modal.Heading>
                 </Modal.Header>
                 <Modal.Body>
