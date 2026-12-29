@@ -27,7 +27,8 @@ function parseLimit(text: string): number | undefined {
 function describeEntries(draw: Draw) {
   const { minDuration: min, maxDuration: max } = draw;
   if (draw.type === "DOOR_PRIZES") {
-    const who = draw.geekGuidesOnly ? "Only geek guides" : "All attendees";
+    const who = draw.geekGuidesOnly ? "Only checked-in geek guides"
+      : "All checked-in attendees";
     return draw.onePerConvention
       ? `${who} were entered, except those who had already won another door prize at this convention.`
       : `${who} were entered.`;
@@ -352,13 +353,14 @@ export default function DrawModal(props: DrawModalProps) {
                     <>
                       <p>
                         {isDoorPrizes
-                          ? `${summary.copies} copies and ${summary.eligiblePlayers} eligible badges.`
+                          ? `${summary.copies} copies and ${summary.eligiblePlayers} eligible checked-in badges.`
                           : `${summary.copies} copies, ${summary.plays} plays and ${summary.eligiblePlayers} eligible players.`}
                       </p>
                       {isDoorPrizes &&
                       summary.eligiblePlayers < summary.copies ? (
                         <p>
-                          There are fewer eligible badges than copies, so some
+                          There are fewer eligible checked-in badges than copies, so
+                          some
                           copies won&apos;t have a winner.
                         </p>
                       ) : null}
@@ -420,7 +422,7 @@ export default function DrawModal(props: DrawModalProps) {
                           isDisabled={isSaving}
                           className="min-w-0 flex-1"
                         >
-                          <SimpleSelectItem id="all" textValue="All attendees" />
+                          <SimpleSelectItem id="all" textValue="All checked-in attendees" />
                           <SimpleSelectItem
                             id="geekGuides"
                             textValue="Geek guides only"
@@ -438,6 +440,13 @@ export default function DrawModal(props: DrawModalProps) {
                       onChange={setOnePerConvention}
                       isDisabled={isSaving}
                     />
+                  ) : null}
+
+                  {isDoorPrizes && !certified && !collection.archived ? (
+                    <p className="text-sm">
+                      Only checked-in badges are entered. Scanning a badge&apos;s
+                      QR code checks it in, or an admin can on the attendee.
+                    </p>
                   ) : null}
 
                   {blocked && !certified ? <p role="alert">{blocked}</p> : null}
@@ -469,7 +478,7 @@ export default function DrawModal(props: DrawModalProps) {
                         <>
                           <p className="mb-4">
                             {isDoorPrizes
-                              ? `A redraw would use ${summary.eligiblePlayers} eligible badges.`
+                              ? `A redraw would use ${summary.eligiblePlayers} eligible checked-in badges.`
                               : `A redraw would use ${summary.plays} plays and ${summary.eligiblePlayers} eligible players.`}
                           </p>
                           <SimpleTextField

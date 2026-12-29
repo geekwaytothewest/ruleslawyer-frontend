@@ -54,6 +54,7 @@ interface AttendeeUpdate {
   userId?: number | null;
   user?: UserSummary | null;
   eligibleForPrizes?: boolean;
+  checkedIn?: boolean;
 }
 
 interface AttendeeModalProps {
@@ -88,6 +89,9 @@ export default function AttendeeModal(props: AttendeeModalProps) {
   // The eligibility on the server. It can move ahead of attendeeIn: when a save
   // sets it but then fails to link the user, the form stays open for a retry.
   const savedEligibleForPrizes = useRef(true);
+  const [checkedIn, setCheckedIn] = useState(false);
+  // As last known on the server, for the same reason.
+  const savedCheckedIn = useRef(false);
   // Linked user: the chosen account, the dropdown's text, what the admin last
   // typed (only typing searches, not showing a chosen account's label), and
   // the search results.
@@ -164,7 +168,12 @@ export default function AttendeeModal(props: AttendeeModalProps) {
       frontendFetch(
         "PUT",
         "/attendee/" + attendeeIn?.id,
-        fields,
+        {
+          ...fields,
+          // Only when changed: the attendee may have checked in by scanning
+          // their badge since this was opened.
+          ...(checkedIn !== savedCheckedIn.current ? { checkedIn } : {}),
+        },
         session?.data?.token
       )
       .then(async (res) => {
@@ -172,6 +181,7 @@ export default function AttendeeModal(props: AttendeeModalProps) {
             toastSaveError(res);
             return;
         }
+        savedCheckedIn.current = checkedIn;
         if (
           !(await savePrizeEligibility(attendeeIn)) ||
           !(await saveLinkedUser(attendeeIn))
@@ -187,6 +197,7 @@ export default function AttendeeModal(props: AttendeeModalProps) {
           userId: linkedUser?.id ?? null,
           user: linkedUser,
           eligibleForPrizes,
+          checkedIn,
         });
         onClose();
       })
@@ -206,6 +217,7 @@ export default function AttendeeModal(props: AttendeeModalProps) {
           badgeNumber: attendeeBadgeNumber,
           barcode: attendeeBarcode,
           eligibleForPrizes,
+          checkedIn,
           ...(attendeePronounsId != null
             ? { pronouns: { connect: { id: attendeePronounsId } } }
             : {}),
@@ -261,6 +273,8 @@ export default function AttendeeModal(props: AttendeeModalProps) {
       setAttendeeBarcode(attendee.barcode ?? "");
       setEligibleForPrizes(attendee.eligibleForPrizes);
       savedEligibleForPrizes.current = attendee.eligibleForPrizes;
+      setCheckedIn(attendee.checkedIn);
+      savedCheckedIn.current = attendee.checkedIn;
       const user = initialLinkedUser(attendee);
       setLinkedUser(user);
       setLinkedUserInput(user ? userLabel(user) : "");
@@ -268,8 +282,9 @@ export default function AttendeeModal(props: AttendeeModalProps) {
       setUserResults([]);
     } else if (isOpen) {
       // The create form stays mounted between uses; don't let one attendee's
-      // ineligibility carry over to the next.
+      // flags carry over to the next.
       setEligibleForPrizes(true);
+      setCheckedIn(false);
     }
   }, [attendee, isOpen]);
 
@@ -439,6 +454,15 @@ export default function AttendeeModal(props: AttendeeModalProps) {
                       />
                     ))}
                   </SimpleSelect>
+                  <div className="mb-4">
+                    <SimpleCheckbox
+                      id="attendee-checked-in"
+                      label="Checked in"
+                      isSelected={checkedIn}
+                      onChange={setCheckedIn}
+                      isDisabled={readOnly}
+                    />
+                  </div>
                   <div className="mb-4">
                     <SimpleCheckbox
                       id="attendee-eligible-for-prizes"
