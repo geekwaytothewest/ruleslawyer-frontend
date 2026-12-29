@@ -176,3 +176,56 @@ describe("GameCard — refresh on modal close", () => {
     expect(await screen.findByText("Azul")).toBeInTheDocument();
   });
 });
+
+describe("GameCard — without a game handed down", () => {
+  const fetchMock = frontendFetch as jest.Mock;
+  beforeEach(() => {
+    fetchMock.mockReset();
+    mockPermissions({ superAdmin: true });
+  });
+
+  it("loads the game by id", async () => {
+    fetchMock.mockResolvedValue({ json: async () => makeGame({ id: 8, name: "Azul" }) });
+    render(<GameCard gameId={8} />);
+
+    expect(await screen.findByRole("button", { name: "Edit Azul" })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith("GET", "/game/8", null, "tok");
+  });
+
+  it("shows nothing when there is no such game", async () => {
+    fetchMock.mockResolvedValue({ json: async () => null });
+    const { container } = render(<GameCard gameId={8} />);
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
+  });
+});
+
+describe("GameCard — opening", () => {
+  beforeEach(() => jest.spyOn(window, "alert").mockImplementation(() => {}));
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each(["Enter", " "])("opens the editor with the %j key", async (key) => {
+    mockPermissions({ superAdmin: true });
+    render(<GameCard gameIn={makeGame()} gameId={1} />);
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Edit Catan" }), { key });
+    expect(screen.getByText("close modal")).toBeInTheDocument();
+  });
+
+  it("ignores other keys, and keys pressed in something inside the card", async () => {
+    mockPermissions({ superAdmin: true });
+    render(<GameCard gameIn={makeGame()} gameId={1} />);
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Edit Catan" }), { key: "a" });
+    fireEvent.keyDown(screen.getByText("Catan"), { key: "Enter" });
+    expect(screen.queryByText("close modal")).not.toBeInTheDocument();
+  });
+
+  it("never opens the editor for a read-only viewer", async () => {
+    usePermissionsMock.mockReturnValue({
+      permissions: { user: {}, organizations: { data: [] }, conventions: { data: [] } },
+    });
+    render(<GameCard gameIn={makeGame()} gameId={1} />);
+    const card = await screen.findByRole("button", { name: "View Catan" });
+    fireEvent.click(card);
+    fireEvent.keyDown(card, { key: "Enter" });
+    expect(screen.queryByText("close modal")).not.toBeInTheDocument();
+  });
+});

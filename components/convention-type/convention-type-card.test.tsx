@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import ConventionTypeCard from "@/components/convention-type/convention-type-card";
 import usePermissions from "@/utilities/swr/usePermissions";
 import type { ConventionType } from "@/types/models";
@@ -11,7 +12,16 @@ jest.mock("@/utilities/swr/usePermissions");
 // The card owns the card chrome; the modal it embeds is exercised separately.
 jest.mock("@/components/convention-type/convention-type-modal", () => ({
   __esModule: true,
-  default: () => null,
+  default: ({
+    disclosure,
+    onSaved,
+  }: {
+    disclosure: { isOpen: boolean };
+    onSaved: (updated: { name: string }) => void;
+  }) =>
+    disclosure.isOpen ? (
+      <button onClick={() => onSaved({ name: "Spring Con" })}>save as Spring Con</button>
+    ) : null,
 }));
 
 const usePermissionsMock = usePermissions as jest.Mock;
@@ -56,5 +66,16 @@ describe("ConventionTypeCard", () => {
   it("falls back to a placeholder for an empty name", async () => {
     render(<ConventionTypeCard conventionTypeIn={makeConventionType({ name: "" })} />);
     expect(await screen.findByText("[unknown convention type]")).toBeInTheDocument();
+  });
+
+  it("opens the editor when clicked, then shows and passes on what was saved", async () => {
+    const onUpdated = jest.fn();
+    render(<ConventionTypeCard conventionTypeIn={makeConventionType()} onUpdated={onUpdated} />);
+
+    await userEvent.click(await screen.findByText("Annual Con"));
+    await userEvent.click(screen.getByText("save as Spring Con"));
+
+    expect(screen.getByText("Spring Con")).toBeInTheDocument();
+    expect(onUpdated).toHaveBeenCalledWith({ name: "Spring Con" });
   });
 });

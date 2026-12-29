@@ -19,12 +19,15 @@ jest.mock("@heroui/react", () => ({
 const fetchMock = frontendFetch as jest.Mock;
 const usePermissionsMock = usePermissions as jest.Mock;
 
-function mockPermissions(opts: { superAdmin?: boolean } = {}) {
+function mockPermissions(opts: {
+  superAdmin?: boolean;
+  conAdmin?: { conventionId: number; admin: boolean }[];
+} = {}) {
   usePermissionsMock.mockReturnValue({
     permissions: {
       user: { data: { superAdmin: opts.superAdmin ?? false } },
       organizations: { data: [] },
-      conventions: { data: [] },
+      conventions: { data: opts.conAdmin ?? [] },
     },
     isLoading: false,
     isError: {},
@@ -195,5 +198,76 @@ describe("AttendeeTransferBadgeModal", () => {
     );
     await screen.findByText("Badge Transfer - Ada Lovelace");
     expect(screen.queryByRole("button", { name: "Transfer Badge" })).not.toBeInTheDocument();
+  });
+
+  it("renders nothing while closed", () => {
+    const { container } = render(
+      <AttendeeTransferBadgeModal
+        attendeeIn={makeAttendee()}
+        disclosure={{ ...openDisclosure().disclosure, isOpen: false }}
+        conventionId={5}
+        attendeeId={undefined}
+        pronounsIn={[]}
+      />
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it.each([
+    ["shows", "this", 5, true],
+    ["hides", "another", 6, false],
+  ])("%s the action to an admin of %s convention", async (_, __, conventionId, shown) => {
+    mockPermissions({ conAdmin: [{ conventionId, admin: true }] });
+    render(
+      <AttendeeTransferBadgeModal
+        attendeeIn={makeAttendee()}
+        disclosure={openDisclosure().disclosure}
+        conventionId={5}
+        attendeeId={undefined}
+        pronounsIn={[]}
+      />
+    );
+    await screen.findByText(/- Ada Lovelace$/);
+    expect(screen.queryAllByRole("button", { name: "Transfer Badge" })).toHaveLength(shown ? 1 : 0);
+  });
+
+  it("sends every detail of the new attendee, pronouns included", async () => {
+    jest.spyOn(window, "alert").mockImplementation(() => {});
+    fetchMock.mockResolvedValue({ ok: true });
+    render(
+      <AttendeeTransferBadgeModal
+        attendeeId={undefined}
+        attendeeIn={makeAttendee()}
+        disclosure={openDisclosure().disclosure}
+        conventionId={5}
+        pronounsIn={[
+          { id: 1, pronouns: "she/her" },
+          { id: 2, pronouns: "they/them" },
+        ]}
+      />
+    );
+    await userEvent.type(await screen.findByLabelText("Badge Name"), "Sam");
+    await userEvent.type(screen.getByLabelText("Badge First Name"), "Samuel");
+    await userEvent.type(screen.getByLabelText("Badge Last Name"), "Lee");
+    await userEvent.type(screen.getByLabelText("Legal Name"), "Samuel Q Lee");
+    await userEvent.type(screen.getByLabelText("Email"), "sam@test.dev");
+    await userEvent.click(screen.getByRole("button", { name: /Pronouns/ }));
+    await userEvent.click(await screen.findByRole("option", { name: "they/them" }));
+    await userEvent.click(screen.getByRole("button", { name: "Transfer Badge" }));
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "PUT",
+      "/con/5/transferBadge",
+      {
+        fromBadgeNumber: "101",
+        newBadgeName: "Sam",
+        newBadgeFirstName: "Samuel",
+        newBadgeLastName: "Lee",
+        newBadgeLegalName: "Samuel Q Lee",
+        newBadgePronounsId: 2,
+        newBadgeEmail: "sam@test.dev",
+      },
+      "tok"
+    );
   });
 });

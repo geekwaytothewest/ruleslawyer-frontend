@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useDisclosure } from "@/utilities/useDisclosure";
 import AttendeeModal, { userLabel } from "@/components/attendee/attendee-modal";
@@ -609,5 +609,76 @@ describe("AttendeeModal", () => {
         screen.getByRole("combobox", { name: "Linked User" })
       ).toHaveValue("");
     });
+  });
+});
+
+describe("AttendeeModal — creating", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    mockPermissions({ superAdmin: true });
+  });
+
+  it("renders nothing while closed", () => {
+    const { container } = render(
+      <AttendeeModal
+        conventionId={5}
+        disclosure={{ ...openDisclosure().disclosure, isOpen: false }}
+      />
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it.each([
+    ["the server rejects it", async () => ({ ok: false, status: 409 })],
+    ["the network fails", () => Promise.reject(new Error("offline"))],
+  ])("stays open, keeping what was typed, when %s", async (_, post) => {
+    fetchMock.mockImplementation((method: string) =>
+      method === "POST"
+        ? post()
+        : Promise.resolve({ ok: true, json: async () => [] })
+    );
+    const { disclosure, onClose } = openDisclosure();
+    render(<AttendeeModal conventionId={5} disclosure={disclosure} />);
+
+    await userEvent.type(await screen.findByLabelText("Badge Name"), "Grace");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        "POST",
+        "/con/5/attendee",
+        expect.objectContaining({ badgeName: "Grace" }),
+        "tok"
+      )
+    );
+    // Let the failure settle before checking nothing closed.
+    await act(async () => {});
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Badge Name")).toHaveValue("Grace");
+  });
+});
+
+describe("AttendeeModal — editing details", () => {
+  it("saves chosen pronouns", async () => {
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue({ ok: true, json: async () => [] });
+    mockPermissions({ superAdmin: true });
+    render(
+      <AttendeeModal
+        attendeeIn={makeAttendee()}
+        pronounsIn={[{ id: 2, pronouns: "they/them" }]}
+        disclosure={openDisclosure().disclosure}
+      />
+    );
+    await userEvent.click(await screen.findByRole("button", { name: /Pronouns/ }));
+    await userEvent.click(await screen.findByRole("option", { name: "they/them" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "PUT",
+      "/attendee/1",
+      expect.objectContaining({ pronounsId: 2 }),
+      "tok"
+    );
   });
 });

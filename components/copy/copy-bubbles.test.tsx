@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { useDisclosure } from "@/utilities/useDisclosure";
 import CopyBubbles from "@/components/copy/copy-bubbles";
 import frontendFetch from "@/utilities/frontendFetch";
@@ -11,10 +11,12 @@ jest.mock("@/utilities/swr/useAuth", () => ({
   useAuth: () => ({ data: { token: "tok", user: { email: "u@test.dev" } } }),
 }));
 jest.mock("@/utilities/frontendFetch", () => jest.fn());
-// CopyModal renders a heroui Modal subtree we don't care about here.
+// CopyModal renders a heroui Modal subtree we don't care about here; the
+// stand-in only shows whether it's open, and closes it.
 jest.mock("@/components/copy/copy-modal", () => ({
   __esModule: true,
-  default: () => null,
+  default: ({ disclosure }: { disclosure: { isOpen: boolean; onClose: () => void } }) =>
+    disclosure.isOpen ? <button onClick={disclosure.onClose}>close copy</button> : null,
 }));
 
 function makeCopy(over: Partial<GameCopy> = {}): GameCopy {
@@ -174,5 +176,41 @@ describe("CopyBubbles — refresh", () => {
     rerender(bubbles([makeCopy({ id: 1 }), makeCopy({ id: 2 }), checkedOut({ id: 3 })]));
     expect(screen.getByText("2 Available")).toBeInTheDocument();
     expect(screen.getByText("1 Checked Out")).toBeInTheDocument();
+  });
+});
+
+describe("CopyBubbles — opening a copy", () => {
+  const fetchMock = frontendFetch as jest.Mock;
+  afterEach(() => fetchMock.mockReset());
+
+  it.each(["Enter", " "])("opens with the %j key", (key) => {
+    renderBubbles({ game: makeGame([makeCopy()]) });
+    fireEvent.keyDown(screen.getByRole("button", { name: "Copy A-1" }), { key });
+    expect(screen.getByText("close copy")).toBeInTheDocument();
+  });
+
+  it("ignores other keys", () => {
+    renderBubbles({ game: makeGame([makeCopy()]) });
+    fireEvent.keyDown(screen.getByRole("button", { name: "Copy A-1" }), { key: "a" });
+    expect(screen.queryByText("close copy")).not.toBeInTheDocument();
+  });
+
+  it("reloads the copies and tells the parent when the copy is closed", async () => {
+    fetchMock.mockResolvedValue({
+      json: async () => ({ copies: [makeCopy({ barcodeLabel: "A-1b" })] }),
+    });
+    const onClose = jest.fn();
+    render(
+      <CopyBubbles
+        game={makeGame([makeCopy()])}
+        disclosure={{ onClose } as unknown as ReturnType<typeof useDisclosure>}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Copy A-1" }));
+    fireEvent.click(screen.getByText("close copy"));
+
+    expect(await screen.findByRole("button", { name: "Copy A-1b" })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith("GET", "/game/1", null, "tok");
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

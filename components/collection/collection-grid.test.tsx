@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { SWRConfig } from "swr";
 import CollectionGrid from "@/components/collection/collection-grid";
 import frontendFetch from "@/utilities/frontendFetch";
@@ -19,7 +20,11 @@ jest.mock("@/utilities/swr/useAuth", () => ({
 }));
 jest.mock("@/utilities/frontendFetch", () => jest.fn());
 jest.mock("@/utilities/swr/usePermissions");
-jest.mock("@/components/collection/collection-modal", () => ({ __esModule: true, default: () => null }));
+jest.mock("@/components/collection/collection-modal", () => ({
+  __esModule: true,
+  default: ({ disclosure }: { disclosure: { isOpen: boolean; onClose: () => void } }) =>
+    disclosure.isOpen ? <button onClick={disclosure.onClose}>close create</button> : null,
+}));
 // Stub CollectionCard so the grid's own logic is what's under test.
 jest.mock("@/components/collection/collection-card", () => ({
   __esModule: true,
@@ -132,5 +137,25 @@ describe("CollectionGrid", () => {
     expect(
       screen.queryByRole("button", { name: "Create Collection" })
     ).not.toBeInTheDocument();
+  });
+
+  it("keeps read-only when it isn't in an organization, whatever the viewer runs", () => {
+    mockPermissions({ orgAdmin: [{ organizationId: 7, admin: true }] });
+    render(<CollectionGrid collectionsIn={[]} />, { wrapper });
+    expect(screen.queryByRole("button", { name: "Create Collection" })).not.toBeInTheDocument();
+  });
+
+  it("reloads the list when the create window closes", async () => {
+    mockPermissions({ superAdmin: true });
+    fetchMock.mockResolvedValue({ json: async () => [] });
+    render(<CollectionGrid organizationId={7} />, { wrapper });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Create Collection" }));
+    fetchMock.mockResolvedValue({
+      json: async () => [makeCollection({ id: 4, name: "New Shelf" })],
+    });
+    await userEvent.click(screen.getByText("close create"));
+
+    expect(await screen.findByText("New Shelf")).toBeInTheDocument();
   });
 });

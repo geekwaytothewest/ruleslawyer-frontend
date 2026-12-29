@@ -4,6 +4,13 @@ import { useDisclosure } from "@/utilities/useDisclosure";
 import GameModal from "@/components/game/game-modal";
 import frontendFetch from "@/utilities/frontendFetch";
 import usePermissions from "@/utilities/swr/usePermissions";
+import {
+  toastDeleteError,
+  toastDeleteNetworkError,
+  toastNetworkError,
+  toastSaveError,
+  toastSyncError,
+} from "@/utilities/toastFetchError";
 import type { GameWithCopies } from "@/types/models";
 
 jest.mock("@/utilities/swr/useAuth", () => ({
@@ -11,6 +18,7 @@ jest.mock("@/utilities/swr/useAuth", () => ({
 }));
 jest.mock("@/utilities/frontendFetch", () => jest.fn());
 jest.mock("@/utilities/swr/usePermissions");
+jest.mock("@/utilities/toastFetchError");
 // Stand-in for the copy bubbles: a button that signals a copy modal has closed.
 jest.mock("@/components/copy/copy-bubbles", () => ({
   __esModule: true,
@@ -22,11 +30,14 @@ jest.mock("@/components/copy/copy-bubbles", () => ({
 const fetchMock = frontendFetch as jest.Mock;
 const usePermissionsMock = usePermissions as jest.Mock;
 
-function mockPermissions(opts: { superAdmin?: boolean } = {}) {
+function mockPermissions(opts: {
+  superAdmin?: boolean;
+  orgAdmin?: { organizationId: number; admin: boolean }[];
+} = {}) {
   usePermissionsMock.mockReturnValue({
     permissions: {
       user: { data: { superAdmin: opts.superAdmin ?? false } },
-      organizations: { data: [] },
+      organizations: { data: opts.orgAdmin ?? [] },
       conventions: { data: [] },
     },
     isLoading: false,
@@ -221,5 +232,84 @@ describe("GameModal", () => {
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sync With BGG" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+  });
+
+  it("lets an admin of the game's organization edit it, but not another's", async () => {
+    mockPermissions({ orgAdmin: [{ organizationId: 7, admin: true }] });
+    const { unmount } = render(
+      <GameModal gameIn={makeGame()} disclosure={openDisclosure()} />
+    );
+    expect(await screen.findByRole("button", { name: "Save" })).toBeInTheDocument();
+    unmount();
+
+    render(<GameModal gameIn={makeGame({ organizationId: 8 })} disclosure={openDisclosure()} />);
+    await screen.findByText("Catan");
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+  });
+
+  it("renders and fetches nothing while closed", () => {
+    const { container } = render(
+      <GameModal gameIn={makeGame()} disclosure={{ ...openDisclosure(), isOpen: false }} />
+    );
+    expect(container).toBeEmptyDOMElement();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("saves an edited name and BGG version id, without syncing when declined", async () => {
+    jest.spyOn(window, "confirm").mockReturnValue(false);
+    const disclosure = openDisclosure();
+    render(<GameModal gameIn={makeGame()} disclosure={disclosure} />);
+
+    const name = await screen.findByLabelText("Game Name");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Azul");
+    await userEvent.type(screen.getByLabelText("BoardGameGeek Version ID"), "77");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(disclosure.onClose).toHaveBeenCalledTimes(1));
+    const puts = fetchMock.mock.calls.filter(([method]) => method === "PUT");
+    expect(puts).toEqual([
+      ["PUT", "/game/5", { name: "Azul", bggId: 42, bggVersionId: 77 }, "tok"],
+    ]);
+  });
+
+  describe.each([
+    ["Save", toastSaveError, toastNetworkError],
+    ["Delete", toastDeleteError, toastDeleteNetworkError],
+    ["Sync With BGG", toastSyncError, toastNetworkError],
+  ])("when %s fails", (action, rejectedToast, networkToast) => {
+    // Only the action itself fails; loading the modal still works.
+    const failWith = (failure: () => Promise<unknown>) => {
+      const succeed = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementation((method: string, url: string) =>
+        method === "GET" ? succeed(method, url) : failure()
+      );
+    };
+    beforeEach(() => {
+      jest.clearAllMocks();
+      jest.spyOn(window, "confirm").mockReturnValue(true);
+    });
+
+    it("reports a rejection and stays open", async () => {
+      const rejection = { ok: false, status: 409 };
+      failWith(async () => rejection);
+      const disclosure = openDisclosure();
+      render(<GameModal gameIn={makeGame()} disclosure={disclosure} />);
+      await userEvent.click(await screen.findByRole("button", { name: action }));
+
+      await waitFor(() => expect(rejectedToast).toHaveBeenCalledWith(rejection));
+      expect(networkToast).not.toHaveBeenCalled();
+      expect(disclosure.onClose).not.toHaveBeenCalled();
+    });
+
+    it("reports a network failure and stays open", async () => {
+      failWith(() => Promise.reject(new Error("offline")));
+      const disclosure = openDisclosure();
+      render(<GameModal gameIn={makeGame()} disclosure={disclosure} />);
+      await userEvent.click(await screen.findByRole("button", { name: action }));
+
+      await waitFor(() => expect(networkToast).toHaveBeenCalledTimes(1));
+      expect(disclosure.onClose).not.toHaveBeenCalled();
+    });
   });
 });

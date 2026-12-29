@@ -12,7 +12,8 @@ jest.mock("@/utilities/frontendFetch", () => jest.fn());
 jest.mock("@/utilities/swr/usePermissions");
 jest.mock("@/components/convention-type/convention-type-modal", () => ({
   __esModule: true,
-  default: () => null,
+  default: ({ disclosure }: { disclosure: { isOpen: boolean; onClose: () => void } }) =>
+    disclosure.isOpen ? <button onClick={disclosure.onClose}>close create</button> : null,
 }));
 // Stub the card so the grid's own fetch/sort/permission logic is what's tested.
 // The rename button drives the grid's onUpdated -> state update -> re-sort.
@@ -144,5 +145,25 @@ describe("ConventionTypeGrid", () => {
     expect(
       screen.queryByRole("button", { name: "Add Convention Type" })
     ).not.toBeInTheDocument();
+  });
+
+  it("reloads the list when the create window closes", async () => {
+    mockPermissions({ superAdmin: true });
+    mockConventionTypes([]);
+    render(<ConventionTypeGrid organizationId={7} />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Add Convention Type" }));
+    mockConventionTypes([{ id: 4, name: "New Con" }]);
+    await userEvent.click(screen.getByText("close create"));
+
+    expect(await screen.findByText("New Con")).toBeInTheDocument();
+  });
+
+  it("shows no cards when the server answers with an error instead of a list", async () => {
+    fetchMock.mockResolvedValue({ ok: false, json: async () => ({ message: "Forbidden" }) });
+    render(<ConventionTypeGrid organizationId={7} />);
+
+    await waitFor(() => expect(screen.queryByText("Loading...")).not.toBeInTheDocument());
+    expect(screen.queryByTestId("convention-type-card")).not.toBeInTheDocument();
   });
 });

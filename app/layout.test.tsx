@@ -44,6 +44,12 @@ describe("root layout", () => {
   });
 
   it("shows toasts", async () => {
+    // The toast measures itself; jsdom has no ResizeObserver.
+    window.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
     act(() => {
       toast("Unable to save");
     });
