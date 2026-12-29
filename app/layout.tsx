@@ -23,7 +23,7 @@ export default function RootLayout({
         <Providers>{children}</Providers>
         <footer className="justify-center gap-3 text-center text-sm text-gray-500 py-4">
           <div>
-            &copy; {new Date().getFullYear()} <a href="https://geekway.com" target="_blank">Geekway to the West</a> and <a href="https://ruleslawyer.net" target="_blank">Rules Lawyer</a>. All rights reserved.
+            &copy; {new Date().getFullYear()} <a href="https://geekway.com" target="_blank" className="underline">Geekway to the West</a> and <a href="https://ruleslawyer.net" target="_blank" className="underline">The Rules Lawyer</a>. All rights reserved.
           </div>
           <div>
             <Link href="/privacy" className="underline">Privacy Policy</Link>
