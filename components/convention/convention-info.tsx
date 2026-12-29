@@ -316,7 +316,7 @@ export default function ConventionInfo(props: ConventionInfoProps) {
                   target="_blank"
                   aria-label="Attendee Checkin Kiosk"
                   className={`text-white hover:text-gwgreen ${touchTargetClass}`}
-                  href={`${legacyUrls.adminUrl}/org/${String(convention.organizationId)}/con/${String(convention.id)}`}
+                  href={`/checkin?con=${String(convention.id)}`}
                 >
                   <FaClipboardCheck
                     aria-hidden="true"
