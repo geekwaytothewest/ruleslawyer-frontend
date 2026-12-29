@@ -503,6 +503,20 @@ describe("AttendeeModal", () => {
       ).toBe(false);
     });
 
+    it("stops searching, offering no one, when the search fails", async () => {
+      fetchMock.mockRejectedValue(new Error("offline"));
+      render(
+        <AttendeeModal attendeeIn={makeAttendee()} disclosure={openDisclosure().disclosure} />
+      );
+      await userEvent.type(
+        await screen.findByRole("combobox", { name: "Linked User" }),
+        "grace"
+      );
+      expect(await screen.findByText("Searching…")).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByText("Searching…")).not.toBeInTheDocument());
+      expect(screen.queryByRole("option")).not.toBeInTheDocument();
+    });
+
     it("unlinks when the text is cleared", async () => {
       routeFetch([]);
       render(
