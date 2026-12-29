@@ -420,7 +420,7 @@ export default function DrawModal(props: DrawModalProps) {
                             }
                           }}
                           isDisabled={isSaving}
-                          className="min-w-0 flex-1"
+                          className="min-w-0 flex-2"
                         >
                           <SimpleSelectItem id="all" textValue="All checked-in attendees" />
                           <SimpleSelectItem
