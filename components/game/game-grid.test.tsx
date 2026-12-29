@@ -31,6 +31,15 @@ jest.mock("@/components/copy/copy-modal", () => ({
   ),
 }));
 
+jest.mock("@/components/collection/draw-modal", () => ({
+  __esModule: true,
+  default: (props: { conventionIds: number[]; canCertify: boolean }) => (
+    <div data-testid="draw-modal">
+      {JSON.stringify([props.conventionIds, props.canCertify])}
+    </div>
+  ),
+}));
+
 const fetchMock = frontendFetch as jest.Mock;
 const usePermissionsMock = usePermissions as jest.Mock;
 
@@ -38,13 +47,14 @@ function mockPermissions(
   opts: {
     superAdmin?: boolean;
     orgs?: { organizationId: number; admin: boolean }[];
+    cons?: { conventionId: number; admin: boolean }[];
   } = {}
 ) {
   usePermissionsMock.mockReturnValue({
     permissions: {
       user: { data: { superAdmin: opts.superAdmin ?? false } },
       organizations: { data: opts.orgs ?? [] },
-      conventions: { data: [] },
+      conventions: { data: opts.cons ?? [] },
     },
     isLoading: false,
     isError: {},
@@ -197,6 +207,58 @@ describe("GameGrid — refresh on modal close", () => {
     fetchMock.mockReset();
     usePermissionsMock.mockReset();
     mockPermissions({ superAdmin: true });
+  });
+
+  describe("draw button", () => {
+    const drawButton = () => screen.queryByRole("button", { name: "Draw" });
+
+    async function renderCollection(allowWinning: boolean) {
+      fetchMock.mockImplementation((_method: string, url: string) =>
+        Promise.resolve({
+          json: async () =>
+            url.includes("/copiesByGames")
+              ? { name: "Play & Win", games: [{ id: 1 }], total: 1, totalPages: 1 }
+              : {
+                  id: 3,
+                  name: "Play & Win",
+                  organizationId: 9,
+                  allowWinning,
+                  conventions: [{ conventionId: 5 }, { conventionId: 6 }],
+                },
+        })
+      );
+      render(<GameGrid collectionId={3} />);
+      await screen.findByTestId("game-card");
+    }
+
+    it("lets an organization admin draw at any convention and certify", async () => {
+      mockPermissions({ orgs: [{ organizationId: 9, admin: true }] });
+      await renderCollection(true);
+      await userEvent.click(drawButton()!);
+      expect(screen.getByTestId("draw-modal")).toHaveTextContent("[[5,6],true]");
+    });
+
+    it("lets a convention admin draw at their convention only", async () => {
+      mockPermissions({ cons: [{ conventionId: 6, admin: true }] });
+      await renderCollection(true);
+      expect(screen.queryByRole("button", { name: "Create Game" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Import Copies" })).not.toBeInTheDocument();
+      await userEvent.click(drawButton()!);
+      expect(screen.getByTestId("draw-modal")).toHaveTextContent("[[6],false]");
+    });
+
+    it("is hidden when winning isn't enabled", async () => {
+      mockPermissions({ superAdmin: true });
+      await renderCollection(false);
+      expect(screen.getByRole("button", { name: "Import Copies" })).toBeInTheDocument();
+      expect(drawButton()).not.toBeInTheDocument();
+    });
+
+    it("is hidden from everyone else", async () => {
+      mockPermissions({ cons: [{ conventionId: 5, admin: false }, { conventionId: 8, admin: true }] });
+      await renderCollection(true);
+      expect(drawButton()).not.toBeInTheDocument();
+    });
   });
 
   it("shows imported games when the import modal closes", async () => {

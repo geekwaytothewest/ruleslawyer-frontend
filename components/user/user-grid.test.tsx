@@ -54,6 +54,7 @@ function makeUser(id: number, name: string): UserPermissionRow {
     organizationId: 7,
     admin: false,
     geekGuide: false,
+    librarian: false,
     user: { id, name, email: `${name}@test.dev` },
   } as UserPermissionRow;
 }

@@ -216,6 +216,7 @@ export interface UserOrganizationPermissions {
   organizationId: number;
   admin: boolean;
   geekGuide: boolean;
+  librarian: boolean;
   kiosk: boolean;
   readOnly: boolean;
 }
@@ -227,6 +228,7 @@ export interface UserConventionPermissions {
   conventionId: number;
   admin: boolean;
   geekGuide: boolean;
+  librarian: boolean;
   kiosk: boolean;
   attendee: boolean;
 }
@@ -460,6 +462,7 @@ export interface UserPermissionRow {
   conventionId?: number;
   admin: boolean;
   geekGuide: boolean;
+  librarian: boolean;
   kiosk?: boolean;
   readOnly?: boolean;
   attendee?: boolean;
@@ -498,6 +501,65 @@ export interface GameAutocompleteItem {
 }
 
 // ---------------------------------------------------------------------------
+// Prize draws (`/draw/con/:conId/collection/:colId`)
+// ---------------------------------------------------------------------------
+
+export interface DrawWin {
+  id: number;
+  copy: { id: number; barcodeLabel: string; game: { id: number; name: string } };
+  attendee: { id: number; badgeName: string; badgeNumber: string };
+}
+
+/**
+ * PLAY_AND_WIN picks a random play of each copy's game, then one of its
+ * players; DOOR_PRIZES gives each copy to a random badge.
+ */
+export type DrawType = "PLAY_AND_WIN" | "DOOR_PRIZES";
+
+/** Winners are provisional until certifiedAt is set; voidedAt means redrawn. */
+export interface Draw {
+  id: number;
+  drawnAt: string;
+  drawnBy: { id: number; name: string | null };
+  type: DrawType;
+  /** Door prizes only: whether just geek guides were entered. */
+  geekGuidesOnly: boolean;
+  /** Door prizes only: whether winners of the convention's other door prizes were left out. */
+  onePerConvention: boolean;
+  /** Play and Win only: shortest and longest play that counted, in minutes; null for no limit. */
+  minDuration: number | null;
+  maxDuration: number | null;
+  certifiedAt: string | null;
+  voidedAt: string | null;
+  voidReason: string | null;
+  wins: DrawWin[];
+}
+
+/**
+ * What a draw would work with. Copies already won aren't counted. Door prizes
+ * have no plays or games: any badge can win any copy.
+ */
+export interface DrawSummary {
+  playAndWinOpen: boolean;
+  copies: number;
+  plays: number;
+  eligiblePlayers: number;
+  games: {
+    gameId: number;
+    name: string;
+    copies: number;
+    plays: number;
+    eligiblePlayers: number;
+    tooFewPlayers: boolean;
+  }[];
+  /**
+   * Door prizes only: the convention's other collections whose door prizes are
+   * drawn but not certified. They hold up a draw limited to one per convention.
+   */
+  uncertifiedDoorPrizes: string[];
+}
+
+// ---------------------------------------------------------------------------
 // Permissions (`/permissions/:email`, PermissionsResponseDto)
 // ---------------------------------------------------------------------------
 
@@ -512,6 +574,7 @@ export interface OrganizationPermissionWithOrg {
   organizationId: number;
   admin: boolean;
   geekGuide?: boolean;
+  librarian?: boolean;
   kiosk?: boolean;
   readOnly?: boolean;
   organization: Organization;

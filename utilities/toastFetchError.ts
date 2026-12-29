@@ -179,6 +179,23 @@ export async function toastLinkUserError(res: Response) {
 }
 
 /**
+ * Surface a rejected draw, redraw or certification, preferring the server's
+ * reason for client errors (e.g. "the draw for this collection is certified").
+ */
+export async function toastDrawError(title: string, res: Response) {
+  if (res.status === 401 || res.status === 403) {
+    toastError(
+      title,
+      describeStatus(res, "You don't have permission to do this.", "")
+    );
+    return;
+  }
+
+  const message = res.status < 500 ? await readErrorMessage(res) : null;
+  toastError(title, message ?? "Something went wrong with the draw.");
+}
+
+/**
  * Surface a failed QR badge registration, preferring the server-provided reason
  * (e.g. "No attendee matches that QR Code, name, and badge combination") for
  * client errors. 5xx bodies are Nest's generic "Internal server error", so those

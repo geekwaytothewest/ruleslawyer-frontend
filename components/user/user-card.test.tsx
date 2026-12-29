@@ -49,6 +49,7 @@ function makeUser(over: Partial<UserPermissionRow> = {}): UserPermissionRow {
     organizationId: 7,
     admin: false,
     geekGuide: false,
+    librarian: false,
     readOnly: false,
     attendee: false,
     user: { id: 1, name: "Ada Lovelace", email: "ada@test.dev" },
@@ -85,23 +86,23 @@ describe("UserCard — display", () => {
   it("composes organization role labels joined by pipes", async () => {
     render(
       <UserCard
-        userIn={makeUser({ admin: true, geekGuide: true, readOnly: true })}
+        userIn={makeUser({ admin: true, geekGuide: true, librarian: true, readOnly: true })}
         onDeleted={jest.fn()}
         userType="organization"
       />
     );
-    expect(await screen.findByText("Admin | Geek Guide | Read Only")).toBeInTheDocument();
+    expect(await screen.findByText("Admin | Geek Guide | Librarian | Read Only")).toBeInTheDocument();
   });
 
   it("includes the Attendee label for convention users", async () => {
     render(
       <UserCard
-        userIn={makeUser({ admin: false, attendee: true, geekGuide: true })}
+        userIn={makeUser({ admin: false, attendee: true, librarian: true })}
         onDeleted={jest.fn()}
         userType="convention"
       />
     );
-    expect(await screen.findByText("Attendee | Geek Guide")).toBeInTheDocument();
+    expect(await screen.findByText("Attendee | Librarian")).toBeInTheDocument();
   });
 });
 

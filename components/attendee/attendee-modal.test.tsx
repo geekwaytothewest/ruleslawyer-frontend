@@ -207,6 +207,125 @@ describe("AttendeeModal", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  describe("prize eligibility", () => {
+    const checkbox = () =>
+      screen.findByRole("checkbox", { name: "Eligible to win prizes" });
+    const eligibilityCalls = () =>
+      fetchMock.mock.calls.filter(([, url]) =>
+        String(url).endsWith("/prizeEligibility")
+      );
+
+    it.each([true, false])("flips it from %s on save", async (before) => {
+      fetchMock.mockResolvedValue({ ok: true });
+      const { disclosure, onClose } = openDisclosure();
+      const onSaved = jest.fn();
+      render(
+        <AttendeeModal
+          attendeeIn={makeAttendee({ id: 55, eligibleForPrizes: before })}
+          disclosure={disclosure}
+          onSaved={onSaved}
+        />
+      );
+
+      const box = await checkbox();
+      expect((box as HTMLInputElement).checked).toBe(before);
+      await userEvent.click(box);
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(eligibilityCalls()).toEqual([
+        [
+          "PUT",
+          "/con/5/attendee/55/prizeEligibility",
+          { eligibleForPrizes: !before },
+          "tok",
+        ],
+      ]);
+      expect(onSaved).toHaveBeenCalledWith(
+        expect.objectContaining({ eligibleForPrizes: !before })
+      );
+    });
+
+    it("sends nothing when it wasn't changed", async () => {
+      fetchMock.mockResolvedValue({ ok: true });
+      const { disclosure, onClose } = openDisclosure();
+      render(<AttendeeModal attendeeIn={makeAttendee()} disclosure={disclosure} />);
+
+      await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(eligibilityCalls()).toHaveLength(0);
+    });
+
+    it("stays open when the change is rejected", async () => {
+      fetchMock.mockImplementation((_: string, url: string) =>
+        Promise.resolve({ ok: !url.endsWith("/prizeEligibility"), status: 403 })
+      );
+      const { disclosure, onClose } = openDisclosure();
+      render(<AttendeeModal attendeeIn={makeAttendee()} disclosure={disclosure} />);
+
+      await userEvent.click(await checkbox());
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(() => expect(eligibilityCalls()).toHaveLength(1));
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("can be flipped back after only the user link failed", async () => {
+      fetchMock.mockImplementation((_: string, url: string) =>
+        Promise.resolve({
+          ok: !url.endsWith("/user"),
+          status: 409,
+          text: () => Promise.resolve("{}"),
+        })
+      );
+      render(
+        <AttendeeModal
+          attendeeIn={makeAttendee({
+            userId: 7,
+            user: { id: 7, email: "ada@example.com", name: "Ada" },
+          })}
+          disclosure={openDisclosure().disclosure}
+        />
+      );
+      await userEvent.clear(await screen.findByDisplayValue("Ada (ada@example.com)"));
+      await userEvent.tab();
+
+      for (const expected of [1, 2]) {
+        await userEvent.click(await checkbox());
+        await userEvent.click(screen.getByRole("button", { name: "Save" }));
+        await waitFor(() => expect(eligibilityCalls()).toHaveLength(expected));
+      }
+      expect(eligibilityCalls().map(([, , body]) => body)).toEqual([
+        { eligibleForPrizes: false },
+        { eligibleForPrizes: true },
+      ]);
+    });
+
+    it("is included when creating an attendee", async () => {
+      fetchMock.mockResolvedValue({ ok: true });
+      render(<AttendeeModal conventionId={5} disclosure={openDisclosure().disclosure} />);
+
+      await userEvent.click(await checkbox());
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        "POST",
+        "/con/5/attendee",
+        expect.objectContaining({ eligibleForPrizes: false }),
+        "tok"
+      );
+    });
+
+    it("can't be changed by a read-only viewer", async () => {
+      mockPermissions({ superAdmin: false });
+      render(
+        <AttendeeModal attendeeIn={makeAttendee()} disclosure={openDisclosure().disclosure} />
+      );
+      expect(await checkbox()).toBeDisabled();
+    });
+  });
+
   describe("linked user", () => {
     const ada = { id: 7, email: "ada@example.com", name: "Ada Lovelace" };
     const grace = { id: 8, email: "grace@example.com", name: "Grace Hopper" };
