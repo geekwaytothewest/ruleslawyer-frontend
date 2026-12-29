@@ -507,7 +507,12 @@ export interface GameAutocompleteItem {
 export interface DrawWin {
   id: number;
   copy: { id: number; barcodeLabel: string; game: { id: number; name: string } };
-  attendee: { id: number; badgeName: string; badgeNumber: string };
+  attendee: {
+    id: number;
+    badgeName: string;
+    badgeLastName: string;
+    badgeNumber: string;
+  };
 }
 
 /**
