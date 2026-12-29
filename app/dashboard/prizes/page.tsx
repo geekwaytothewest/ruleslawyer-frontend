@@ -1,5 +1,6 @@
 import { auth0 } from "@/lib/auth0";
 import PrizeCard from "@/components/prize/prize-card";
+import PrizeNotifications from "@/components/prize/prize-notifications";
 import AutoRefresh from "@/components/ui/auto-refresh";
 import { Prize } from "@/types/models";
 import backendFetch from "@/utilities/backendFetch";
@@ -40,6 +41,8 @@ export default async function Prizes() {
       <AutoRefresh intervalMs={60_000} />
 
       <h1>Your Prizes</h1>
+
+      <PrizeNotifications />
 
       {prizes.length > 0 ? (
         [...byConvention].map(([id, group]) => (

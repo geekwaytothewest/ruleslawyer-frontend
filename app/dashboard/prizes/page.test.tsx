@@ -6,6 +6,10 @@ import type { Prize } from "@/types/models";
 
 jest.mock("@/lib/auth0", () => ({ auth0: { getSession: jest.fn() } }));
 jest.mock("@/utilities/backendFetch", () => jest.fn());
+jest.mock("@/components/prize/prize-notifications", () => ({
+  __esModule: true,
+  default: () => <p>Prize notifications</p>,
+}));
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: jest.fn() }),
 }));
@@ -75,6 +79,8 @@ describe("Prizes page", () => {
     respond([]);
     await renderPage();
     expect(screen.getByText(/^No prizes yet/)).toBeInTheDocument();
+    // Offered before a win, which is when it's useful.
+    expect(screen.getByText("Prize notifications")).toBeInTheDocument();
   });
 
   it("throws to the error boundary when the request fails", async () => {

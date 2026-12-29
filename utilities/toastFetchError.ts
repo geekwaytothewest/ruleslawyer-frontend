@@ -265,6 +265,19 @@ export async function toastCheckinError(res: Response) {
   );
 }
 
+/**
+ * Surface a failure to turn push notifications on or off: the server's refusal,
+ * or no response when the browser or the connection failed.
+ */
+export function toastNotificationsError(title: string, res?: Response) {
+  toastError(
+    title,
+    res?.status === 401
+      ? NOT_AUTHENTICATED
+      : "Something went wrong changing your notifications. Please try again."
+  );
+}
+
 /** Surface a transport-level failure during a kiosk check-in. */
 export function toastCheckinNetworkError() {
   toastError(

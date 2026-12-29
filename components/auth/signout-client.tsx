@@ -2,11 +2,13 @@
 
 import { SimpleTooltip } from "@/components/ui/simple-tooltip";
 import { clearAllPlayDrafts } from "@/utilities/playDraft";
+import { forgetPushSubscription } from "@/utilities/push";
 import { VscSignOut } from "react-icons/vsc";
 
 export function SignOut({ collapsed = false }: { collapsed?: boolean }) {
-  const signOut = () => {
+  const signOut = async () => {
     clearAllPlayDrafts();
+    await forgetPushSubscription();
     window.location.href = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/auth/logout`;
   };
 
