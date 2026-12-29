@@ -87,40 +87,6 @@ export default function SideBar({
         </button>
       </div>
       <div ref={navRef}>
-        {privilegedOrgNonKioskCount === 1 &&
-          !permissions.user?.data?.superAdmin && (
-            <Link className="group"
-              aria-label={permissions.organizations.data[0].organization.name}
-              href={`/dashboard/organization/${permissions.organizations.data[0].organizationId}`}
-            >
-              <div
-                className={clsx(
-                  "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
-                  {
-                    "bg-transparent": pathname.startsWith(`/dashboard/organization`) && !pathname.includes(`/conventions`) && !pathname.includes(`/games`) && !pathname.includes(`/collection`),
-                  },
-                  {
-                    "bg-gwgreen text-gwdarkblue border-right-2": !pathname.startsWith(`/dashboard/organization`) || pathname.includes(`/conventions`) || pathname.includes(`/games`) || pathname.includes(`/collection`),
-                  }
-                )}
-              >
-                <FaBuildingFlag
-                  className={clsx(
-                    "text-4xl mx-auto",
-                    !collapsed && "mb-2",
-                    {
-                      "text-gwgreen group-hover:text-gwdarkblue": pathname.startsWith(`/dashboard/organization`) && !pathname.includes(`/conventions`) && !pathname.includes(`/games`) && !pathname.includes(`/collection`),
-                    },
-                    {
-                      "text-gwdarkblue": !pathname.startsWith(`/dashboard/organization`) || pathname.includes(`/conventions`) || pathname.includes(`/games`) || pathname.includes(`/collection`),
-                    }
-                  )}
-                />
-
-                {!collapsed && permissions.organizations.data[0].organization.name}
-              </div>
-            </Link>
-          )}
         {(privilegedOrgNonKioskCount > 1 ||
           permissions.user?.data?.superAdmin) && (
           <Link className="group" aria-label="Organizations" href="/dashboard/organizations">
@@ -157,6 +123,39 @@ export default function SideBar({
               />
 
               {!collapsed && "Organizations"}
+            </div>
+          </Link>
+        )}
+        {privilegedOrgNonKioskCount === 1 && (
+          <Link className="group"
+            aria-label={permissions.organizations.data[0].organization.name}
+            href={`/dashboard/organization/${permissions.organizations.data[0].organizationId}`}
+          >
+            <div
+              className={clsx(
+                "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
+                {
+                  "bg-transparent": pathname.startsWith(`/dashboard/organization`) && !pathname.includes(`/conventions`) && !pathname.includes(`/games`) && !pathname.includes(`/collection`),
+                },
+                {
+                  "bg-gwgreen text-gwdarkblue border-right-2": !pathname.startsWith(`/dashboard/organization`) || pathname.includes(`/conventions`) || pathname.includes(`/games`) || pathname.includes(`/collection`),
+                }
+              )}
+            >
+              <FaBuildingFlag
+                className={clsx(
+                  "text-4xl mx-auto",
+                  !collapsed && "mb-2",
+                  {
+                    "text-gwgreen group-hover:text-gwdarkblue": pathname.startsWith(`/dashboard/organization`) && !pathname.includes(`/conventions`) && !pathname.includes(`/games`) && !pathname.includes(`/collection`),
+                  },
+                  {
+                    "text-gwdarkblue": !pathname.startsWith(`/dashboard/organization`) || pathname.includes(`/conventions`) || pathname.includes(`/games`) || pathname.includes(`/collection`),
+                  }
+                )}
+              />
+
+              {!collapsed && permissions.organizations.data[0].organization.name}
             </div>
           </Link>
         )}
