@@ -205,8 +205,57 @@ describe("CopyModal — permissions", () => {
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
   });
 
-  it("shows the Winnable checkbox only when the collection allows winning", async () => {
+  describe("in a collection that allows winning", () => {
+    beforeEach(() => {
+      mockPermissions({ superAdmin: true });
+      fetchMock.mockImplementation(async (_method: string, url: string) => ({
+        ok: true,
+        json: async () =>
+          url.includes("/collections")
+            ? [
+                { id: 3, name: "Main", allowWinning: true },
+                { id: 4, name: "Library", allowWinning: false },
+              ]
+            : [],
+      }));
+    });
+    const saved = (method: string) =>
+      fetchMock.mock.calls.find(([m]) => m === method)?.[2];
+
+    it("can mark a copy winnable when it comes without its collection", async () => {
+      render(<CopyModal copyIn={makeCopy({ collection: undefined })} disclosure={openDisclosure()} />);
+
+      await userEvent.click(await screen.findByLabelText("Winnable"));
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(saved("PUT")).toMatchObject({ collectionId: 3, winnable: true });
+    });
+
+    it("starts a new copy winnable to match the chosen collection", async () => {
+      render(<CopyModal organizationId={7} disclosure={openDisclosure()} />);
+      const choose = async (name: string) => {
+        await userEvent.click(await screen.findByRole("button", { name: /Collection/ }));
+        await userEvent.click(await screen.findByRole("option", { name }));
+      };
+
+      await choose("Main");
+      expect(await screen.findByLabelText("Winnable")).toBeChecked();
+      await choose("Library");
+      expect(screen.queryByLabelText("Winnable")).not.toBeInTheDocument();
+    });
+  });
+
+  it("hides the Winnable checkbox when the collection doesn't allow winning", async () => {
     mockPermissions({ superAdmin: true });
+    render(<CopyModal copyIn={makeCopy()} disclosure={openDisclosure()} />);
+
+    await screen.findByText("Catan (A-1)");
+    expect(screen.queryByLabelText("Winnable")).not.toBeInTheDocument();
+  });
+
+  it("goes by the copy's own collection when the list can't be loaded", async () => {
+    mockPermissions({ superAdmin: true });
+    fetchMock.mockRejectedValue(new Error("offline"));
     render(
       <CopyModal
         copyIn={makeCopy({
