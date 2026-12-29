@@ -85,8 +85,6 @@ async function KioskCheckin({ con }: { con?: string | string[] }) {
       <Auth0Provider>
         <CheckinForm conventionId={convention.id} />
       </Auth0Provider>
-
-      <p>Enter your Play and Win plays and view the game library status at Geekway.</p>
     </>
   );
 }
