@@ -11,6 +11,7 @@ import {
   toastPlaySubmitError,
   toastLinkUserError,
   toastDrawError,
+  toastNothingSynced,
 } from "@/utilities/toastFetchError";
 
 jest.mock("@heroui/react", () => ({ toast: jest.fn() }));
@@ -291,5 +292,17 @@ describe("toastDrawError", () => {
   ])("explains a %s under the given title", async (status, message, description) => {
     await toastDrawError("Unable to draw", res(status, message && JSON.stringify({ message })));
     expect(lastToast()).toEqual({ title: "Unable to draw", description, variant: "danger" });
+  });
+});
+
+describe("toastNothingSynced", () => {
+  it("says the game wasn't updated", () => {
+    toastNothingSynced();
+    expect(lastToast()).toEqual({
+      title: "Nothing synced",
+      description:
+        "The game wasn't updated. Check that it still exists and has a BoardGameGeek ID saved.",
+      variant: "danger",
+    });
   });
 });

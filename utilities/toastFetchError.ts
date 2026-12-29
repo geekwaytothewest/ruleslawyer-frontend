@@ -153,13 +153,13 @@ export async function toastSyncError(res: Response) {
 }
 
 /**
- * Surface a "Sync with BoardGameGeek" that succeeded but had nothing to save,
- * so the game is unchanged.
+ * Surface a "Sync with BoardGameGeek" that succeeded without doing anything: the
+ * game, or its BoardGameGeek ID, was removed since it was opened.
  */
 export function toastNothingSynced() {
   toastError(
     "Nothing synced",
-    "No details came back from BoardGameGeek. Check the BoardGameGeek ID and try again."
+    "The game wasn't updated. Check that it still exists and has a BoardGameGeek ID saved."
   );
 }
 
