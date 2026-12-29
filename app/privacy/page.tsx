@@ -31,6 +31,7 @@ export default function PrivacyPage() {
       <p>We keep a separate record for each convention you attend. We don&apos;t store payment card details.</p>
       <h3 className="font-bold">Your account</h3>
       <p>If you sign in, we store basic account details, such as your name, email address, and sign-in ID, along with your linked badges and any staff or volunteer roles. Auth0 handles sign-in, so we don&apos;t store your password.</p>
+      <p>If you turn on prize notifications, we also store the address your browser gives us for sending them to that device, until you turn them off or the address stops working.</p>
       <h3 className="font-bold">Your games</h3>
       <p>We keep records of your library checkouts, Play & Win activity (such as games played, who you played with, ratings, and prize interest), and prizes you win. Someone else at your table may enter Play & Win information for you.</p>
       <h3 className="font-bold">Technical information</h3>
@@ -51,7 +52,7 @@ export default function PrivacyPage() {
         <li><strong>Other attendees:</strong> People entering a Play & Win game can search for players by badge name or badge number. They can see basic badge details, such as badge name, number, and pronouns. People you played with can see that you were part of the game.</li>
         <li><strong>Staff and volunteers:</strong> What they see depends on their role. Convention administrators can see full attendee records, including legal names and email addresses. Library and Play & Win volunteers can see what they need for checkouts and plays.</li>
         <li><strong>People at the convention:</strong> Your badge shows your badge details. Labels on Play & Win prizes can show the winner&apos;s name.</li>
-        <li><strong>Service providers:</strong> Amazon Web Services hosts the system and its database in the United States. Auth0 handles sign-in. Tabletop.Events provides registration data.</li>
+        <li><strong>Service providers:</strong> Amazon Web Services hosts the system and its database in the United States. Auth0 handles sign-in. Tabletop.Events provides registration data. If you turn on prize notifications, your browser&apos;s maker (such as Apple, Google, Microsoft, or Mozilla) delivers them, encrypted so that it can&apos;t read them.</li>
       </ul>
       <p>We get game details from BoardGameGeek, but we don&apos;t send it your personal information.</p>
       <p>We may also share information if the law requires it, or when necessary to protect someone&apos;s safety.</p>
