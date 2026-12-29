@@ -12,6 +12,7 @@ export default async function Organizations() {
     // "me" is the signed-in user (see the badges page).
     const respPerm = await backendFetch("GET", "/userOrgPerm/me");
     orgs = await respPerm.json();
+    orgs.sort((a, b) => a.organization.name.localeCompare(b.organization.name));
   }
 
   return (

@@ -37,6 +37,26 @@ describe("Organizations", () => {
     );
   });
 
+  it("lists organizations alphabetically, ignoring case", async () => {
+    getSession.mockResolvedValue({ user: { email: "u@test.dev" } });
+    fetchMock.mockResolvedValue({
+      json: async () =>
+        ["Zebra", "apple", "Mango", "Banana"].map((name, i) => ({
+          organizationId: i + 1,
+          organization: { name },
+        })),
+    });
+
+    render(await Organizations());
+
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "apple",
+      "Banana",
+      "Mango",
+      "Zebra",
+    ]);
+  });
+
   it("fetches and lists nothing without a session", async () => {
     getSession.mockResolvedValue(null);
 
