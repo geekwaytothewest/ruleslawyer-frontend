@@ -516,6 +516,25 @@ export interface DrawWin {
  */
 export type DrawType = "PLAY_AND_WIN" | "DOOR_PRIZES";
 
+/**
+ * PrizeEntity — `/user/:id/prizes`: a copy one of the user's badges won. Only
+ * certified draws are included, most recently certified first.
+ */
+export interface Prize {
+  id: number;
+  draw: { type: DrawType; certifiedAt: string };
+  copy: {
+    id: number;
+    barcodeLabel: string;
+    game: Game;
+    collection: { id: number; name: string };
+  };
+  attendee: {
+    badgeNumber: string;
+    convention: { id: number; name: string };
+  };
+}
+
 /** Winners are provisional until certifiedAt is set; voidedAt means redrawn. */
 export interface Draw {
   id: number;
