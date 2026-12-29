@@ -87,7 +87,7 @@ export default function SideBar({
         </button>
       </div>
       <div ref={navRef}>
-        {(privilegedOrgNonKioskCount > 1 ||
+        {(privilegedOrgNonKioskCount > 1 &&
           permissions.user?.data?.superAdmin) && (
           <Link className="group" aria-label="Organizations" href="/dashboard/organizations">
             <div
