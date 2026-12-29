@@ -254,4 +254,36 @@ describe("ConventionTypeModal", () => {
     expect(disclosure.onClose).toHaveBeenCalledTimes(1);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["rejected", async () => ({ ok: false, status: 500 }), toastSaveErrorMock],
+    ["unsendable", () => Promise.reject(new Error("offline")), toastNetworkErrorMock],
+  ])("reports a %s new convention type and stays open", async (_, respond, toastMock) => {
+    fetchMock.mockImplementation(respond);
+    const disclosure = openDisclosure();
+    const onSaved = jest.fn();
+    render(<ConventionTypeModal organizationId={7} disclosure={disclosure} onSaved={onSaved} />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(toastMock).toHaveBeenCalledTimes(1));
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(disclosure.onClose).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["shows Save to", 7, 1],
+    ["hides Save from an admin of another organization than", 8, 0],
+  ])("%s the convention type's organization admin", async (_, organizationId, count) => {
+    mockPermissions({ orgAdmin: [{ organizationId, admin: true }] });
+    render(
+      <ConventionTypeModal
+        conventionTypeIn={makeConventionType()}
+        organizationId={7}
+        disclosure={openDisclosure()}
+      />
+    );
+    await screen.findByText("Convention Type Editor - Annual Con");
+    expect(screen.queryAllByRole("button", { name: "Save" })).toHaveLength(count);
+  });
 });

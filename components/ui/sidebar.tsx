@@ -96,12 +96,12 @@ export default function SideBar({
                 {
                   "bg-transparent": pathname?.startsWith(
                     "/dashboard/organization"
-                  ),
+                  ) && privilegedOrgNonKioskCount > 1,
                 },
                 {
                   "bg-gwgreen text-gwdarkblue border-right-2": !pathname?.startsWith(
                     "/dashboard/organization"
-                  ),
+                  ) && privilegedOrgNonKioskCount > 1,
                 }
               )}
             >
@@ -112,12 +112,12 @@ export default function SideBar({
                   {
                     "text-gwgreen group-hover:text-gwdarkblue": pathname?.startsWith(
                       `/dashboard/organization`
-                    ),
+                    ) && privilegedOrgNonKioskCount > 1,
                   },
                   {
                     "text-gwdarkblue": !pathname?.startsWith(
                       `/dashboard/organization`
-                    ),
+                    ) && privilegedOrgNonKioskCount > 1,
                   }
                 )}
               />

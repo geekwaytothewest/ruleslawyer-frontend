@@ -33,4 +33,9 @@ describe("FloatingActions", () => {
     expect(onImport).toHaveBeenCalledTimes(1);
     expect(onCreate).not.toHaveBeenCalled();
   });
+
+  it("renders nothing without actions", () => {
+    const { container } = render(<FloatingActions actions={[]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
 });

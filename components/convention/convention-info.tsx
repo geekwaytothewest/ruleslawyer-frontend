@@ -142,10 +142,14 @@ export default function ConventionInfo(props: ConventionInfoProps) {
   }, [collections, convention]);
 
   const onModalClose = () => {
+    // The select starts empty each time it opens, so forget the last choice.
+    setCollectionIdToAttach(null);
     mutate();
   };
 
   const onSave = () => {
+    if (collectionIdToAttach === null) return;
+
     frontendFetch(
       "POST",
       "/con/" + id + "/conventionCollection/" + collectionIdToAttach,
@@ -473,7 +477,11 @@ export default function ConventionInfo(props: ConventionInfoProps) {
                       </SimpleSelect>
                     </Modal.Body>
                     <Modal.Footer>
-                      <Button variant="primary" type="submit">
+                      <Button
+                        variant="primary"
+                        type="submit"
+                        isDisabled={collectionIdToAttach === null}
+                      >
                         Attach
                       </Button>
                       <Button variant="secondary" onPress={onClose}>

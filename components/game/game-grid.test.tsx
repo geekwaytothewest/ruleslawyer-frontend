@@ -1,14 +1,19 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import GameGrid from "@/components/game/game-grid";
 import frontendFetch from "@/utilities/frontendFetch";
 import usePermissions from "@/utilities/swr/usePermissions";
+import { toastNetworkError, toastSaveError } from "@/utilities/toastFetchError";
 
 jest.mock("@/utilities/swr/useAuth", () => ({
   useAuth: () => ({ data: { token: "tok", user: { email: "u@test.dev" } } }),
 }));
 jest.mock("@/utilities/frontendFetch", () => jest.fn());
 jest.mock("@/utilities/swr/usePermissions");
+jest.mock("@/utilities/toastFetchError", () => ({
+  toastNetworkError: jest.fn(),
+  toastSaveError: jest.fn(),
+}));
 // GameCard and CopyModal are exercised by their own suites; stub them here so
 // GameGrid is tested in isolation.
 jest.mock("@/components/game/game-card", () => ({
@@ -282,5 +287,143 @@ describe("GameGrid — refresh on modal close", () => {
     await userEvent.click(cards[0]);
 
     await waitFor(() => expect(screen.getAllByTestId("game-card")).toHaveLength(1));
+  });
+});
+
+describe("GameGrid — page size and refresh", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    mockPermissions();
+    mockGamesResponse({ data: [{ id: 1 }], total: 1, totalPages: 1 });
+  });
+
+  it("re-fetches with the chosen number of results", async () => {
+    render(<GameGrid organizationId={7} />);
+
+    await userEvent.click(await screen.findByRole("button", { name: /Max Results/ }));
+    await userEvent.click(await screen.findByRole("option", { name: "500 Games" }));
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        "GET",
+        "/game/withCopies?orgId=7&limit=500&page=1&filter=",
+        null,
+        "tok"
+      )
+    );
+    expect(await screen.findByTestId("game-card")).toBeInTheDocument();
+  });
+
+  it("refreshes itself every minute", async () => {
+    jest.useFakeTimers();
+    try {
+      render(<GameGrid organizationId={7} />);
+      await act(async () => {});
+      expect(screen.getAllByTestId("game-card")).toHaveLength(1);
+
+      mockGamesResponse({ data: [{ id: 1 }, { id: 2 }], total: 2, totalPages: 1 });
+      await act(async () => jest.advanceTimersByTime(59_000));
+      expect(screen.getAllByTestId("game-card")).toHaveLength(1);
+      await act(async () => jest.advanceTimersByTime(1_000));
+      expect(screen.getAllByTestId("game-card")).toHaveLength(2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("shows the collection's name as a header when asked to", async () => {
+    fetchMock.mockImplementation(async (_method: string, url: string) => ({
+      json: async () =>
+        url.includes("/copiesByGames")
+          ? { name: "Main Library", games: [] }
+          : { id: 3, organizationId: 9 },
+    }));
+    render(<GameGrid collectionId={3} showHeader />);
+    expect(
+      await screen.findByRole("heading", { name: "Collection: Main Library" })
+    ).toBeInTheDocument();
+  });
+});
+
+describe("GameGrid — plays export", () => {
+  /** Catch the download, which jsdom can't perform, and report what was saved. */
+  function captureDownload() {
+    const saved: { name: string; href: string; blob: Blob }[] = [];
+    let blob: Blob;
+    URL.createObjectURL = jest.fn((source: Blob) => {
+      blob = source;
+      return "blob:export";
+    }) as typeof URL.createObjectURL;
+    URL.revokeObjectURL = jest.fn();
+    jest
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        saved.push({ name: this.download, href: this.href, blob });
+      });
+    return saved;
+  }
+
+  const { createObjectURL, revokeObjectURL } = URL;
+  afterEach(() => {
+    jest.restoreAllMocks();
+    Object.assign(URL, { createObjectURL, revokeObjectURL });
+  });
+
+  /** Render as an admin and press export, answering it with `response`. */
+  async function exportPlays(response: () => Promise<unknown>) {
+    fetchMock.mockReset();
+    jest.mocked(toastSaveError).mockClear();
+    jest.mocked(toastNetworkError).mockClear();
+    mockPermissions({ superAdmin: true });
+    fetchMock.mockImplementation((_method: string, url: string) => {
+      if (url.includes("/exportPlays")) return response();
+      return Promise.resolve({
+        json: async () =>
+          url.includes("/copiesByGames")
+            ? { name: "Main", games: [{ id: 1 }], total: 1, totalPages: 1 }
+            : { id: 3, name: "Main", organizationId: 9 },
+      });
+    });
+    render(<GameGrid collectionId={3} />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Export Collection Plays" })
+    );
+  }
+
+  it.each([
+    ["Main", "Main-plays.csv"],
+    [undefined, "collection-plays.csv"],
+  ])("downloads the plays of a collection named %s as %s", async (collectionName, name) => {
+    const saved = captureDownload();
+    await exportPlays(async () => ({
+      ok: true,
+      json: async () => ({ csvText: "game,plays", collectionName }),
+    }));
+
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toMatchObject({ name, href: "blob:export" });
+    expect(saved[0].blob.type).toBe("text/csv");
+    expect(saved[0].blob.size).toBe("game,plays".length);
+    expect(fetchMock).toHaveBeenCalledWith("GET", "/collection/3/exportPlays", null, "tok");
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:export");
+  });
+
+  it("reports a refused export without downloading anything", async () => {
+    const saved = captureDownload();
+    const response = { ok: false, status: 403 };
+    await exportPlays(async () => response);
+
+    await waitFor(() => expect(toastSaveError).toHaveBeenCalledWith(response));
+    await act(async () => {});
+    expect(toastNetworkError).not.toHaveBeenCalled();
+    expect(saved).toEqual([]);
+  });
+
+  it("reports a network failure", async () => {
+    const saved = captureDownload();
+    await exportPlays(() => Promise.reject(new Error("offline")));
+
+    await waitFor(() => expect(toastNetworkError).toHaveBeenCalledTimes(1));
+    expect(saved).toEqual([]);
   });
 });

@@ -4,6 +4,7 @@ import { useDisclosure } from "@/utilities/useDisclosure";
 import UserModal from "@/components/user/user-modal";
 import frontendFetch from "@/utilities/frontendFetch";
 import usePermissions from "@/utilities/swr/usePermissions";
+import { toastNetworkError, toastSaveError } from "@/utilities/toastFetchError";
 import type { UserPermissionRow } from "@/types/models";
 
 jest.mock("@/utilities/swr/useAuth", () => ({
@@ -11,6 +12,10 @@ jest.mock("@/utilities/swr/useAuth", () => ({
 }));
 jest.mock("@/utilities/frontendFetch", () => jest.fn());
 jest.mock("@/utilities/swr/usePermissions");
+jest.mock("@/utilities/toastFetchError", () => ({
+  toastNetworkError: jest.fn(),
+  toastSaveError: jest.fn(),
+}));
 // Keep real heroui components, but stub addToast so no ToastProvider is needed.
 jest.mock("@heroui/react", () => ({
   ...jest.requireActual("@heroui/react"),
@@ -264,5 +269,120 @@ describe("UserModal — failures & permissions", () => {
     );
     await screen.findByText("User Editor - Ada Lovelace");
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+  });
+});
+
+describe("UserModal — reporting failed saves", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    jest.mocked(toastSaveError).mockClear();
+    jest.mocked(toastNetworkError).mockClear();
+    mockPermissions({ superAdmin: true });
+  });
+
+  const saves = [
+    ["editing an organization user", { userType: "organization", userIn: makeUser() }],
+    ["adding an organization user", { userType: "organization", organizationId: 7 }],
+    ["editing a convention user", { userType: "convention", userIn: makeUser() }],
+    ["adding a convention user", { userType: "convention", conventionId: 3 }],
+  ] as const;
+
+  async function save(props: (typeof saves)[number][1]) {
+    const { disclosure, onClose } = openDisclosure();
+    const onSaved = jest.fn();
+    render(<UserModal {...props} disclosure={disclosure} onSaved={onSaved} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+    return { onClose, onSaved };
+  }
+
+  it.each(saves)("reports a rejection when %s, and stays open", async (_name, props) => {
+    const response = { ok: false, status: 403 };
+    fetchMock.mockResolvedValue(response);
+    const { onClose, onSaved } = await save(props);
+
+    await waitFor(() => expect(toastSaveError).toHaveBeenCalledWith(response));
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it.each(saves)("reports a network failure when %s, and stays open", async (_name, props) => {
+    fetchMock.mockRejectedValue(new Error("offline"));
+    const { onClose, onSaved } = await save(props);
+
+    await waitFor(() => expect(toastNetworkError).toHaveBeenCalledTimes(1));
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it.each(saves)("closes once saved when %s", async (_name, props) => {
+    fetchMock.mockResolvedValue({ ok: true });
+    const { onClose, onSaved } = await save(props);
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("UserModal — organization admins", () => {
+  function mockOrgAdmin(organizationId: number, admin = true) {
+    usePermissionsMock.mockReturnValue({
+      permissions: {
+        user: { data: { superAdmin: false } },
+        organizations: { data: [{ organizationId, admin }] },
+        conventions: { data: [] },
+      },
+      isLoading: false,
+      isError: {},
+    });
+  }
+
+  const canSave = () => screen.queryByRole("button", { name: "Save" }) !== null;
+
+  it.each([
+    ["an admin of the user's organization", 7, true, true],
+    ["a non-admin of it", 7, false, false],
+    ["an admin of another organization", 8, true, false],
+  ])("editing, as %s", async (_who, organizationId, admin, expected) => {
+    mockOrgAdmin(organizationId, admin);
+    render(
+      <UserModal userIn={makeUser()} disclosure={openDisclosure().disclosure} userType="organization" />
+    );
+    await screen.findByText("User Editor - Ada Lovelace");
+    expect(canSave()).toBe(expected);
+  });
+
+  it.each([
+    ["an admin of the organization", 7, true, true],
+    ["a non-admin of it", 7, false, false],
+    ["an admin of another organization", 8, true, false],
+  ])("adding, as %s", async (_who, organizationId, admin, expected) => {
+    mockOrgAdmin(organizationId, admin);
+    render(
+      <UserModal organizationId={7} disclosure={openDisclosure().disclosure} userType="organization" />
+    );
+    await screen.findByText("User Editor - New User");
+    expect(canSave()).toBe(expected);
+  });
+
+  it("stays read-only when the viewer has no loaded permission record", async () => {
+    usePermissionsMock.mockReturnValue({
+      permissions: { user: { data: null }, organizations: {}, conventions: {} },
+      isLoading: false,
+      isError: {},
+    });
+    render(
+      <UserModal userIn={makeUser()} disclosure={openDisclosure().disclosure} userType="organization" />
+    );
+    await screen.findByText("User Editor - Ada Lovelace");
+    expect(canSave()).toBe(false);
+  });
+
+  it("renders nothing while closed", () => {
+    mockOrgAdmin(7);
+    const disclosure = { ...openDisclosure().disclosure, isOpen: false };
+    const { container } = render(
+      <UserModal userIn={makeUser()} disclosure={disclosure} userType="organization" />
+    );
+    expect(container).toBeEmptyDOMElement();
   });
 });

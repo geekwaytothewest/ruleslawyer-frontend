@@ -51,12 +51,11 @@ function makeGame(over: Partial<GameWithCopies> = {}): GameWithCopies {
 describe("GameCard — readOnly access logic", () => {
   beforeEach(() => usePermissionsMock.mockReset());
 
-  it("labels the card 'View' for an archived game even for an admin", async () => {
+  it("isn't a button for an archived game, even for an admin", async () => {
     mockPermissions({ superAdmin: true });
     render(<GameCard gameIn={makeGame()} gameId={1} archived />);
-    expect(
-      await screen.findByRole("button", { name: "View Catan" })
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Catan")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("labels the card 'Edit' for a super admin", async () => {
@@ -75,12 +74,11 @@ describe("GameCard — readOnly access logic", () => {
     ).toBeInTheDocument();
   });
 
-  it("labels the card 'View' for a non-admin of the game's organization", async () => {
+  it("isn't a button for a non-admin of the game's organization", async () => {
     mockPermissions({ orgAdmin: [{ organizationId: 7, admin: false }] });
     render(<GameCard gameIn={makeGame({ organizationId: 7 })} gameId={1} />);
-    expect(
-      await screen.findByRole("button", { name: "View Catan" })
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Catan")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });
 
@@ -174,5 +172,59 @@ describe("GameCard — refresh on modal close", () => {
     fireEvent.click(screen.getByText("close modal"));
 
     expect(await screen.findByText("Azul")).toBeInTheDocument();
+  });
+});
+
+describe("GameCard — without a game handed down", () => {
+  const fetchMock = frontendFetch as jest.Mock;
+  beforeEach(() => {
+    fetchMock.mockReset();
+    mockPermissions({ superAdmin: true });
+  });
+
+  it("loads the game by id", async () => {
+    fetchMock.mockResolvedValue({ json: async () => makeGame({ id: 8, name: "Azul" }) });
+    render(<GameCard gameId={8} />);
+
+    expect(await screen.findByRole("button", { name: "Edit Azul" })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith("GET", "/game/8", null, "tok");
+  });
+
+  it("shows nothing when there is no such game", async () => {
+    fetchMock.mockResolvedValue({ json: async () => null });
+    const { container } = render(<GameCard gameId={8} />);
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
+  });
+});
+
+describe("GameCard — opening", () => {
+  beforeEach(() => jest.spyOn(window, "alert").mockImplementation(() => {}));
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each(["Enter", " "])("opens the editor with the %j key", async (key) => {
+    mockPermissions({ superAdmin: true });
+    render(<GameCard gameIn={makeGame()} gameId={1} />);
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Edit Catan" }), { key });
+    expect(screen.getByText("close modal")).toBeInTheDocument();
+  });
+
+  it("ignores other keys, and keys pressed in something inside the card", async () => {
+    mockPermissions({ superAdmin: true });
+    render(<GameCard gameIn={makeGame()} gameId={1} />);
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Edit Catan" }), { key: "a" });
+    fireEvent.keyDown(screen.getByText("Catan"), { key: "Enter" });
+    expect(screen.queryByText("close modal")).not.toBeInTheDocument();
+  });
+
+  it("does nothing, popups included, for a read-only viewer", async () => {
+    usePermissionsMock.mockReturnValue({
+      permissions: { user: {}, organizations: { data: [] }, conventions: { data: [] } },
+    });
+    render(<GameCard gameIn={makeGame()} gameId={1} />);
+    const name = await screen.findByText("Catan");
+    fireEvent.click(name);
+    fireEvent.keyDown(name, { key: "Enter" });
+    expect(window.alert).not.toHaveBeenCalled();
+    expect(screen.queryByText("close modal")).not.toBeInTheDocument();
   });
 });

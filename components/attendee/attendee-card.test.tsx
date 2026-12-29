@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AttendeeCard from "@/components/attendee/attendee-card";
+import frontendFetch from "@/utilities/frontendFetch";
 import usePermissions from "@/utilities/swr/usePermissions";
 import type { Attendee } from "@/types/models";
 
@@ -13,7 +14,11 @@ jest.mock("@/utilities/swr/usePermissions");
 // `isOpen &&`, so a stubbed modal only appears once its disclosure opens.
 jest.mock("@/components/attendee/attendee-modal", () => ({
   __esModule: true,
-  default: () => <div data-testid="edit-modal" />,
+  default: ({ onSaved }: { onSaved: (updated: { badgeName: string }) => void }) => (
+    <div data-testid="edit-modal">
+      <button onClick={() => onSaved({ badgeName: "Grace Hopper" })}>save as Grace</button>
+    </div>
+  ),
 }));
 jest.mock("@/components/attendee/atttendee-transfer-badge-modal", () => ({
   __esModule: true,
@@ -179,5 +184,32 @@ describe("AttendeeCard — rendering & modal wiring", () => {
     );
 
     expect(await screen.findByTestId("lost-modal")).toBeInTheDocument();
+  });
+});
+
+describe("AttendeeCard — saving", () => {
+  const fetchMock = frontendFetch as jest.Mock;
+  beforeEach(() => fetchMock.mockReset());
+
+  it("shows saved changes without reloading", async () => {
+    mockPermissions({ superAdmin: true });
+    renderCard();
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Ada Lovelace" }));
+    await userEvent.click(screen.getByText("save as Grace"));
+
+    expect(screen.getByText("Grace Hopper")).toBeInTheDocument();
+    // What wasn't edited is kept.
+    expect(screen.getByText("ada@test.dev")).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("offers no actions while the viewer's permissions are unknown", async () => {
+    usePermissionsMock.mockReturnValue({
+      permissions: { user: {}, organizations: { data: [] }, conventions: { data: [] } },
+      isLoading: false,
+    });
+    renderCard();
+    await screen.findByText("Ada Lovelace");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

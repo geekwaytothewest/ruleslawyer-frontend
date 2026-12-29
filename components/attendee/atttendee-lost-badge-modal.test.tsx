@@ -19,12 +19,15 @@ jest.mock("@heroui/react", () => ({
 const fetchMock = frontendFetch as jest.Mock;
 const usePermissionsMock = usePermissions as jest.Mock;
 
-function mockPermissions(opts: { superAdmin?: boolean } = {}) {
+function mockPermissions(opts: {
+  superAdmin?: boolean;
+  conAdmin?: { conventionId: number; admin: boolean }[];
+} = {}) {
   usePermissionsMock.mockReturnValue({
     permissions: {
       user: { data: { superAdmin: opts.superAdmin ?? false } },
       organizations: { data: [] },
-      conventions: { data: [] },
+      conventions: { data: opts.conAdmin ?? [] },
     },
     isLoading: false,
     isError: {},
@@ -178,5 +181,32 @@ describe("AttendeeLostBadgeModal", () => {
     );
     await screen.findByText("Replace Badge - Ada Lovelace");
     expect(screen.queryByRole("button", { name: "Replace Badge" })).not.toBeInTheDocument();
+  });
+
+  it("renders nothing while closed", () => {
+    const { container } = render(
+      <AttendeeLostBadgeModal
+        attendeeIn={makeAttendee()}
+        disclosure={{ ...openDisclosure().disclosure, isOpen: false }}
+        conventionId={5}
+      />
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it.each([
+    ["shows", "this", 5, true],
+    ["hides", "another", 6, false],
+  ])("%s the action to an admin of %s convention", async (_, __, conventionId, shown) => {
+    mockPermissions({ conAdmin: [{ conventionId, admin: true }] });
+    render(
+      <AttendeeLostBadgeModal
+        attendeeIn={makeAttendee()}
+        disclosure={openDisclosure().disclosure}
+        conventionId={5}
+      />
+    );
+    await screen.findByText(/- Ada Lovelace$/);
+    expect(screen.queryAllByRole("button", { name: "Replace Badge" })).toHaveLength(shown ? 1 : 0);
   });
 });

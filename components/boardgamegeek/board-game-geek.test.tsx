@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import BoardGameGeek from "@/components/boardgamegeek/board-game-geek";
+import frontendFetch from "@/utilities/frontendFetch";
 import type { Game } from "@/types/models";
 
 // useAuth pulls in @auth0/nextjs-auth0, which doesn't resolve under jsdom, and
@@ -79,5 +80,38 @@ describe("BoardGameGeek", () => {
   it("omits the players row when no player counts are set", () => {
     render(<BoardGameGeek game={makeGame({ minPlayers: null, maxPlayers: null })} />);
     expect(screen.queryByLabelText(/players/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [{ minTime: 30, maxTime: 60 }, "30–60 minutes"],
+    [{ minTime: 45, maxTime: null }, "45 minutes"],
+    [{ minTime: null, maxTime: 90 }, "90 minutes"],
+  ])("shows the play time from %j", (times, label) => {
+    render(<BoardGameGeek game={makeGame(times)} />);
+    expect(screen.getByLabelText(label)).toBeInTheDocument();
+  });
+
+  it("loads the details when the game came without them", async () => {
+    (frontendFetch as jest.Mock).mockResolvedValue({
+      json: async () => makeGame({ id: 9, bggId: 13 }),
+    });
+    render(<BoardGameGeek game={{ id: 9, name: "Azul" } as Game} />);
+
+    expect(await screen.findByRole("link")).toHaveAttribute(
+      "href",
+      "https://boardgamegeek.com/boardgame/13"
+    );
+    expect(frontendFetch).toHaveBeenCalledWith("GET", "/game/9", null, "tok");
+  });
+
+  it("doesn't also open the card it sits in when the link is clicked", () => {
+    const onCardClick = jest.fn();
+    render(
+      <div onClick={onCardClick}>
+        <BoardGameGeek game={makeGame()} />
+      </div>
+    );
+    fireEvent.click(screen.getByRole("link"));
+    expect(onCardClick).not.toHaveBeenCalled();
   });
 });

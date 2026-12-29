@@ -152,6 +152,7 @@ describe("CopyModal — edit actions", () => {
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith("DELETE", "/copy/5", null, "tok")
     );
+    expect(confirmSpy).toHaveBeenCalledWith("Are you sure you want to delete this copy?");
     confirmSpy.mockRestore();
   });
 
@@ -363,5 +364,72 @@ describe("CopyModal — error handling", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
     await waitFor(() => expect(toastDeleteNetworkErrorMock).toHaveBeenCalledTimes(1));
     confirmSpy.mockRestore();
+  });
+});
+
+describe("CopyModal — creating", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    toastSaveErrorMock.mockReset();
+    toastNetworkErrorMock.mockReset();
+    mockPermissions({ superAdmin: true });
+  });
+
+  /** Fill in the form, picking `gameOption` from the games, and save. */
+  async function create(gameOption: string, save: () => Promise<unknown>) {
+    fetchMock.mockImplementation((method: string, url: string) => {
+      if (method === "POST") return save();
+      return Promise.resolve({
+        json: async () =>
+          url.includes("/autocomplete")
+            ? [{ id: 11, name: "Catan" }]
+            : [{ id: 3, name: "Main" }],
+      });
+    });
+    const disclosure = openDisclosure();
+    render(<CopyModal organizationId={7} disclosure={disclosure} />);
+
+    await userEvent.click(await screen.findByRole("button", { name: /Collection/ }));
+    await userEvent.click(await screen.findByRole("option", { name: "Main" }));
+    await userEvent.type(screen.getByPlaceholderText("Type to search..."), "Cat");
+    await userEvent.click(await screen.findByRole("option", { name: gameOption }));
+    if (gameOption === NEW_GAME) {
+      await userEvent.type(await screen.findByLabelText("New Game Name"), "Azul");
+    }
+    await userEvent.type(screen.getByLabelText("Barcode Label"), "A-9");
+    await userEvent.type(screen.getByLabelText("Barcode"), "009");
+    await userEvent.type(screen.getByLabelText("Comments"), "new");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    return disclosure.onClose;
+  }
+
+  const NEW_GAME = "--- NEW GAME ---";
+
+  it.each([
+    ["an existing game", "Catan", { connect: { id: 11 } }],
+    ["a new game", NEW_GAME, { create: { organizationId: 7, name: "Azul" } }],
+  ])("POSTs a copy of %s, then closes", async (_name, option, game) => {
+    const onClose = await create(option, async () => ({ ok: true }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "POST",
+      "/org/7/col/3/copy",
+      { winnable: false, barcodeLabel: "A-9", barcode: "009", comments: "new", game },
+      "tok"
+    );
+  });
+
+  it("reports a rejection and stays open", async () => {
+    const response = { ok: false, status: 409 };
+    const onClose = await create("Catan", async () => response);
+    await waitFor(() => expect(toastSaveErrorMock).toHaveBeenCalledWith(response));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("reports a network failure and stays open", async () => {
+    const onClose = await create("Catan", () => Promise.reject(new Error("offline")));
+    await waitFor(() => expect(toastNetworkErrorMock).toHaveBeenCalledTimes(1));
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

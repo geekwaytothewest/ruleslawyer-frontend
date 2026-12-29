@@ -904,4 +904,30 @@ describe("PlayEntryForm", () => {
     await waitFor(() => expect(toastNetworkError).toHaveBeenCalled());
     expect(screen.getByRole("button", { name: "Submit Play" })).toBeEnabled();
   });
+
+  it("says when everyone who matches is already at the table", async () => {
+    serve({
+      searches: {
+        ada: { attendees: [{ id: 7, badgeName: "Ada", badgeNumber: "7" }], tooBroad: false },
+      },
+    });
+    renderForm();
+    await userEvent.type(await screen.findByLabelText("Add a player"), "ada");
+    expect(
+      await screen.findByText("Everyone who matches is already listed.")
+    ).toBeInTheDocument();
+  });
+
+  it("says when a search fails", async () => {
+    serve();
+    const respond = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (method: string, url: string) =>
+      url.includes("/attendees?") ? json({}, 500) : respond(method, url)
+    );
+    renderForm();
+    await userEvent.type(await screen.findByLabelText("Add a player"), "grace");
+    expect(
+      await screen.findByText("Something went wrong searching. Please try again.")
+    ).toBeInTheDocument();
+  });
 });

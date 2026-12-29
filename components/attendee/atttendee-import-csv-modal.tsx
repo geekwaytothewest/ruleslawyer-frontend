@@ -59,6 +59,8 @@ export default function AttendeeImportCSVModal(props: AttendeeImportCSVModalProp
             return;
           }
           onClose();
+          // The server has only started the import; it finishes later.
+          alert("This may take some time. The job is running in the background.");
         })
         .catch(() => {
           toastNetworkError();
@@ -81,7 +83,6 @@ export default function AttendeeImportCSVModal(props: AttendeeImportCSVModalProp
               onSubmit={(e) => {
                 e.preventDefault();
                 onSave();
-                alert('This may take some time. The job is running in the background.')
               }}
             >
               <div>
@@ -96,7 +97,7 @@ export default function AttendeeImportCSVModal(props: AttendeeImportCSVModalProp
                     />
                 </Modal.Body>
                 <Modal.Footer>
-                  <Button variant="primary" type="submit">
+                  <Button variant="primary" type="submit" isDisabled={!importCSV}>
                     Import
                   </Button>
                   <Button variant="secondary" onPress={onClose}>

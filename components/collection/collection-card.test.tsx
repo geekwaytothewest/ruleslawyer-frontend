@@ -3,6 +3,12 @@ import userEvent from "@testing-library/user-event";
 import CollectionCard from "@/components/collection/collection-card";
 import frontendFetch from "@/utilities/frontendFetch";
 import usePermissions from "@/utilities/swr/usePermissions";
+import {
+  toastDeleteError,
+  toastDeleteNetworkError,
+  toastDetachError,
+  toastDetachNetworkError,
+} from "@/utilities/toastFetchError";
 import type { CollectionWithCount } from "@/types/models";
 
 jest.mock("@/utilities/swr/useAuth", () => ({
@@ -10,7 +16,19 @@ jest.mock("@/utilities/swr/useAuth", () => ({
 }));
 jest.mock("@/utilities/frontendFetch", () => jest.fn());
 jest.mock("@/utilities/swr/usePermissions");
-jest.mock("@/components/collection/collection-modal", () => ({ __esModule: true, default: () => null }));
+jest.mock("@/utilities/toastFetchError", () => ({
+  toastDeleteError: jest.fn(),
+  toastDeleteNetworkError: jest.fn(),
+  toastDetachError: jest.fn(),
+  toastDetachNetworkError: jest.fn(),
+}));
+// Stand-in for the edit modal: a button that closes it, as a save does.
+jest.mock("@/components/collection/collection-modal", () => ({
+  __esModule: true,
+  default: ({ disclosure }: { disclosure: { onClose: () => void } }) => (
+    <button onClick={disclosure.onClose}>close edit</button>
+  ),
+}));
 
 const fetchMock = frontendFetch as jest.Mock;
 const usePermissionsMock = usePermissions as jest.Mock;
@@ -169,5 +187,139 @@ describe("CollectionCard — admin actions", () => {
     );
     await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
     confirmSpy.mockRestore();
+  });
+});
+
+describe("CollectionCard — failed or cancelled actions", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    jest.clearAllMocks();
+    mockPermissions({ superAdmin: true });
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  async function press(action: string, confirmed = true) {
+    jest.spyOn(window, "confirm").mockReturnValue(confirmed);
+    const onDeleted = jest.fn();
+    render(
+      <CollectionCard collectionIn={makeCollection()} conventionId={4} onDeleted={onDeleted} />
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: `${action} Strategy Games` })
+    );
+    return onDeleted;
+  }
+
+  it.each([
+    ["Delete", toastDeleteError],
+    ["Detach", toastDetachError],
+  ])("%s: reports a rejection and keeps the card", async (action, toastError) => {
+    const response = { ok: false, status: 403 };
+    fetchMock.mockResolvedValue(response);
+    const onDeleted = await press(action);
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(response));
+    expect(onDeleted).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Delete", toastDeleteNetworkError],
+    ["Detach", toastDetachNetworkError],
+  ])("%s: reports a network failure and keeps the card", async (action, toastError) => {
+    fetchMock.mockRejectedValue(new Error("offline"));
+    const onDeleted = await press(action);
+    await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
+    expect(onDeleted).not.toHaveBeenCalled();
+  });
+
+  it.each(["Delete", "Detach"])("%s: does nothing unless confirmed", async (action) => {
+    const onDeleted = await press(action, false);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(onDeleted).not.toHaveBeenCalled();
+  });
+});
+
+describe("CollectionCard — who can edit", () => {
+  function mockRoles(
+    orgs: { organizationId: number; admin: boolean }[],
+    cons: { conventionId: number; admin: boolean }[] = [],
+    user: { superAdmin: boolean } | null = { superAdmin: false }
+  ) {
+    usePermissionsMock.mockReturnValue({
+      permissions: {
+        user: { data: user },
+        organizations: { data: orgs },
+        conventions: { data: cons },
+      },
+      isLoading: false,
+      isError: {},
+    });
+  }
+
+  const collection = makeCollection({ conventions: [{ conventionId: 4 }] as never });
+  const canEdit = () => screen.queryByRole("button", { name: /^Edit/ }) !== null;
+
+  it.each([
+    ["an admin of its organization", [{ organizationId: 7, admin: true }], [], true],
+    ["an admin of a convention using it", [], [{ conventionId: 4, admin: true }], true],
+    [
+      "a non-admin of both",
+      [{ organizationId: 7, admin: false }],
+      [{ conventionId: 4, admin: false }],
+      false,
+    ],
+    [
+      "an admin of others",
+      [{ organizationId: 8, admin: true }],
+      [{ conventionId: 5, admin: true }],
+      false,
+    ],
+  ])("%s", async (_who, orgs, cons, expected) => {
+    mockRoles(orgs, cons);
+    render(<CollectionCard collectionIn={collection} onDeleted={jest.fn()} />);
+    await screen.findByText("Strategy Games");
+    expect(canEdit()).toBe(expected);
+  });
+
+  it("is read-only without a loaded permission record", async () => {
+    mockRoles([{ organizationId: 7, admin: true }], [], null);
+    render(<CollectionCard collectionIn={collection} onDeleted={jest.fn()} />);
+    await screen.findByText("Strategy Games");
+    expect(canEdit()).toBe(false);
+  });
+
+  it.each([true, false])("goes by the parent's readOnly=%s over its own", async (readOnly) => {
+    // The opposite of what the parent says.
+    mockRoles([], [], { superAdmin: readOnly });
+    render(<CollectionCard collectionIn={collection} readOnly={readOnly} onDeleted={jest.fn()} />);
+    await screen.findByText("Strategy Games");
+    expect(canEdit()).toBe(!readOnly);
+    expect(usePermissionsMock).toHaveBeenCalledWith({ enabled: false });
+  });
+
+  it("holds back its contents while permissions load", () => {
+    usePermissionsMock.mockReturnValue({ permissions: {}, isLoading: true, isError: {} });
+    render(<CollectionCard collectionIn={collection} onDeleted={jest.fn()} />);
+    expect(screen.queryByText("Strategy Games")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+});
+
+describe("CollectionCard — refresh after an edit", () => {
+  it("re-fetches the collection when the edit modal closes", async () => {
+    fetchMock.mockReset();
+    mockPermissions({ superAdmin: true });
+    // An id of its own, as SWR's cache outlives a test.
+    fetchMock.mockResolvedValue({
+      json: async () => makeCollection({ id: 77, name: "Renamed Games" }),
+    });
+    render(<CollectionCard collectionIn={makeCollection({ id: 77 })} onDeleted={jest.fn()} />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Strategy Games" }));
+    await userEvent.click(await screen.findByText("close edit"));
+
+    expect(await screen.findByText("Renamed Games")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith("GET", "/collection/77", null, "tok");
+    expect(screen.queryByText("close edit")).not.toBeInTheDocument();
   });
 });

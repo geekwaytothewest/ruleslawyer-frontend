@@ -153,6 +153,17 @@ export async function toastSyncError(res: Response) {
 }
 
 /**
+ * Surface a "Sync with BoardGameGeek" that succeeded without doing anything: the
+ * game, or its BoardGameGeek ID, was removed since it was opened.
+ */
+export function toastNothingSynced() {
+  toastError(
+    "Nothing synced",
+    "The game wasn't updated. Check that it still exists and has a BoardGameGeek ID saved."
+  );
+}
+
+/**
  * Surface a failed link of a user account to an attendee, preferring the
  * server's reason for client errors (e.g. "ada@example.com is already linked
  * to badge #101 at this convention.").

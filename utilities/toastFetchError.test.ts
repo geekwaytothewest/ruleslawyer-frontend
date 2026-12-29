@@ -9,6 +9,9 @@ import {
   toastSyncError,
   toastRegistrationError,
   toastPlaySubmitError,
+  toastLinkUserError,
+  toastDrawError,
+  toastNothingSynced,
 } from "@/utilities/toastFetchError";
 
 jest.mock("@heroui/react", () => ({ toast: jest.fn() }));
@@ -258,6 +261,48 @@ describe("toastPlaySubmitError", () => {
       expect(lastToast().description).toBe(
         "Something went wrong saving your play."
       );
+    });
+  });
+});
+
+describe("toastLinkUserError", () => {
+  it.each([
+    [401, undefined, NOT_AUTHENTICATED],
+    [403, undefined, "You don't have permission to change who this badge belongs to."],
+    [409, "Ada is already linked to badge #101.", "Ada is already linked to badge #101."],
+    [400, undefined, "Something went wrong linking the user."],
+    [500, "column \"x\" does not exist", "Something went wrong linking the user."],
+  ])("explains a %s", async (status, message, description) => {
+    await toastLinkUserError(res(status, message && JSON.stringify({ message })));
+    expect(lastToast()).toEqual({
+      title: "Unable to link user",
+      description,
+      variant: "danger",
+    });
+  });
+});
+
+describe("toastDrawError", () => {
+  it.each([
+    [401, undefined, NOT_AUTHENTICATED],
+    [403, undefined, "You don't have permission to do this."],
+    [409, "The draw is already certified.", "The draw is already certified."],
+    [400, undefined, "Something went wrong with the draw."],
+    [500, "column \"x\" does not exist", "Something went wrong with the draw."],
+  ])("explains a %s under the given title", async (status, message, description) => {
+    await toastDrawError("Unable to draw", res(status, message && JSON.stringify({ message })));
+    expect(lastToast()).toEqual({ title: "Unable to draw", description, variant: "danger" });
+  });
+});
+
+describe("toastNothingSynced", () => {
+  it("says the game wasn't updated", () => {
+    toastNothingSynced();
+    expect(lastToast()).toEqual({
+      title: "Nothing synced",
+      description:
+        "The game wasn't updated. Check that it still exists and has a BoardGameGeek ID saved.",
+      variant: "danger",
     });
   });
 });

@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import DrawModal from "@/components/collection/draw-modal";
 import frontendFetch from "@/utilities/frontendFetch";
-import { toastDrawError } from "@/utilities/toastFetchError";
+import { toastDrawError, toastNetworkError } from "@/utilities/toastFetchError";
 import { downloadWinnersCsv, printWinnerLabels } from "@/utilities/drawExports";
 import { useDisclosure } from "@/utilities/useDisclosure";
 import type { Collection, Draw, DrawSummary } from "@/types/models";
@@ -83,6 +83,12 @@ function setup(
         : draws;
     return { ok: true, json: async () => body };
   });
+  renderModal(opts);
+}
+
+function renderModal(
+  opts: { archived?: boolean; conventionIds?: number[]; canCertify?: boolean } = {}
+) {
   const disclosure = {
     isOpen: true,
     onClose: jest.fn(),
@@ -104,6 +110,7 @@ describe("DrawModal", () => {
   beforeEach(() => {
     fetchMock.mockReset();
     (toastDrawError as jest.Mock).mockReset();
+    (toastNetworkError as jest.Mock).mockReset();
     jest.spyOn(window, "confirm").mockReturnValue(true);
   });
   afterEach(() => jest.restoreAllMocks());
@@ -419,5 +426,43 @@ describe("DrawModal", () => {
     setup({ conventionIds: [] });
     expect(screen.getByText(/Attach this collection/)).toBeInTheDocument();
     expect(button("Run Draw")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["an error", async () => ({ ok: false, status: 500, json: async () => [] })],
+    ["no connection", () => Promise.reject(new Error("offline"))],
+  ])("says so when the draws can't be loaded (%s)", async (_, respond) => {
+    fetchMock.mockImplementation(respond);
+    renderModal();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not load this collection's draws."
+    );
+    expect(button("Run Draw")).not.toBeInTheDocument();
+  });
+
+  it("reports a network failure while drawing and allows another try", async () => {
+    setup();
+    await screen.findByText(/40 plays/);
+    const serve = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((method: string, url: string) =>
+      method === "POST" ? Promise.reject(new Error("offline")) : serve(method, url)
+    );
+    await userEvent.click(button("Run Draw")!);
+
+    await waitFor(() => expect(toastNetworkError).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(button("Run Draw")).toBeEnabled());
+  });
+
+  it("renders nothing while closed", () => {
+    const { container } = render(
+      <DrawModal
+        collection={collection}
+        conventionIds={[]}
+        canCertify
+        disclosure={{ isOpen: false } as ReturnType<typeof useDisclosure>}
+      />
+    );
+    expect(container).toBeEmptyDOMElement();
   });
 });

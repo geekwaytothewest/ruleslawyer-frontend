@@ -233,4 +233,27 @@ describe("UserCard — edit affordance + permission gating", () => {
     await screen.findByText("Ada Lovelace");
     expect(screen.queryByRole("button", { name: /Delete/ })).not.toBeInTheDocument();
   });
+
+  it.each(["organization", "convention"] as const)(
+    "reports a failed %s user delete and keeps the user",
+    async (userType) => {
+      mockPermissions({ superAdmin: true });
+      jest.spyOn(window, "confirm").mockReturnValue(true);
+      const onDeleted = jest.fn();
+      render(<UserCard userIn={makeUser()} onDeleted={onDeleted} userType={userType} />);
+      const deleteButton = await screen.findByRole("button", { name: "Delete Ada Lovelace" });
+
+      toastDeleteErrorMock.mockReset();
+      fetchMock.mockResolvedValue({ ok: false, status: 409 });
+      await userEvent.click(deleteButton);
+      await waitFor(() => expect(toastDeleteErrorMock).toHaveBeenCalledTimes(1));
+
+      toastDeleteNetworkErrorMock.mockReset();
+      fetchMock.mockRejectedValue(new Error("offline"));
+      await userEvent.click(deleteButton);
+      await waitFor(() => expect(toastDeleteNetworkErrorMock).toHaveBeenCalledTimes(1));
+
+      expect(onDeleted).not.toHaveBeenCalled();
+    }
+  );
 });
