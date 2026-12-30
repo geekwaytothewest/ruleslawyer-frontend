@@ -24,11 +24,12 @@ export function winnersCsv(wins: DrawWin[]) {
     )
     .map(({ attendee, copy }) => [
       attendee.badgeName,
+      attendee.badgeLastName,
       attendee.badgeNumber,
       copy.game.name,
       copy.barcodeLabel,
     ]);
-  return [["Winner", "Badge Number", "Game", "Copy"], ...rows]
+  return [["Winner", "Last Name", "Badge Number", "Game", "Copy"], ...rows]
     .map((row) => row.map(csvCell).join(",") + "\r\n")
     .join("");
 }
