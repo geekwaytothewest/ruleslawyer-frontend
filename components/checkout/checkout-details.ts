@@ -5,7 +5,6 @@
 // needs "@container".
 export const detailsClass =
   "grid gap-x-3 mt-2 @2xs:grid-cols-[auto_1fr] @2xs:gap-y-1";
-// Stacked, the smaller, lighter label tells it apart from its value.
-export const labelClass =
-  "text-sm text-gwlightblue @2xs:text-base @2xs:text-inherit";
+// The label's color tells it apart from its value; stacked, it's smaller too.
+export const labelClass = "text-sm text-gwlightblue @2xs:text-base";
 export const valueClass = "mb-1 @2xs:mb-0";
