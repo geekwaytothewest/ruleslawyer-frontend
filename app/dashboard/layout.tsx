@@ -25,7 +25,7 @@ export default async function RootLayout({
       <LegacyUrlsProvider value={legacyUrls}>
         <div className="flex h-full min-h-screen">
           <SideBar initialCollapsed={initialCollapsed} />
-          <div className="pt-5 pr-10 w-full">{children}</div>
+          <div className="pt-5 pr-10 w-full min-w-0">{children}</div>
         </div>
       </LegacyUrlsProvider>
     </Auth0Provider>

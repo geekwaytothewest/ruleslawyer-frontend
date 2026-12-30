@@ -214,7 +214,7 @@ export default function ConventionInfo(props: ConventionInfoProps) {
   if (!convention) return <div>Loading...</div>;
 
   return (
-    <div className="relative flex flex-col sm:flex-row m-5">
+    <div className="relative flex flex-col sm:flex-row my-5 sm:mx-5">
       <div className="flex-1">
         <div className="text-gwgreen" hidden={hideTitle && hideSubtitle}>
           <h1 hidden={hideTitle}>{convention.name}</h1>
@@ -523,10 +523,10 @@ export default function ConventionInfo(props: ConventionInfoProps) {
             </Modal.Backdrop>
           </Modal>
         )}
-        <div className="flex flex-wrap mr-8">
+        <div className="flex flex-wrap sm:mr-8">
           {convention.collections.map((c) => {
             return (
-              <div key={c.collection.id}>
+              <div key={c.collection.id} className="w-full sm:w-auto">
                 <CollectionCard
                   collectionIn={c.collection}
                   conventionId={convention.id}
