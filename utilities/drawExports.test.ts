@@ -38,13 +38,13 @@ describe("winnersCsv", () => {
       winnersCsv([
         win(1, "Zoë", 'The "Big" Game, 2nd Ed.'),
         win(2, "=SUM(A1)", "Root"),
-        win(3, "Ada", "Azul"),
+        win(3, "Ada Lovelace", "Azul"),
       ]).split("\r\n")
     ).toEqual([
-      '"Winner","Badge Number","Game","Copy"',
-      `"'=SUM(A1)","102","Root","C2"`,
-      '"Ada","103","Azul","C3"',
-      '"Zoë","101","The ""Big"" Game, 2nd Ed.","C1"',
+      '"Winner","Last Name","Badge Number","Game","Copy"',
+      `"'=SUM(A1)","","102","Root","C2"`,
+      '"Ada Lovelace","Lovelace","103","Azul","C3"',
+      '"Zoë","","101","The ""Big"" Game, 2nd Ed.","C1"',
       "",
     ]);
   });
