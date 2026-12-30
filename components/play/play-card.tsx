@@ -36,7 +36,7 @@ function WantToWin({ wantToWin }: { wantToWin: boolean }) {
         aria-hidden="true"
         className={wantToWin ? "text-gwgreen" : "text-gwlightblue"}
       />
-      <span aria-hidden="true">Win</span>
+      <span aria-hidden="true">Want</span>
       <span className="sr-only">{label}</span>
     </span>
   );
