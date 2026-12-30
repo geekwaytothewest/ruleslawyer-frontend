@@ -203,12 +203,12 @@ function CollectionCard(props: CollectionCardProps) {
         </div>
         <div className="flex-col pr-3 w-70 pointer-coarse:w-auto pointer-coarse:flex-1 pointer-coarse:min-w-20 pointer-coarse:wrap-anywhere">
           <span className="inline-block align-middle h-full">
-            <p>
+            <p className="font-bold">
               {collection.name !== ""
                 ? collection.name
                 : "[unknown collection]"}
             </p>
-            <p>Copies: {collection._count.copies}</p>
+            <p><span className="text-gwlightblue">Copies:</span> {collection._count.copies}</p>
           </span>
           {collection.archived || collection.allowWinning ? (
             <div className="mt-1 flex flex-wrap gap-1 text-xs">
