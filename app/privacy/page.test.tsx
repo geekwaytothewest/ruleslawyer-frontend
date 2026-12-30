@@ -9,7 +9,7 @@ describe("Privacy page", () => {
       screen.getByRole("heading", { level: 1, name: "Privacy Policy" })
     ).toBeInTheDocument();
     expect(
-      screen.getAllByRole("link", { name: "geekway@geekway.com" })[0]
-    ).toHaveAttribute("href", "mailto:geekway@geekway.com");
+      screen.getAllByRole("link", { name: "support@geekway.com" })[0]
+    ).toHaveAttribute("href", "mailto:support@geekway.com");
   });
 });

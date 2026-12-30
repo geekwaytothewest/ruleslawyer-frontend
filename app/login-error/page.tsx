@@ -16,7 +16,7 @@ export default async function LoginErrorPage(props: { searchParams: SearchParams
       <h1 className="text-2xl text-gwgreen">We couldn&apos;t sign you in</h1>
       <p className="max-w-prose">
         The sign-in may have timed out. Please try again, and if it keeps happening, email{" "}
-        <a href="mailto:geekway@geekway.com" className="underline hover:text-gwgreen">geekway@geekway.com</a>.
+        <a href="mailto:support@geekway.com" className="underline hover:text-gwgreen">support@geekway.com</a>.
       </p>
       <a href={loginUrl(returnToParam(returnTo))} className="text-xl underline hover:text-gwgreen">
         Try again
