@@ -31,7 +31,7 @@ export default function RegistrationForm({ qrCode }: { qrCode: string }) {
           return toastRegistrationError(res);
         }
         // Leave the button disabled while navigating so it can't double-submit.
-        router.push("/dashboard");
+        router.push("/dashboard/plays");
       })
       .catch(() => {
         toastNetworkError();
