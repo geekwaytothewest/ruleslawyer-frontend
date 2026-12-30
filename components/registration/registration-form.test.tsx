@@ -57,7 +57,7 @@ describe("RegistrationForm", () => {
     );
   });
 
-  it("POSTs the trimmed fields to /qr and forwards to the dashboard", async () => {
+  it("POSTs the trimmed fields to /qr and forwards to your plays", async () => {
     fetchMock.mockResolvedValue({ ok: true });
     render(<RegistrationForm qrCode="4WLCDW1RJ7SY" />);
 
@@ -69,7 +69,7 @@ describe("RegistrationForm", () => {
       { qrCode: "4WLCDW1RJ7SY", name: "Ada Lovelace", badgeNumber: "42" },
       "tok"
     );
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/plays"));
   });
 
   it("toasts the server error, stays put, and re-enables submit on a failed response", async () => {
