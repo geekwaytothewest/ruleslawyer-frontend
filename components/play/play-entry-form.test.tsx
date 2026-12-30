@@ -152,7 +152,7 @@ describe("PlayEntryForm", () => {
     expect(screen.getByText(/1 of 5 players/)).toBeInTheDocument();
     expect(
       within(playerRow("Ada (you)")).getByRole("checkbox", {
-        name: "Enter to win",
+        name: "Want to Win",
       })
     ).toBeChecked();
   });
@@ -537,7 +537,7 @@ describe("PlayEntryForm", () => {
       ).getByRole("button", { name: "5 stars" })
     );
     await userEvent.click(
-      within(playerRow("Grace")).getByRole("checkbox", { name: "Enter to win" })
+      within(playerRow("Grace")).getByRole("checkbox", { name: "Want to Win" })
     );
 
     await userEvent.click(screen.getByRole("button", { name: "Review" }));
@@ -650,7 +650,7 @@ describe("PlayEntryForm", () => {
         within(playerRow("Grace")).getByRole("button", { name: "3 stars" })
       );
       await userEvent.click(
-        within(playerRow("Grace")).getByRole("checkbox", { name: "Enter to win" })
+        within(playerRow("Grace")).getByRole("checkbox", { name: "Want to Win" })
       );
       unmount();
 
@@ -661,7 +661,7 @@ describe("PlayEntryForm", () => {
         "aria-pressed",
         "true"
       );
-      expect(row.getByRole("checkbox", { name: "Enter to win" })).not.toBeChecked();
+      expect(row.getByRole("checkbox", { name: "Want to Win" })).not.toBeChecked();
       expect(playerRow("Ada (you)")).toBeInTheDocument();
     });
 
@@ -804,7 +804,7 @@ describe("PlayEntryForm", () => {
       expect(rows).toHaveLength(2);
       expect(
         within(playerRow("Ada (you)")).getByRole("checkbox", {
-          name: "Enter to win",
+          name: "Want to Win",
         })
       ).toBeChecked();
       expect(
@@ -814,7 +814,7 @@ describe("PlayEntryForm", () => {
       ).toHaveAttribute("aria-pressed", "true");
       expect(
         within(playerRow("Grace Hopper")).getByRole("checkbox", {
-          name: "Enter to win",
+          name: "Want to Win",
         })
       ).not.toBeChecked();
       expect(screen.getByText(/2 of 5 players/)).toBeInTheDocument();
