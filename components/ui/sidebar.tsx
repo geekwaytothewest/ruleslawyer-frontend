@@ -1,9 +1,9 @@
 "use client";
-import React, { useState, useEffect, useRef, useSyncExternalStore } from "react";
+import React, { useState, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import clsx from "clsx";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { SignOut } from "../auth/signout-client";
 import { Spinner } from "@heroui/react";
 import usePermissions from "@/utilities/swr/usePermissions";
@@ -40,7 +40,6 @@ export default function SideBar({
   const { user } = useUser();
 
   const pathname = usePathname();
-  const router = useRouter();
 
   // On a phone the expanded sidebar is a menu over the page: it starts closed,
   // and opening it isn't remembered. Elsewhere the cookie keeps the choice.
@@ -58,23 +57,6 @@ export default function SideBar({
     document.addEventListener("keydown", closeOnEscape);
     return () => document.removeEventListener("keydown", closeOnEscape);
   }, [isOverlay]);
-
-  const navRef = useRef<HTMLDivElement>(null);
-  const hasRedirected = useRef(false);
-
-  // /dashboard is an empty shell; once permissions load, send the user to their
-  // first available section. The destination is read from the first rendered nav
-  // link (rather than re-deriving the branching above) so it always matches what
-  // the nav shows — including the orgs-less / conventions-only case. replace()
-  // keeps the blank /dashboard out of history so Back doesn't bounce here.
-  useEffect(() => {
-    if (isLoading || hasRedirected.current || pathname !== "/dashboard") return;
-    const target = navRef.current?.querySelector("a")?.getAttribute("href");
-    if (target) {
-      hasRedirected.current = true;
-      router.replace(target);
-    }
-  }, [isLoading, pathname, router]);
 
   const toggleCollapsed = () => {
     if (isPhone) {
@@ -156,7 +138,7 @@ export default function SideBar({
           </button>
         </div>
         {/* Following a link closes the phone menu, even to the current page. */}
-        <div ref={navRef} onClick={() => setPhoneMenuOpen(false)}>
+        <div onClick={() => setPhoneMenuOpen(false)}>
           {(privilegedOrgNonKioskCount > 1 ||
             permissions.user?.data?.superAdmin) && (
             <Link className="group" aria-label="Organizations" href="/dashboard/organizations">

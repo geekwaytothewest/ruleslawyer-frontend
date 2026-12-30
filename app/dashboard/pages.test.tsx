@@ -100,9 +100,10 @@ describe("client pages pass the ids in their URL on as numbers", () => {
 describe("server pages", () => {
   const params = Promise.resolve(org);
 
-  it("shows an empty dashboard, which the sidebar redirects from", async () => {
-    const { container } = render(await Dashboard());
-    expect(container).toHaveTextContent("");
+  it("redirects the dashboard to the plays tab", async () => {
+    await expect(Dashboard()).rejects.toMatchObject({
+      digest: expect.stringContaining(";/dashboard/plays;"),
+    });
   });
 
   it("lists every convention", async () => {
