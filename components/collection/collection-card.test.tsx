@@ -74,7 +74,9 @@ describe("CollectionCard — display", () => {
       />
     );
     expect(await screen.findByText("Strategy Games")).toBeInTheDocument();
-    expect(screen.getByText("Copies: 12")).toBeInTheDocument();
+    expect(screen.getByText("Copies:").closest("p")).toHaveTextContent(
+      "Copies: 12",
+    );
   });
 
   it("falls back to a placeholder name when empty", async () => {
