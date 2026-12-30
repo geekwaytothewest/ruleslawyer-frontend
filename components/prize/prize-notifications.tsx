@@ -144,9 +144,9 @@ export default function PrizeNotifications() {
       ) : null}
       {status === "needs-install" ? (
         <p>
-          To be notified when you win a prize on an iPhone or iPad, tap Share,
-          then Add to Home Screen. Open Geekway from your home screen, sign in,
-          and come back to this page.
+          To be notified when you win a prize on an iPhone or iPad, access the
+          library from Safari, then tap Share, then Add to Home Screen.
+          Open Geekway from your home screen, sign in, and come back to this page.
         </p>
       ) : null}
     </section>
