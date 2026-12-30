@@ -18,7 +18,7 @@ export default function PrivacyPage() {
         <li>We don&apos;t sell it, show ads, or use advertising or analytics trackers.</li>
         <li>Other attendees can find basic badge details, such as your badge name, badge number, and pronouns, when they add players to a Play & Win game. They can&apos;t look up your email address or legal name.</li>
         <li>We keep convention records indefinitely, and we don&apos;t currently offer deletion.</li>
-        <li>To see or correct your information, email <a href="mailto:geekway@geekway.com" className="underline hover:text-gwgreen">geekway@geekway.com</a>.</li>
+        <li>To see or correct your information, email <a href="mailto:support@geekway.com" className="underline hover:text-gwgreen">support@geekway.com</a>.</li>
       </ul>
       <h2 className="pt-4">What we collect</h2>
       <h3 className="font-bold">Your registration</h3>
@@ -67,7 +67,7 @@ export default function PrivacyPage() {
       <h2 className="pt-4">How we protect it</h2>
       <p>The database is encrypted, connections to the system are encrypted, and access depends on each person&apos;s role. No system is perfectly secure, but we work to protect your information and limit who can reach it.</p>
       <h2 className="pt-4">Your choices</h2>
-      <p>Email <a href="mailto:geekway@geekway.com" className="underline hover:text-gwgreen">geekway@geekway.com</a> to:</p>
+      <p>Email <a href="mailto:support@geekway.com" className="underline hover:text-gwgreen">support@geekway.com</a> to:</p>
       <ul className="list-disc space-y-1 pl-6">
         <li>get a copy of the information we have about you</li>
         <li>correct it, including your badge name or pronouns</li>
@@ -77,11 +77,11 @@ export default function PrivacyPage() {
       <p>We don&apos;t currently offer deletion of attendee records, accounts, or play history. If that changes, we&apos;ll update this policy. Depending on where you live, you may have legal rights over your information, and nothing here limits them.</p>
       <p>You don&apos;t have to create an account to attend. If you&apos;d rather not share your pronouns, choose &quot;Prefer Not to Say&quot; when you register. For questions about your badge name, legal name, or pronouns, you can also email <a href="mailto:reg@geekway.com" className="underline hover:text-gwgreen">reg@geekway.com</a>. For the records Tabletop.Events holds, contact them directly.</p>
       <h2 className="pt-4">Children</h2>
-      <p>Children attend our conventions, and many need their own badge, so we keep attendee records for them too. These hold the same kinds of information as an adult&apos;s record, including a legal name. App accounts are for people 13 and older. Younger children don&apos;t need one: a parent or guardian can check out a game on their own badge and add the child as a player. If you&apos;re a parent or guardian and want to see or correct your child&apos;s information, email <a href="mailto:geekway@geekway.com" className="underline hover:text-gwgreen">geekway@geekway.com</a>.</p>
+      <p>Children attend our conventions, and many need their own badge, so we keep attendee records for them too. These hold the same kinds of information as an adult&apos;s record, including a legal name. App accounts are for people 13 and older. Younger children don&apos;t need one: a parent or guardian can check out a game on their own badge and add the child as a player. If you&apos;re a parent or guardian and want to see or correct your child&apos;s information, email <a href="mailto:support@geekway.com" className="underline hover:text-gwgreen">support@geekway.com</a>.</p>
       <h2 className="pt-4">Changes to this policy</h2>
       <p>If we change this policy, we&apos;ll post the new version here and update the effective date. If a change significantly affects how we use your information, we&apos;ll make that clear in the app or by email.</p>
       <h2 className="pt-4">Contact</h2>
-      <p>Geekway LLC<br /><a href="mailto:geekway@geekway.com" className="underline hover:text-gwgreen">geekway@geekway.com</a></p>
+      <p>Geekway LLC<br /><a href="mailto:support@geekway.com" className="underline hover:text-gwgreen">support@geekway.com</a></p>
     </main>
   );
 }

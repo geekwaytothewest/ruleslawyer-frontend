@@ -63,7 +63,7 @@ export default async function VerifyEmailPage(props: { searchParams: SearchParam
               Start over with a different email
             </a>
             . Need a new link? Email{" "}
-            <a href="mailto:geekway@geekway.com" className={linkClass}>geekway@geekway.com</a>.
+            <a href="mailto:support@geekway.com" className={linkClass}>support@geekway.com</a>.
           </p>
         </>
       )}

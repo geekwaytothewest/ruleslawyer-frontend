@@ -26,6 +26,7 @@ export default async function Home() {
       <Profile />
 
       <h1>Enter your Play and Win plays and view the game library status at Geekway.</h1>
+      <h2>For support, email <a href="mailto:support@geekway.com" className="underline">support@geekway.com</a>.</h2>
     </main>
   );
 }
