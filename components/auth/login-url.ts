@@ -3,7 +3,7 @@
  * path, without basePath) once they've signed in or registered.
  */
 export function loginUrl(
-  returnTo: string = "/dashboard",
+  returnTo: string = "/dashboard/plays",
   { signup = false }: { signup?: boolean } = {}
 ) {
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
