@@ -10,6 +10,7 @@ import {
   FaStar,
   FaTrashCan,
 } from "react-icons/fa6";
+import { detailsClass, labelClass, valueClass } from "@/components/checkout/checkout-details";
 import GameCover from "@/components/game/game-cover";
 import { SimpleCheckbox } from "@/components/ui/simple-checkbox";
 import frontendFetch from "@/utilities/frontendFetch";
@@ -271,23 +272,23 @@ function CheckOutSummary({
       <div className="flex-col p-3 w-40">
         <GameCover game={checkOut.copy?.game ?? null} />
       </div>
-      <div className="flex-col pr-3 py-3 w-full">
+      <div className="@container flex-col pr-3 py-3 w-full">
         <span className="font-bold">{name}</span>
         <div className="text-sm text-gwlightblue">
           {checkOut.attendee.convention.name}
         </div>
 
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 mt-2">
-          <dt>Checked out</dt>
-          <dd>
+        <dl className={detailsClass}>
+          <dt className={labelClass}>Checked out</dt>
+          <dd className={valueClass}>
             <time dateTime={checkOut.checkOut}>
               {formatDateTime(checkOut.checkOut)}
             </time>
           </dd>
           {checkOut.checkIn !== null ? (
             <>
-              <dt>Checked in</dt>
-              <dd>
+              <dt className={labelClass}>Checked in</dt>
+              <dd className={valueClass}>
                 <time dateTime={checkOut.checkIn}>
                   {formatDateTime(checkOut.checkIn)}
                 </time>
