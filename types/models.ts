@@ -332,8 +332,13 @@ export interface PlayerWithAttendee extends Player {
   attendee: { id: number; badgeName: string };
 }
 
-/** CheckOutWithCopyAndPlayersEntity — a play's session with everyone at the table. */
+/**
+ * CheckOutWithCopyAndPlayersEntity — a play's session with everyone at the
+ * table. `attendee` is who checked the game out, who need not be a player; a
+ * backend that predates it leaves it out.
+ */
 export interface CheckOutWithCopyAndPlayers extends CheckOutWithCopy {
+  attendee?: { id: number; badgeName: string };
   players: PlayerWithAttendee[];
 }
 

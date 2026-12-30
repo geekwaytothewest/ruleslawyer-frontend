@@ -2,6 +2,7 @@
 import React from "react";
 import Link from "next/link";
 import { buttonVariants } from "@heroui/react";
+import { FaRegSquare, FaSquareCheck } from "react-icons/fa6";
 import GameCover from "../game/game-cover";
 import { formatDateTime } from "@/utilities/formatTime";
 import { PlayWithCheckOut } from "@/types/models";
@@ -12,9 +13,39 @@ interface PlayCardProps {
   editHref?: string;
 }
 
+function PlayerRating({ rating }: { rating: number | null }) {
+  if (!rating) return <span className="text-gwlightblue">No rating</span>;
+
+  return (
+    <span className="text-yellow-400">
+      <span aria-hidden="true">{rating}★</span>
+      <span className="sr-only">Rated {rating} out of 5</span>
+    </span>
+  );
+}
+
+// Looks like a checkbox, but only shows the answer: it's changed by editing
+// the play.
+function WantToWin({ wantToWin }: { wantToWin: boolean }) {
+  const label = wantToWin ? "Entered to win" : "Not entered to win";
+  const Icon = wantToWin ? FaSquareCheck : FaRegSquare;
+
+  return (
+    <span title={label} className="flex items-center gap-1">
+      <Icon
+        aria-hidden="true"
+        className={wantToWin ? "text-gwgreen" : "text-gwlightblue"}
+      />
+      <span aria-hidden="true">Win</span>
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
 function PlayCard({ play, editHref }: PlayCardProps) {
   const game = play.checkOut.copy?.game ?? null;
   const name = game?.name || "[unknown game]";
+  const borrower = play.checkOut.attendee;
 
   return (
     <article
@@ -38,6 +69,18 @@ function PlayCard({ play, editHref }: PlayCardProps) {
               {formatDateTime(play.checkOut.checkOut)}
             </time>
           </div>
+
+          {/* Whoever checked the game out isn't always one of the players. The
+              name's color matches their bubble below when they are. */}
+          {borrower ? (
+            <div className="text-sm">
+              <span className="text-gwlightblue">Checked out by:</span>{" "}
+              <span className="text-gwlightorange">
+                {borrower.badgeName || "[unknown attendee]"}
+                {borrower.id === play.attendeeId ? " (you)" : ""}
+              </span>
+            </div>
+          ) : null}
         </div>
 
         <div className="min-w-0 pb-3 pr-3 @max-sm:col-span-2 @max-sm:pl-3 @sm:self-start @sm:pt-2">
@@ -45,11 +88,20 @@ function PlayCard({ play, editHref }: PlayCardProps) {
             {play.checkOut.players.map((p) => (
               <li
                 key={p.id}
-                className="max-w-full rounded-2xl border-2 border-gwgreen px-3 py-1 text-sm wrap-break-word"
+                className={
+                  "flex max-w-full flex-wrap items-center gap-x-2 rounded-2xl border-2 px-3 py-1 text-sm " +
+                  (p.attendeeId === borrower?.id
+                    ? "border-gwlightorange"
+                    : "border-gwgreen")
+                }
               >
-                {p.attendee.badgeName || "[unknown player]"}
-                {/* The viewer's own seat at the table. */}
-                {p.attendeeId === play.attendeeId ? " (you)" : ""}
+                <span className="min-w-0 wrap-break-word">
+                  {p.attendee.badgeName || "[unknown player]"}
+                  {/* The viewer's own seat at the table. */}
+                  {p.attendeeId === play.attendeeId ? " (you)" : ""}
+                </span>
+                <PlayerRating rating={p.rating} />
+                <WantToWin wantToWin={p.wantToWin} />
               </li>
             ))}
           </ul>
