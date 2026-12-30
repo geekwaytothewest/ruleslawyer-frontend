@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { buttonVariants } from "@heroui/react";
 import GameCover from "../game/game-cover";
+import { detailsClass, labelClass, valueClass } from "@/components/checkout/checkout-details";
 import { formatDateTime, formatDuration } from "@/utilities/formatTime";
 import { CheckOutWithCopy } from "@/types/models";
 
@@ -44,12 +45,12 @@ function CheckOutCard({ checkOut, playHref }: CheckOutCardProps) {
       <div className="flex-col p-3 w-40">
         <GameCover game={game} />
       </div>
-      <div className="flex-col pr-3 py-3 w-full">
+      <div className="@container flex-col pr-3 py-3 w-full">
         <span className="font-bold">{name}</span>
 
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 mt-2">
-          <dt>Checked out</dt>
-          <dd>
+        <dl className={detailsClass}>
+          <dt className={labelClass}>Checked out</dt>
+          <dd className={valueClass}>
             <time dateTime={checkOut.checkOut}>
               {formatDateTime(checkOut.checkOut)}
             </time>
@@ -57,8 +58,8 @@ function CheckOutCard({ checkOut, playHref }: CheckOutCardProps) {
 
           {checkOut.checkIn !== null ? (
             <>
-              <dt>Checked in</dt>
-              <dd>
+              <dt className={labelClass}>Checked in</dt>
+              <dd className={valueClass}>
                 <time dateTime={checkOut.checkIn}>
                   {formatDateTime(checkOut.checkIn)}
                 </time>
@@ -66,8 +67,8 @@ function CheckOutCard({ checkOut, playHref }: CheckOutCardProps) {
             </>
           ) : (
             <>
-              <dt>Out for</dt>
-              <dd className={elapsedColor}>{formatDuration(elapsed)}</dd>
+              <dt className={labelClass}>Out for</dt>
+              <dd className={valueClass + " " + elapsedColor}>{formatDuration(elapsed)}</dd>
             </>
           )}
         </dl>

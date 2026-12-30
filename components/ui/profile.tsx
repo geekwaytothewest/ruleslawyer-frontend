@@ -17,7 +17,10 @@ export default async function Profile({
   if (!session?.user) {
     return (
       <div className="text-center">
-        <SignIn returnTo={returnTo} /> <SignUp returnTo={returnTo} />
+        <div className="flex flex-wrap justify-center gap-x-12 gap-y-4">
+          <SignIn returnTo={returnTo} />
+          <SignUp returnTo={returnTo} />
+        </div>
         <p className="pt-4 text-sm">
           You must be 13 or older to register. See our{" "}
           <Link href="/privacy" className="underline hover:text-gwgreen">Privacy Policy</Link>.

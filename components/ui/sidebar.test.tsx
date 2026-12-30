@@ -179,6 +179,55 @@ describe("SideBar", () => {
     expect(document.cookie).toContain("sidebar-collapsed=true");
   });
 
+  describe("on a phone", () => {
+    beforeEach(() => {
+      window.matchMedia = jest.fn().mockReturnValue({
+        matches: true,
+        addEventListener: jest.fn(),
+        removeEventListener: jest.fn(),
+      });
+      mockPermissions({ organizations: singleOrg });
+      document.cookie = "sidebar-collapsed=; max-age=0; path=/";
+    });
+    afterEach(() => {
+      delete (window as Partial<Window>).matchMedia;
+    });
+
+    const open = async () => {
+      render(<SideBar />);
+      await userEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
+      expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeInTheDocument();
+    };
+    const expectClosed = () =>
+      expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
+
+    it("starts closed, and doesn't remember being opened", async () => {
+      await open();
+      expect(document.cookie).not.toContain("sidebar-collapsed");
+    });
+
+    it("closes on a tap outside", async () => {
+      await open();
+      await userEvent.click(screen.getByTestId("sidebar-backdrop"));
+      expectClosed();
+      expect(screen.queryByTestId("sidebar-backdrop")).not.toBeInTheDocument();
+    });
+
+    it("closes on Escape", async () => {
+      await open();
+      await userEvent.keyboard("{Escape}");
+      expectClosed();
+    });
+
+    it("closes when a link is followed", async () => {
+      await open();
+      const link = screen.getByRole("link", { name: "Your Plays" });
+      link.addEventListener("click", (e) => e.preventDefault());
+      await userEvent.click(link);
+      expectClosed();
+    });
+  });
+
   it("respects the initialCollapsed prop", () => {
     mockPermissions({ organizations: singleOrg });
     render(<SideBar initialCollapsed />);

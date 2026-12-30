@@ -10,7 +10,7 @@ export function SignUp({ returnTo = "/dashboard" }: { returnTo?: string }) {
       onClick={() => {
         window.location.href = loginUrl(returnTo, { signup: true });
       }}
-      className="hover:text-gwgreen ml-12"
+      className="hover:text-gwgreen"
     >
       <span className="text-4xl">
         <GiArchiveRegister aria-hidden="true" className="inline-block" /> Register
