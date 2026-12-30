@@ -155,7 +155,7 @@ function CollectionCard(props: CollectionCardProps) {
 
   if (isLoading || isLoadingPermissions) {
     return (
-      <div className="flex items-center border-2 w-80 h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/20 border-slate-800">
+      <div className="flex items-center border-2 w-full sm:w-80 h-32 sm:mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/20 border-slate-800">
         <div className="flex-col p-3 w-24">
           <IoLibrary size={64} className="text-slate-800" />
         </div>
@@ -170,7 +170,7 @@ function CollectionCard(props: CollectionCardProps) {
 
   if (!collection) {
     return (
-      <div className="flex items-center border-2 w-100 h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/20 border-slate-800">
+      <div className="flex items-center border-2 w-full sm:w-100 h-32 sm:mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/20 border-slate-800">
         <div className="flex-col p-3 w-24">
           <BiSolidMessageAltError size={64} className="text-slate-500" />
         </div>
@@ -187,7 +187,7 @@ function CollectionCard(props: CollectionCardProps) {
 
   return (
     <Link
-      className="block"
+      className="block w-full sm:w-100 sm:mr-5 mb-5"
       href={
         readOnly
           ? "/dashboard/collection/" + collection.id
@@ -197,11 +197,11 @@ function CollectionCard(props: CollectionCardProps) {
             collection.id
       }
     >
-      <div className="relative flex items-center border-2 border-gwblue w-100 min-h-32 mr-5 mb-5 bg-gwdarkblue hover:bg-gwgreen/20 cursor-pointer pointer-coarse:flex-wrap">
+      <div className="relative flex items-center border-2 border-gwblue w-full min-h-32 bg-gwdarkblue hover:bg-gwgreen/20 cursor-pointer pointer-coarse:flex-wrap">
         <div className="flex-col p-3 w-24">
           <IoLibrary size={64} />
         </div>
-        <div className="flex-col pr-3 w-70">
+        <div className="flex-col pr-3 w-70 pointer-coarse:w-auto pointer-coarse:flex-1 pointer-coarse:min-w-20 pointer-coarse:wrap-anywhere">
           <span className="inline-block align-middle h-full">
             <p>
               {collection.name !== ""
