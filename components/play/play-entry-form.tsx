@@ -496,8 +496,8 @@ function PlayEntrySteps({
       <div>
         <h2 id="players-heading">Who Played?</h2>
         <p className="text-sm text-gwlightblue">
-          {players.length} of {maxPlayers} players. Check &quot;Enter to
-          win&quot; for everyone who&apos;d like a chance to win this copy.
+          {players.length} of {maxPlayers} players. Check &quot;Want to
+          Win&quot; for everyone who&apos;d like a chance to win a copy.
           Ratings are optional.
         </p>
       </div>
@@ -519,7 +519,7 @@ function PlayEntrySteps({
               <div className="order-last flex w-full flex-wrap items-center gap-x-5 gap-y-2 @lg:order-none @lg:w-auto">
                 <SimpleCheckbox
                   id={`want-to-win-${p.attendeeId}`}
-                  label="Enter to win"
+                  label="Want to Win"
                   isSelected={p.wantToWin}
                   onChange={(wantToWin) =>
                     updatePlayer(p.attendeeId, { wantToWin })
