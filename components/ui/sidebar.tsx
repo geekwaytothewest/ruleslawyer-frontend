@@ -509,8 +509,10 @@ export default function SideBar({
             />
           )}
 
-          {(!collapsed && user?.name) ?? ""}
-          <br/>
+          {!collapsed && user?.name && <div>{user.name}</div>}
+          {!collapsed && permissions.user?.data?.username && (
+            <div>{permissions.user.data.username}</div>
+          )}
           <SignOut collapsed={collapsed} />
         </div>
       </div>

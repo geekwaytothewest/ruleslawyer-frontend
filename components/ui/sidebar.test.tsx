@@ -29,12 +29,13 @@ interface OrgEntry {
 function mockPermissions(opts: {
   isLoading?: boolean;
   superAdmin?: boolean;
+  username?: string | null;
   organizations?: OrgEntry[];
   conventions?: { convention: { organizationId: number } }[];
 } = {}) {
   usePermissionsMock.mockReturnValue({
     permissions: {
-      user: { data: { superAdmin: opts.superAdmin ?? false } },
+      user: { data: { superAdmin: opts.superAdmin ?? false, username: opts.username ?? null } },
       organizations: { data: opts.organizations ?? [] },
       conventions: { data: opts.conventions ?? [] },
     },
@@ -155,6 +156,90 @@ describe("SideBar", () => {
     render(<SideBar />);
     expect(screen.getByText("Mattie")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign Out" })).toBeInTheDocument();
+  });
+
+  describe("signed-in user", () => {
+    // The username comes from the backend's user: Auth0's session drops it.
+    beforeEach(() => mockPermissions({ organizations: singleOrg, username: "meeple42" }));
+
+    it("shows the username as well as the name, without literal markup", () => {
+      const { container } = render(<SideBar />);
+      expect(container).toHaveTextContent("Mattie");
+      expect(container).toHaveTextContent("meeple42");
+      expect(container).not.toHaveTextContent("<br/>");
+    });
+
+    it.each([
+      ["has no username", { name: "Mattie" }, null],
+      ["has no name", {}, "meeple42"],
+      ["isn't loaded yet", undefined, null],
+    ])("doesn't print a missing value when the user %s", (_case, user, username) => {
+      useUserMock.mockReturnValue({ user });
+      mockPermissions({ organizations: singleOrg, username });
+      const { container } = render(<SideBar />);
+      expect(container).not.toHaveTextContent(/undefined|null/);
+    });
+
+    it("hides the name and username when collapsed, but keeps the picture", () => {
+      useUserMock.mockReturnValue({
+        user: { name: "Mattie", picture: "/me.png" },
+      });
+      const { container } = render(<SideBar initialCollapsed />);
+      expect(container).not.toHaveTextContent("Mattie");
+      expect(container).not.toHaveTextContent("meeple42");
+      expect(screen.getByRole("img", { name: "Profile Picture" })).toBeInTheDocument();
+    });
+
+    it("leaves the picture out when there isn't one", () => {
+      render(<SideBar />);
+      expect(screen.queryByRole("img", { name: "Profile Picture" })).not.toBeInTheDocument();
+    });
+  });
+
+  it.each([
+    ["an attendee with conventions but no organization", [], [{ convention: { organizationId: 7 } }]],
+    [
+      "a kiosk account",
+      [{ organizationId: 7, admin: false, kiosk: true, organization: { name: "GeekWay" } }],
+      [],
+    ],
+  ])("shows 'All Conventions', but no organization tabs, to %s", (_case, organizations, conventions) => {
+    mockPermissions({ organizations, conventions });
+    render(<SideBar />);
+    expect(screen.getByRole("link", { name: "All Conventions" })).toHaveAttribute(
+      "href",
+      "/dashboard/conventions"
+    );
+    for (const name of ["Organizations", "GeekWay", "Conventions", "Games", "Collections"]) {
+      expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
+    }
+  });
+
+  it("hides 'All Conventions' when every convention belongs to the user's one organization", () => {
+    mockPermissions({
+      organizations: singleOrg,
+      conventions: [{ convention: { organizationId: 7 } }, { convention: { organizationId: 7 } }],
+    });
+    render(<SideBar />);
+    expect(screen.queryByRole("link", { name: "All Conventions" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Conventions" })).toHaveTextContent(/^Conventions$/);
+  });
+
+  it("names the organization on its Conventions tab when there are others' conventions too", () => {
+    mockPermissions({
+      organizations: singleOrg,
+      conventions: [{ convention: { organizationId: 7 } }, { convention: { organizationId: 9 } }],
+    });
+    render(<SideBar />);
+    expect(screen.getByRole("link", { name: "Conventions" })).toHaveTextContent("GeekWay Conventions");
+  });
+
+  it("expands again from collapsed, and remembers it", async () => {
+    mockPermissions({ organizations: singleOrg });
+    render(<SideBar initialCollapsed />);
+    await userEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
+    expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeInTheDocument();
+    expect(document.cookie).toContain("sidebar-collapsed=false");
   });
 
   it("toggles the collapse state, flipping the toggle button's label", async () => {

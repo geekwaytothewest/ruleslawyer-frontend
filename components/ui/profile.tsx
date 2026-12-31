@@ -6,6 +6,23 @@ import Image from "next/image";
 import Link from "next/link";
 import { SignUp } from "../auth/signup";
 
+/**
+ * The username from the access token's `user_username` claim, which the Auth0
+ * login Action sets and the backend saves its own copy from. It isn't on
+ * session.user: Auth0 leaves it off the ID token. Social sign-ins have none.
+ * Only for display: the token's signature isn't checked here.
+ */
+function getUsername(accessToken?: string): string | null {
+  try {
+    const payload = accessToken!.split(".")[1];
+    const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    return typeof claims.user_username === "string" ? claims.user_username : null;
+  } catch {
+    // Not a readable JWT. Not worth failing the page over.
+    return null;
+  }
+}
+
 export default async function Profile({
   returnTo,
 }: {
@@ -29,6 +46,8 @@ export default async function Profile({
     );
   }
 
+  const username = getUsername(session.tokenSet?.accessToken);
+
   return (
     <div className="flex flex-col items-center">
       <div className="flex justify-center items-center">
@@ -38,7 +57,10 @@ export default async function Profile({
           height={50}
           alt="Profile Picture"
         />
-        <h1 className="p-5">{session.user.email}</h1>
+        <div className="p-5">
+          <h1>{session.user.name}</h1>
+          {username && <p>{username}</p>}
+        </div>
       </div>
       <div className="flex justify-center items-center">
         <Link href="/dashboard" className="p-5 hover:text-gwgreen">Dashboard</Link>

@@ -27,6 +27,10 @@ jest.mock("next/image", () => ({
 
 const getSession = auth0.getSession as jest.Mock;
 
+const tokenWith = (claims: object) => ({
+  accessToken: `header.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.signature`,
+});
+
 // Profile is an async server component: await it, then render what it returns.
 async function renderProfile(props?: { returnTo?: string }) {
   render(await Profile(props));
@@ -65,9 +69,10 @@ describe("Profile", () => {
   });
 
   describe("when logged in", () => {
-    it("shows the user's picture, email, a dashboard link, and sign-out", async () => {
+    it("shows the user's picture, name, username, a dashboard link, and sign-out", async () => {
       getSession.mockResolvedValue({
-        user: { email: "ada@test.dev", picture: "https://img.test/ada.png" },
+        user: { name: "Ada", email: "ada@test.dev", picture: "https://img.test/ada.png" },
+        tokenSet: tokenWith({ user_username: "zoë42" }),
       });
 
       await renderProfile({ returnTo: "/qr/ABC" });
@@ -76,13 +81,27 @@ describe("Profile", () => {
         "src",
         "https://img.test/ada.png"
       );
-      expect(screen.getByText("ada@test.dev")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Ada" })).toBeInTheDocument();
+      expect(screen.getByText("zoë42")).toBeInTheDocument();
       expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute(
         "href",
         "/dashboard"
       );
       expect(screen.getByTestId("signout")).toBeInTheDocument();
       expect(screen.queryByTestId("signin")).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["the token has none", tokenWith({ user_name: "Ada" })],
+      ["the token isn't a JWT", { accessToken: "opaque" }],
+      ["there is no token", undefined],
+    ])("still renders, without a username, when %s", async (_case, tokenSet) => {
+      getSession.mockResolvedValue({ user: { name: "Ada" }, tokenSet });
+
+      await renderProfile();
+
+      expect(screen.getByRole("heading", { name: "Ada" }).parentElement).toHaveTextContent(/^Ada$/);
+      expect(screen.getByTestId("signout")).toBeInTheDocument();
     });
 
     it("falls back to an empty image src when the user has no picture", async () => {
