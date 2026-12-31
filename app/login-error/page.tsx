@@ -12,7 +12,7 @@ export default async function LoginErrorPage(props: { searchParams: SearchParams
   const { returnTo } = await props.searchParams;
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-start gap-6 p-8 pt-16 text-center">
+    <main className="flex flex-1 flex-col items-center justify-start gap-6 p-8 pt-16 text-center">
       <h1 className="text-2xl text-gwgreen">We couldn&apos;t sign you in</h1>
       <p className="max-w-prose">
         The sign-in may have timed out. Please try again, and if it keeps happening, email{" "}

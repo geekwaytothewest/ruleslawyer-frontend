@@ -6,7 +6,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-4 p-8">
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-8">
       <h1>Privacy Policy</h1>
       <p><strong>Geekway to the West Convention App and Library System</strong></p>
       <p>Effective date: December 27, 2026</p>

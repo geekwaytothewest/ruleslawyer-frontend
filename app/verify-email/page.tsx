@@ -21,7 +21,7 @@ export default async function VerifyEmailPage(props: { searchParams: SearchParam
   const continueUrl = loginUrl(returnToParam(returnTo));
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-start gap-6 p-8 pt-16 text-center md:p-12 md:pt-12">
+    <main className="flex flex-1 flex-col items-center justify-start gap-6 p-8 pt-16 text-center md:p-12 md:pt-12">
       <Image
         src={geekwayLogo}
         width={500}
