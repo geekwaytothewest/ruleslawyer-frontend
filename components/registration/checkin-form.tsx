@@ -13,7 +13,6 @@ import { toastCheckinError, toastCheckinNetworkError } from "@/utilities/toastFe
 export default function CheckinForm({ conventionId }: { conventionId: number }) {
   const session = useAuth();
   const formRef = useRef<HTMLFormElement>(null);
-  const [name, setName] = useState("");
   const [badgeNumber, setBadgeNumber] = useState("");
   const [isSubmitting, setSubmitting] = useState(false);
 
@@ -21,7 +20,7 @@ export default function CheckinForm({ conventionId }: { conventionId: number }) 
     frontendFetch(
       "POST",
       `/con/${conventionId}/checkIn`,
-      { name: name.trim(), badgeNumber: badgeNumber.trim() },
+      { badgeNumber: badgeNumber.trim() },
       token
     );
 
@@ -41,12 +40,12 @@ export default function CheckinForm({ conventionId }: { conventionId: number }) 
         return;
       }
 
+      const { badgeName }: { badgeName: string } = await res.json();
       toast("You're checked in!", {
-        description: `Welcome, ${name.trim()}.`,
+        description: `Welcome, ${badgeName}.`,
         variant: "success",
       });
       // Get ready for the next person.
-      setName("");
       setBadgeNumber("");
       formRef.current?.querySelector("input")?.focus();
     } catch {
@@ -64,7 +63,6 @@ export default function CheckinForm({ conventionId }: { conventionId: number }) 
       autoComplete="off"
       className="flex w-full max-w-md flex-col gap-4"
     >
-      <SimpleTextField label="Badge Name" value={name} onChange={setName} isRequired />
       <SimpleTextField label="Badge Number" value={badgeNumber} onChange={setBadgeNumber} isRequired />
 
       <Button
