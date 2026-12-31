@@ -83,6 +83,33 @@ describe("CheckinForm", () => {
     expect(toastCheckinError).not.toHaveBeenCalled();
   });
 
+  it("checks in with the code from a scanned QR code", async () => {
+    fetchMock.mockResolvedValue(checkedIn);
+    render(<CheckinForm conventionId={3} />);
+
+    // Scanners type the URL and press Enter.
+    await userEvent.type(numberField(), "https://library.geekway.com/qr/A1B2C3D4E5F6{Enter}");
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "POST",
+      "/con/3/checkIn",
+      { qrCode: "A1B2C3D4E5F6" },
+      "tok"
+    );
+    await waitFor(() => expect(numberField()).toHaveValue(""));
+  });
+
+  it("replaces a failed entry with the next scan", async () => {
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 404 }).mockResolvedValueOnce(checkedIn);
+    render(<CheckinForm conventionId={3} />);
+
+    await fillAndSubmit();
+    await waitFor(() => expect(button()).not.toBeDisabled());
+    await userEvent.keyboard("https://library.geekway.com/qr/A1B2{Enter}");
+
+    expect(fetchMock).toHaveBeenLastCalledWith("POST", "/con/3/checkIn", { qrCode: "A1B2" }, "tok");
+  });
+
   it("keeps what was typed when nobody matches", async () => {
     const res = { ok: false, status: 404 };
     fetchMock.mockResolvedValue(res);
