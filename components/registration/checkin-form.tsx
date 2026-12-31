@@ -7,21 +7,30 @@ import { SimpleTextField } from "@/components/ui/simple-field";
 import { toastCheckinError, toastCheckinNetworkError } from "@/utilities/toastFetchError";
 
 /**
+ * What to look the attendee up by. A handheld scanner types the badge's QR code
+ * into the field, which is a URL ending in /qr/<code>; anything else is a badge
+ * number.
+ */
+function parseBadge(input: string) {
+  const qrCode = input.match(/\/qr\/([^/?#\s]+)/i)?.[1];
+  return qrCode ? { qrCode } : { badgeNumber: input.trim() };
+}
+
+/**
  * Kiosk form where attendees check themselves in, one after another. The
  * signed-in user is the kiosk, not the attendee.
  */
 export default function CheckinForm({ conventionId }: { conventionId: number }) {
   const session = useAuth();
   const formRef = useRef<HTMLFormElement>(null);
-  const [name, setName] = useState("");
-  const [badgeNumber, setBadgeNumber] = useState("");
+  const [badge, setBadge] = useState("");
   const [isSubmitting, setSubmitting] = useState(false);
 
   const checkIn = (token?: string) =>
     frontendFetch(
       "POST",
       `/con/${conventionId}/checkIn`,
-      { name: name.trim(), badgeNumber: badgeNumber.trim() },
+      parseBadge(badge),
       token
     );
 
@@ -38,16 +47,20 @@ export default function CheckinForm({ conventionId }: { conventionId: number }) 
 
       if (!res.ok) {
         await toastCheckinError(res);
+        // Select what was entered, so the next scan replaces it.
+        const input = formRef.current?.querySelector("input");
+        input?.focus();
+        input?.select();
         return;
       }
 
+      const { badgeName }: { badgeName: string } = await res.json();
       toast("You're checked in!", {
-        description: `Welcome, ${name.trim()}.`,
+        description: `Welcome, ${badgeName}.`,
         variant: "success",
       });
       // Get ready for the next person.
-      setName("");
-      setBadgeNumber("");
+      setBadge("");
       formRef.current?.querySelector("input")?.focus();
     } catch {
       toastCheckinNetworkError();
@@ -64,8 +77,7 @@ export default function CheckinForm({ conventionId }: { conventionId: number }) 
       autoComplete="off"
       className="flex w-full max-w-md flex-col gap-4"
     >
-      <SimpleTextField label="Badge Name" value={name} onChange={setName} isRequired />
-      <SimpleTextField label="Badge Number" value={badgeNumber} onChange={setBadgeNumber} isRequired />
+      <SimpleTextField label="Badge Number or QR Code" value={badge} onChange={setBadge} isRequired />
 
       <Button
         type="submit"

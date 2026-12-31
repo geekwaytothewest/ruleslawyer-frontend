@@ -1,6 +1,6 @@
 "use client";
 import frontendFetch from "@/utilities/frontendFetch";
-import { toastNetworkError, toastSaveError } from "@/utilities/toastFetchError";
+import { toastNetworkError, toastReplaceBadgeError } from "@/utilities/toastFetchError";
 import {
   Button,
   Input,
@@ -61,7 +61,7 @@ export default function AttendeeLostBadgeModal(props: AttendeeLostBadgeModalProp
       )
         .then((res) => {
           if (!res.ok) {
-            toastSaveError(res);
+            toastReplaceBadgeError(res);
             return;
           }
           onClose();

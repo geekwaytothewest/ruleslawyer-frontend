@@ -8,6 +8,7 @@ import {
   toastDetachNetworkError,
   toastSyncError,
   toastRegistrationError,
+  toastReplaceBadgeError,
   toastCheckinError,
   toastCheckinNetworkError,
   toastPlaySubmitError,
@@ -175,11 +176,31 @@ describe("toastSyncError", () => {
   });
 });
 
+describe("toastReplaceBadgeError", () => {
+  const GENERIC = "Something went wrong replacing the badge.";
+
+  it.each([
+    [400, "toBadgeNumber must be a string", GENERIC],
+    [401, "Unauthorized", NOT_AUTHENTICATED],
+    [403, "Forbidden resource", "You don't have permission to replace badges."],
+    [404, "No badge 202 here.", "No badge 202 here."],
+    [409, "The replacement badge is already checked in.", "The replacement badge is already checked in."],
+    [500, "Internal server error", GENERIC],
+  ])("describes a %s", async (status, message, description) => {
+    await toastReplaceBadgeError(res(status, JSON.stringify({ message })));
+    expect(lastToast()).toEqual({
+      title: "Unable to replace badge",
+      description,
+      variant: "danger",
+    });
+  });
+});
+
 describe("toastCheckinError", () => {
   it.each([
     [401, "Unauthorized", NOT_AUTHENTICATED],
     [403, "Forbidden resource", "This account isn't a kiosk for this convention."],
-    [404, "No attendee matches that name and badge number.", "No attendee matches that name and badge number."],
+    [404, "No attendee matches that badge number.", "No attendee matches that badge number."],
     [500, "Internal server error", "Something went wrong checking you in."],
   ])("describes a %s", async (status, message, description) => {
     await toastCheckinError(res(status, JSON.stringify({ message })));

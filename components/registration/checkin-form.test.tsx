@@ -24,12 +24,16 @@ const fetchMock = frontendFetch as jest.Mock;
 const useAuthMock = useAuth as jest.Mock;
 const refreshToken = jest.fn();
 
-const nameField = () => screen.getByLabelText(/Badge Name/);
+const checkedIn = {
+  ok: true,
+  status: 200,
+  json: async () => ({ success: true, badgeName: "Ada Lovelace" }),
+};
+
 const numberField = () => screen.getByLabelText(/Badge Number/);
 const button = () => screen.getByRole("button", { name: "Check In" });
 
 async function fillAndSubmit() {
-  await userEvent.type(nameField(), " Ada Lovelace ");
   await userEvent.type(numberField(), " 42 ");
   await userEvent.click(button());
 }
@@ -41,9 +45,9 @@ describe("CheckinForm", () => {
   });
 
   it("checks the attendee in, then clears the form for the next person", async () => {
-    fetchMock.mockResolvedValue({ ok: true, status: 200 });
+    fetchMock.mockResolvedValue(checkedIn);
     render(<CheckinForm conventionId={3} />);
-    expect(screen.queryByLabelText(/QR Code/)).not.toBeInTheDocument();
+    expect(screen.getAllByRole("textbox")).toEqual([numberField()]);
 
     await fillAndSubmit();
 
@@ -51,22 +55,24 @@ describe("CheckinForm", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "POST",
       "/con/3/checkIn",
-      { name: "Ada Lovelace", badgeNumber: "42" },
+      { badgeNumber: "42" },
       "tok"
     );
-    await waitFor(() => expect(nameField()).toHaveValue(""));
-    expect(numberField()).toHaveValue("");
-    expect(nameField()).toHaveFocus();
+    await waitFor(() => expect(numberField()).toHaveValue(""));
+    expect(numberField()).toHaveFocus();
     expect(toast).toHaveBeenCalledWith(
       "You're checked in!",
-      expect.objectContaining({ variant: "success" })
+      expect.objectContaining({
+        description: "Welcome, Ada Lovelace.",
+        variant: "success",
+      })
     );
   });
 
   it("retries with a new token when the old one has expired", async () => {
     fetchMock
       .mockResolvedValueOnce({ ok: false, status: 401 })
-      .mockResolvedValueOnce({ ok: true, status: 200 });
+      .mockResolvedValueOnce(checkedIn);
     refreshToken.mockResolvedValue("new");
     render(<CheckinForm conventionId={3} />);
 
@@ -75,6 +81,33 @@ describe("CheckinForm", () => {
     await waitFor(() => expect(toast).toHaveBeenCalled());
     expect(fetchMock.mock.calls.map((call) => call[3])).toEqual(["tok", "new"]);
     expect(toastCheckinError).not.toHaveBeenCalled();
+  });
+
+  it("checks in with the code from a scanned QR code", async () => {
+    fetchMock.mockResolvedValue(checkedIn);
+    render(<CheckinForm conventionId={3} />);
+
+    // Scanners type the URL and press Enter.
+    await userEvent.type(numberField(), "https://library.geekway.com/qr/A1B2C3D4E5F6{Enter}");
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "POST",
+      "/con/3/checkIn",
+      { qrCode: "A1B2C3D4E5F6" },
+      "tok"
+    );
+    await waitFor(() => expect(numberField()).toHaveValue(""));
+  });
+
+  it("replaces a failed entry with the next scan", async () => {
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 404 }).mockResolvedValueOnce(checkedIn);
+    render(<CheckinForm conventionId={3} />);
+
+    await fillAndSubmit();
+    await waitFor(() => expect(button()).not.toBeDisabled());
+    await userEvent.keyboard("https://library.geekway.com/qr/A1B2{Enter}");
+
+    expect(fetchMock).toHaveBeenLastCalledWith("POST", "/con/3/checkIn", { qrCode: "A1B2" }, "tok");
   });
 
   it("keeps what was typed when nobody matches", async () => {

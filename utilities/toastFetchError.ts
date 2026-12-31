@@ -246,8 +246,26 @@ export async function toastRegistrationError(res: Response) {
 }
 
 /**
+ * Surface a failed badge replacement, with the server's reason when the new
+ * badge can't be used (e.g. "The replacement badge is already checked in.").
+ */
+export async function toastReplaceBadgeError(res: Response) {
+  const message =
+    res.status === 404 || res.status === 409 ? await readErrorMessage(res) : null;
+  toastError(
+    "Unable to replace badge",
+    message ??
+      describeStatus(
+        res,
+        "You don't have permission to replace badges.",
+        "Something went wrong replacing the badge."
+      )
+  );
+}
+
+/**
  * Surface a failed kiosk check-in, preferring the server's reason for client
- * errors (e.g. "No attendee matches that name and badge number.").
+ * errors (e.g. "No attendee matches that badge number.").
  */
 export async function toastCheckinError(res: Response) {
   if (res.status === 401 || res.status === 403) {

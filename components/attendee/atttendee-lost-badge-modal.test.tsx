@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "@heroui/react";
 import { useDisclosure } from "@/utilities/useDisclosure";
 import AttendeeLostBadgeModal from "@/components/attendee/atttendee-lost-badge-modal";
 import frontendFetch from "@/utilities/frontendFetch";
@@ -13,7 +14,7 @@ jest.mock("@/utilities/frontendFetch", () => jest.fn());
 jest.mock("@/utilities/swr/usePermissions");
 jest.mock("@heroui/react", () => ({
   ...jest.requireActual("@heroui/react"),
-  addToast: jest.fn(),
+  toast: jest.fn(),
 }));
 
 const fetchMock = frontendFetch as jest.Mock;
@@ -111,8 +112,13 @@ describe("AttendeeLostBadgeModal", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
-  it("does not close when the server rejects the replacement", async () => {
-    fetchMock.mockResolvedValue({ ok: false, status: 403 });
+  it("shows the reason and stays open when the server rejects the replacement", async () => {
+    const message = "The replacement badge is already checked in.";
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 409,
+      text: async () => JSON.stringify({ message }),
+    });
     const { disclosure, onClose } = openDisclosure();
 
     render(
@@ -126,7 +132,12 @@ describe("AttendeeLostBadgeModal", () => {
     await userEvent.type(await screen.findByLabelText("New Badge Number"), "202");
     await userEvent.click(screen.getByRole("button", { name: "Replace Badge" }));
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        "Unable to replace badge",
+        expect.objectContaining({ description: message })
+      )
+    );
     expect(onClose).not.toHaveBeenCalled();
   });
 
