@@ -226,7 +226,13 @@ describe("LibrarianDesk", () => {
       "GET /copies?search=Azul%20%26%20co": {
         body: [
           { ...azul, checkOuts: [openCheckOut(1)] },
-          { ...azul, id: 11, barcodeLabel: "43", checkOuts: [] },
+          {
+            ...azul,
+            id: 11,
+            barcodeLabel: "43",
+            game: { id: 2, name: "Azul Duel", lastBGGSync: "2026-12-01" },
+            checkOuts: [],
+          },
         ],
       },
     });
@@ -237,6 +243,12 @@ describe("LibrarianDesk", () => {
     expect(await screen.findByText("Found 2 copies")).toBeInTheDocument();
     expect(screen.getByText(/^Borrowed .* by Ada$/)).toBeInTheDocument();
     expect(screen.getByText("Available")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Azul" }).getAttribute("src")).toMatch(
+      /\/game\/1\/cover$/
+    );
+    expect(screen.getByRole("img", { name: "Azul Duel" }).getAttribute("src")).toMatch(
+      /\/game\/2\/cover\?v=2026-12-01$/
+    );
     expect(search).toHaveValue("");
     expect(copyInput).toHaveFocus();
   });

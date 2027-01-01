@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { Button } from "@heroui/react";
 import clsx from "clsx";
+import GameCover from "@/components/game/game-cover";
 import { SimpleTextField } from "@/components/ui/simple-field";
 import { formatDateTime } from "@/utilities/formatTime";
 import { useLibrarianRequest } from "@/utilities/swr/useLibrarian";
@@ -77,17 +78,22 @@ export default function CopySearch({ conventionId, onSearched }: CopySearchProps
               <li
                 key={copy.id}
                 className={clsx(
-                  "border-l-4 bg-gwdarkblue px-3 py-2",
+                  "flex items-center gap-3 border-l-4 bg-gwdarkblue px-3 py-2",
                   checkOut ? "border-gwlightred" : "border-gwgreen"
                 )}
               >
-                <p className="font-bold">{copy.game.name} ({copy.barcodeLabel})</p>
-                <p className="text-sm text-gwlightblue">{copy.collection.name}</p>
-                <p>
-                  {checkOut
-                    ? `Borrowed ${formatDateTime(checkOut.checkOut)} by ${checkOut.attendee.badgeName}`
-                    : "Available"}
-                </p>
+                <div className="w-16 shrink-0">
+                  <GameCover game={copy.game} />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-bold">{copy.game.name} ({copy.barcodeLabel})</p>
+                  <p className="text-sm text-gwlightblue">{copy.collection.name}</p>
+                  <p>
+                    {checkOut
+                      ? `Borrowed ${formatDateTime(checkOut.checkOut)} by ${checkOut.attendee.badgeName}`
+                      : "Available"}
+                  </p>
+                </div>
               </li>
             );
           })}
