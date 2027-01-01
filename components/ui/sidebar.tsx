@@ -88,6 +88,25 @@ export default function SideBar({
         pathname.includes(page)
       ));
 
+  // For people whose conventions aren't all covered by their one organization.
+  const conventionOrgCount = new Set(
+    permissions.conventions.data.map((c) => c.convention.organizationId)
+  ).size;
+  const hasAllConventionsTab =
+    conventionOrgCount > 1 ||
+    (conventionOrgCount > 0 && permissions.organizations.data.length === 0) ||
+    permissions.organizations.data.some((org) => org.kiosk) ||
+    !!permissions.user?.data?.superAdmin;
+
+  // A convention's own pages, like the librarian kiosk, don't have the
+  // organization in the URL. They belong to All Conventions if it's there.
+  const onConventionsTab =
+    (!hasAllConventionsTab && !!pathname?.startsWith("/dashboard/convention/")) ||
+    (hasSingleOrgTab &&
+      !!pathname?.startsWith(
+        `/dashboard/organization/${permissions.organizations.data[0].organizationId}/conventions`
+      ));
+
   // Read-only viewers' collection pages don't have the organization in the URL.
   const onCollectionsTab =
     !!pathname?.startsWith("/dashboard/collection/") ||
@@ -221,14 +240,10 @@ export default function SideBar({
                 className={clsx(
                   "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
                   {
-                    "bg-transparent": pathname?.startsWith(
-                      `/dashboard/organization/${permissions.organizations.data[0].organizationId}/conventions`
-                    ),
+                    "bg-transparent": onConventionsTab,
                   },
                   {
-                    "bg-gwgreen text-gwdarkblue border-right-2": !pathname?.startsWith(
-                      `/dashboard/organization/${permissions.organizations.data[0].organizationId}/conventions`
-                    ),
+                    "bg-gwgreen text-gwdarkblue border-right-2": !onConventionsTab,
                   }
                 )}
               >
@@ -237,14 +252,10 @@ export default function SideBar({
                       "text-4xl mx-auto",
                       !collapsed && "mb-2",
                       {
-                        "text-gwgreen group-hover:text-gwdarkblue": pathname?.startsWith(
-                          `/dashboard/organization/${permissions.organizations.data[0].organizationId}/conventions`
-                        ),
+                        "text-gwgreen group-hover:text-gwdarkblue": onConventionsTab,
                       },
                       {
-                        "text-gwdarkblue": !pathname?.startsWith(
-                          `/dashboard/organization/${permissions.organizations.data[0].organizationId}/conventions`
-                        ),
+                        "text-gwdarkblue": !onConventionsTab,
                       }
                     )}
                   />
@@ -258,17 +269,7 @@ export default function SideBar({
               </div>
             </Link>
           )}
-          {((permissions.conventions.data?.length > 0 &&
-            new Set(
-              permissions.conventions.data?.map(
-                (c: { convention: { organizationId: number } }) =>
-                  c.convention.organizationId
-              )
-            ).size > 1) ||
-            (permissions.conventions.data?.length > 0 &&
-              permissions.organizations.data.length === 0) ||
-            permissions.organizations.data.some(org => org.kiosk) ||
-            permissions.user?.data?.superAdmin) && (
+          {hasAllConventionsTab && (
               <Link className="group" aria-label="All Conventions" href={`/dashboard/conventions`}>
                 <div
                   className={clsx(
