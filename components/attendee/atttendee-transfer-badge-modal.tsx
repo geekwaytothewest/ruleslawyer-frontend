@@ -15,27 +15,23 @@ interface AttendeeBadgeTransfer {
 }
 
 interface AttendeeBadgeTransferModalProps {
-  attendeeId?: number | undefined;
   disclosure: ReturnType<typeof useDisclosure>;
   onSaved?: (updated: AttendeeBadgeTransfer) => void;
   conventionId?: number;
   pronounsIn?: { id: number; pronouns: string }[];
   organizationId?: number;
-  attendeeIn?: Attendee;
+  attendeeIn: Attendee;
 }
 
 export default function AttendeeTransferBadgeModal(props: AttendeeBadgeTransferModalProps) {
   const {
-    attendeeId,
-    attendeeIn,
+    attendeeIn: attendee,
     disclosure,
     conventionId,
     organizationId,
     pronounsIn,
   } = props;
 
-  const [attendee, setData] = useState<Attendee | null>(null);
-  const [isLoading, setLoading] = useState(true);
   const [readOnly, setReadOnly] = useState(true);
   const [attendeeBadgeName, setAttendeeBadgeName] = useState("");
   const [attendeeBadgeFirstName, setAttendeeBadgeFirstName] = useState("");
@@ -58,7 +54,7 @@ export default function AttendeeTransferBadgeModal(props: AttendeeBadgeTransferM
         "PUT",
         "/con/" + conventionId + "/transferBadge",
         {
-            fromBadgeNumber: attendee?.badgeNumber ?? "",
+            fromBadgeNumber: attendee.badgeNumber ?? "",
             newBadgeName: attendeeBadgeName,
             newBadgeFirstName: attendeeBadgeFirstName,
             newBadgeLastName: attendeeBadgeLastName,
@@ -80,29 +76,6 @@ export default function AttendeeTransferBadgeModal(props: AttendeeBadgeTransferM
         });
     }
   };
-
-  // Attendee data: from the passed-in prop, or fetched by id.
-  useEffect(() => {
-    if (attendeeIn) {
-      setData(attendeeIn);
-      setLoading(false);
-    } else if (attendee?.id) {
-      frontendFetch(
-        "GET",
-        "/attendee/" + attendee?.id,
-        null,
-        session?.data?.token,
-      )
-        .then((res) => res.json())
-        .then((data) => {
-          setData(data);
-          setLoading(false);
-        })
-        .catch(() => {});
-    } else {
-      setLoading(false);
-    }
-  }, [attendeeIn, attendee?.id, session?.data?.token]);
 
   useEffect(() => {
     if (permissions.user?.data) {
@@ -141,7 +114,7 @@ export default function AttendeeTransferBadgeModal(props: AttendeeBadgeTransferM
   // Render nothing while closed so HeroUI Modal/DialogTrigger does not mount
   // a (hidden, thus non-focusable) trigger — e.g. inside collapsed Accordion panels.
   if (!disclosure.isOpen) return null;
-  if (isLoading || isLoadingPermissions) return <div></div>;
+  if (isLoadingPermissions) return <div></div>;
 
   return (
     <Modal state={disclosure}>
@@ -158,7 +131,7 @@ export default function AttendeeTransferBadgeModal(props: AttendeeBadgeTransferM
             >
               <div>
                 <Modal.Header>
-                  <Modal.Heading>Badge Transfer - {attendee?.badgeName}</Modal.Heading>
+                  <Modal.Heading>Badge Transfer - {attendee.badgeName}</Modal.Heading>
                 </Modal.Header>
                 <Modal.Body>
                   <div>

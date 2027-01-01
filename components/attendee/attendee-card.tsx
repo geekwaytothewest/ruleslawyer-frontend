@@ -215,7 +215,6 @@ export default function AttendeeCard(props: AttendeeCardProps) {
 
       {isOpenLostBadge && (
         <AttendeeLostBadgeModal
-          attendeeId={attendee.id}
           attendeeIn={attendee}
           conventionId={attendee.conventionId}
           disclosure={lostBadgeDisclosure}
