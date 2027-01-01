@@ -188,7 +188,7 @@ describe("ConventionInfo", () => {
 
     expect(await screen.findByRole("link", { name: "Librarian Kiosk" })).toHaveAttribute(
       "href",
-      "/dashboard/librarian/5"
+      "/dashboard/convention/5/librarian"
     );
   });
 

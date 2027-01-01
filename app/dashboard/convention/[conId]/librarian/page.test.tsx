@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { act, render, screen } from "@testing-library/react";
-import LibrarianView from "@/app/dashboard/librarian/[conId]/page";
+import LibrarianView from "@/app/dashboard/convention/[conId]/librarian/page";
 
 jest.mock("@/components/librarian/librarian-desk", () => ({
   __esModule: true,

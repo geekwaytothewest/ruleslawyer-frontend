@@ -357,7 +357,7 @@ export default function ConventionInfo(props: ConventionInfoProps) {
                 <Link
                   aria-label="Librarian Kiosk"
                   className={`text-white hover:text-gwgreen ${touchTargetClass}`}
-                  href={`/dashboard/librarian/${String(convention.id)}`}
+                  href={`/dashboard/convention/${String(convention.id)}/librarian`}
                 >
                   <TbShoppingCartCode aria-hidden="true" className="h-8 w-auto" />
                   <TouchLabel>Librarian Kiosk</TouchLabel>
