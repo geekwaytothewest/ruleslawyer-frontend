@@ -31,7 +31,7 @@ function mockPermissions(opts: {
   superAdmin?: boolean;
   username?: string | null;
   organizations?: OrgEntry[];
-  conventions?: { librarian?: boolean; convention: { organizationId: number } }[];
+  conventions?: { librarian?: boolean; kiosk?: boolean; convention: { organizationId: number } }[];
   hasBadges?: boolean;
 } = {}) {
   usePermissionsMock.mockReturnValue({
@@ -91,15 +91,25 @@ describe("SideBar", () => {
     const conLibrarian = {
       conventions: [{ librarian: true, convention: { organizationId: 7 } }],
     };
+    const orgKiosk = {
+      organizations: [
+        { organizationId: 7, admin: false, kiosk: true, organization: { name: "GeekWay" } },
+      ],
+    };
+    const conKiosk = {
+      conventions: [{ kiosk: true, convention: { organizationId: 7 } }],
+    };
     const badgeTabs = () =>
       ["Your Badges", "Your Plays", "Your Prizes"].filter((name) =>
         screen.queryByRole("link", { name })
       );
 
     it.each([
-      ["organization", orgLibrarian],
-      ["convention", conLibrarian],
-    ])("are hidden from %s librarians without a badge", (_label, permissions) => {
+      ["organization librarians", orgLibrarian],
+      ["convention librarians", conLibrarian],
+      ["organization kiosks", orgKiosk],
+      ["convention kiosks", conKiosk],
+    ])("are hidden from %s without a badge", (_label, permissions) => {
       mockPermissions({ ...permissions, hasBadges: false });
       render(<SideBar />);
       expect(badgeTabs()).toEqual([]);
@@ -108,6 +118,8 @@ describe("SideBar", () => {
     it.each([
       ["a librarian with a badge", { ...orgLibrarian, hasBadges: true }],
       ["a librarian when the backend doesn't say", orgLibrarian],
+      ["a kiosk with a badge", { ...orgKiosk, hasBadges: true }],
+      ["a kiosk when the backend doesn't say", orgKiosk],
       ["an attendee without a badge yet", { hasBadges: false }],
       ["an admin without a badge", { organizations: singleOrg, hasBadges: false }],
     ])("are shown to %s", (_label, permissions) => {
