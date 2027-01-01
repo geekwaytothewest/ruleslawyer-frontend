@@ -1,5 +1,5 @@
 "use client";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import GameCard from "./game-card";
 import {
   Spinner,
@@ -23,6 +23,12 @@ import DrawModal from "../collection/draw-modal";
 import ExportPlaysModal from "../collection/export-plays-modal";
 import { FaGift } from "react-icons/fa6";
 
+const POLL_MS = 60_000;
+
+// Longer than the backend keeps a page of a collection (10 seconds), so
+// someone who just changed something isn't shown the page from before it.
+const FRESH_AFTER_EDIT_MS = 15_000;
+
 interface GameGridProps {
   collectionId?: number;
   organizationId?: number;
@@ -41,9 +47,12 @@ export default function GameGrid(props: GameGridProps) {
   const [page, setPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(1);
   const [total, setTotal] = useState<number>(0);
-  const [trigger, setTrigger] = useState(0);
+  const [pollCount, setPollCount] = useState(0);
+  const [editCount, setEditCount] = useState(0);
+  const freshUntil = useRef(0);
   const [readOnly, setReadOnly] = useState(true);
   const [collection, setCollection] = useState<CollectionWithRelations | null>(null);
+  const [isCollectionLoading, setCollectionLoading] = useState(Boolean(collectionId));
 
   const { permissions } = usePermissions();
 
@@ -92,7 +101,8 @@ export default function GameGrid(props: GameGridProps) {
 
   // Stable identity: GameCard is memoized and receives this as a prop.
   const onModalClose = useCallback(() => {
-    setTrigger((t) => t + 1);
+    freshUntil.current = Date.now() + FRESH_AFTER_EDIT_MS;
+    setEditCount((n) => n + 1);
   }, []);
 
   const importDisclosure = useDisclosure({
@@ -131,6 +141,18 @@ export default function GameGrid(props: GameGridProps) {
     setLoading(true);
   }, [maxResults]);
 
+  // The collection's own details rarely change, so they aren't polled.
+  useEffect(() => {
+    const token = session?.data?.token;
+    if (!token || !collectionId) return;
+
+    frontendFetch("GET", "/collection/" + collectionId, null, token)
+      .then((res) => res.json())
+      .then((data) => setCollection(data))
+      .catch(() => {})
+      .then(() => setCollectionLoading(false));
+  }, [session?.data?.token, collectionId, editCount]);
+
   useEffect(() => {
     const token = session?.data?.token;
     if (!token) return;
@@ -139,37 +161,24 @@ export default function GameGrid(props: GameGridProps) {
       frontendFetch(
         "GET",
         "/collection/" +
-          collectionId,
+          collectionId +
+          "/copiesByGames" +
+          "?limit=" + maxResults +
+          "&page=" + page +
+          "&filter=" + encodeURIComponent(debouncedSearch) +
+          (Date.now() < freshUntil.current ? "&fresh=true" : ""),
         null,
         token
       )
         .then((res) => res.json())
         .then((data) => {
-          setCollection(data);
+          setHeader("Collection: " + data.name);
+          setData(data.games);
+          setTotal(data.total ?? 0);
+          setTotalPages(data.totalPages ?? 1);
+          setLoading(false);
         })
-        .catch(() => {})
-        .then(() => {
-          frontendFetch(
-            "GET",
-            "/collection/" +
-              collectionId +
-              "/copiesByGames" +
-              "?limit=" + maxResults +
-              "&page=" + page +
-              "&filter=" + encodeURIComponent(debouncedSearch),
-            null,
-            token
-          )
-            .then((res) => res.json())
-            .then((data) => {
-              setHeader("Collection: " + data.name);
-              setData(data.games);
-              setTotal(data.total ?? 0);
-              setTotalPages(data.totalPages ?? 1);
-              setLoading(false);
-            })
-            .catch(() => {});
-        })
+        .catch(() => {});
     } else {
       frontendFetch(
         "GET",
@@ -197,12 +206,28 @@ export default function GameGrid(props: GameGridProps) {
     maxResults,
     debouncedSearch,
     page,
-    trigger,
+    pollCount,
+    editCount,
   ]);
 
+  // Keeps availability current, but only while someone is looking: a tab left
+  // open in the background, or on a locked phone, catches up when it's back.
   useEffect(() => {
-    const interval = setInterval(() => setTrigger((t: number) => t + 1), 60000);
-    return () => clearInterval(interval);
+    let missed = false;
+    const poll = () => {
+      missed = document.visibilityState !== "visible";
+      if (!missed) setPollCount((n) => n + 1);
+    };
+    const onVisibilityChange = () => {
+      if (missed) poll();
+    };
+
+    const interval = setInterval(poll, POLL_MS);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, []);
 
   const createDisclosure = useDisclosure({
@@ -211,7 +236,7 @@ export default function GameGrid(props: GameGridProps) {
 
   const { isOpen: isOpenCreate, onOpen: onOpenCreate } = createDisclosure;
 
-  if (isLoading) {
+  if (isLoading || isCollectionLoading) {
     return (
       <div className="flex justify-center w-full pt-10">
         <Spinner aria-label="Loading..." />
