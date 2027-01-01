@@ -512,7 +512,7 @@ export default function SideBar({
             </>
           )}
         </div>
-        <div className="text-center pt-10 bg-gwdarkgreen h-48 rounded-br-lg ">
+        <div className="text-center pt-10 pb-4 bg-gwdarkgreen min-h-48 rounded-br-lg">
           {user?.picture && (
             <Image
               className="mx-auto"
@@ -523,9 +523,15 @@ export default function SideBar({
             />
           )}
 
-          {!collapsed && user?.name && <div>{user.name}</div>}
-          {!collapsed && permissions.user?.data?.username && (
-            <div>{permissions.user.data.username}</div>
+          {/* Names can be long email addresses. They wrap anywhere, and the zero
+              width keeps them from widening the sidebar. */}
+          {!collapsed && (
+            <div className="w-0 min-w-full px-2 wrap-anywhere">
+              {user?.name && <div>{user.name}</div>}
+              {permissions.user?.data?.username && (
+                <div>{permissions.user.data.username}</div>
+              )}
+            </div>
           )}
           <SignOut collapsed={collapsed} />
         </div>
