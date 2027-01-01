@@ -29,7 +29,13 @@ export function SimpleTextField({
   className,
   type,
   placeholder,
-}: CommonProps & { type?: string; placeholder?: string }) {
+  inputMode,
+}: CommonProps & {
+  type?: string;
+  placeholder?: string;
+  /** Which on-screen keyboard to open. */
+  inputMode?: "numeric";
+}) {
   return (
     <TextField
       value={value}
@@ -41,7 +47,7 @@ export function SimpleTextField({
       className={className}
     >
       <Label>{label}</Label>
-      <Input className={"bg-gwdarkgreen mb-4"} type={type} placeholder={placeholder} />
+      <Input className={"bg-gwdarkgreen mb-4"} type={type} placeholder={placeholder} inputMode={inputMode} />
     </TextField>
   );
 }

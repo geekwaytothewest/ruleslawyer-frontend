@@ -59,7 +59,7 @@ function makeConvention(over: Partial<Convention> = {}): Convention {
 }
 
 const playAndWinOpen = () =>
-  screen.getByRole("checkbox", { name: "Play & Win open" });
+  screen.getByRole("checkbox", { name: "Play and Win open" });
 
 describe("ConventionModal", () => {
   beforeEach(() => {
@@ -149,7 +149,7 @@ describe("ConventionModal", () => {
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
   });
 
-  describe("Play & Win open", () => {
+  describe("Play and Win open", () => {
     it("starts a new convention open, and sends that", async () => {
       render(<ConventionModal organizationId={7} disclosure={openDisclosure()} />);
 
@@ -377,7 +377,7 @@ describe("ConventionModal — who can edit", () => {
     expect(canSave()).toBe(expected);
   });
 
-  it("lets convention admins close Play & Win, keeping the type they can't list", async () => {
+  it("lets convention admins close Play and Win, keeping the type they can't list", async () => {
     mockRoles([], [{ conventionId: 5, admin: true }]);
     fetchMock.mockImplementation(async (method: string) =>
       method === "GET"

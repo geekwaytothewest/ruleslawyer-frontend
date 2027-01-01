@@ -11,34 +11,47 @@ async function getJson<T>(url: string): Promise<T> {
 }
 
 /**
- * Where the dashboard opens. Librarians go to the kiosk of the running
- * convention that started last, and everyone else to their plays. When nothing
- * is running, librarians without a badge get the conventions list, since the
- * sidebar hides the plays tab from them.
+ * Where the dashboard opens. Librarians go to the library desk of the running
+ * convention that started last, and kiosk accounts to its Play and Win kiosk.
+ * Someone with the kiosk role and a badge is an attendee too, so they go to
+ * their plays, like everyone else. When nothing is running, librarians and
+ * kiosks without a badge have no plays either, so they get the conventions list.
  */
 async function getLandingPath(): Promise<string> {
   try {
     const { conventions, organizations, hasBadges } =
       await getJson<PermissionsResponse>("/permissions/me");
 
-    // Most users aren't librarians, so they skip loading the conventions.
-    if (![...conventions, ...organizations].some((p) => p.librarian)) return PLAYS;
+    const hasRole = (role: "librarian" | "kiosk") =>
+      [...conventions, ...organizations].some((p) => p[role]);
+    // Older backends leave hasBadges out, which doesn't mean there are none.
+    const isKiosk = hasBadges === false && hasRole("kiosk");
+
+    // Most users are neither, so they skip loading the conventions.
+    if (!hasRole("librarian") && !isKiosk) return PLAYS;
 
     const now = Date.now();
-    const [latest] = (await getJson<Convention[]>("/con"))
+    const running = (await getJson<Convention[]>("/con"))
       .filter(
         (con) =>
           !con.cancelled &&
           Date.parse(con.startDate) <= now &&
-          Date.parse(con.endDate) >= now &&
-          (conventions.some((p) => p.conventionId === con.id && p.librarian) ||
-            organizations.some(
-              (p) => p.organizationId === con.organizationId && p.librarian
-            ))
+          Date.parse(con.endDate) >= now
       )
       .sort((a, b) => Date.parse(b.startDate) - Date.parse(a.startDate));
+    const latestFor = (role: "librarian" | "kiosk") =>
+      running.find(
+        (con) =>
+          conventions.some((p) => p.conventionId === con.id && p[role]) ||
+          organizations.some(
+            (p) => p.organizationId === con.organizationId && p[role]
+          )
+      );
 
-    if (latest) return `/dashboard/convention/${latest.id}/librarian`;
+    const desk = latestFor("librarian");
+    if (desk) return `/dashboard/convention/${desk.id}/librarian`;
+    const kiosk = isKiosk ? latestFor("kiosk") : undefined;
+    if (kiosk) return `/dashboard/convention/${kiosk.id}/playandwin`;
     return hasBadges === false ? "/dashboard/conventions" : PLAYS;
   } catch {
     return PLAYS;

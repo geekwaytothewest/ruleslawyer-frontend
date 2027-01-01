@@ -8,7 +8,7 @@ Each feature is explained once, in the guide for the role it belongs to. Roles t
 | --- | --- |
 | [Attendee](attendee.md) | Anyone with a convention badge |
 | [Geek guide](geek-guide.md) | Convention volunteers |
-| [Kiosk](kiosk.md) | Shared devices where attendees check themselves in |
+| [Kiosk](kiosk.md) | Shared devices where attendees check themselves in or enter plays |
 | [Librarian](librarian.md) | People lending games at the library desk |
 | [Read only](read-only.md) | People who need to look at an organization's library, but not change it |
 | [Convention admin](convention-admin.md) | People running one convention |
@@ -35,6 +35,7 @@ A role is given for either an **organization** or a **single convention**.
 | See your own badges, plays and prizes | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | See a convention and its collections | Con | Con | Con | ✓ | Con | ✓ | ✓ |
 | Use the self check-in page | | Con | | | Con | ✓ | ✓ |
+| Use the Play and Win kiosk | | Con | | | Con | ✓ | ✓ |
 | Lend and return games | | | Con | | Con | ✓ | ✓ |
 | See all of an organization's collections | | | Org role only | ✓ | | ✓ | ✓ |
 | See who has a role in the organization | | | Org role only | ✓ | | ✓ | ✓ |
@@ -60,6 +61,6 @@ The sidebar shows only what your roles can use. Use the arrows at the top to shr
 - **All Conventions** lists every convention you have access to.
 - **Your Badges, Your Plays and Your Prizes** appear for everyone except librarian accounts that have no badge.
 
-After signing in, librarians go straight to the [library desk](librarian.md) of the convention running now. Everyone else goes to **Your Plays**.
+After signing in, librarians go straight to the [library desk](librarian.md) of the convention running now, and kiosk accounts that have no badge go to its [Play and Win kiosk](kiosk.md#play-and-win-kiosks). Everyone else goes to **Your Plays**.
 
 Icons show their name when you point at them with a mouse. On a touch screen, the name is written next to them, or under **Actions**.

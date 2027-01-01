@@ -162,7 +162,7 @@ describe("Plays page", () => {
   it("lists a checkout while it's out, whether or not it's submitted", async () => {
     respond({
       checkOuts: [
-        // Outside Play & Win, created already submitted.
+        // Outside Play and Win, created already submitted.
         checkOut(1, "Azul", { checkIn: null, submitted: true }),
         checkOut(2, "Catan", { checkIn: null, submitted: false }),
       ],
@@ -223,10 +223,10 @@ describe("Plays page", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("links Play & Win checkouts, checked in or still out, to the play entry form", async () => {
+  it("links Play and Win checkouts, checked in or still out, to the play entry form", async () => {
     const collection = (allowWinning: boolean) => ({
       id: allowWinning ? 5 : 6,
-      name: allowWinning ? "Play & Win" : "Library",
+      name: allowWinning ? "Play and Win" : "Library",
       allowWinning,
     });
     const withCollection = (c: UserCheckOut, allowWinning: boolean) =>
@@ -255,8 +255,8 @@ describe("Plays page", () => {
     }
   });
 
-  it("links plays the user entered, in Play & Win, to editing them", async () => {
-    const pw = { id: 5, name: "Play & Win", allowWinning: true };
+  it("links plays the user entered, in Play and Win, to editing them", async () => {
+    const pw = { id: 5, name: "Play and Win", allowWinning: true };
     const library = { id: 6, name: "Library", allowWinning: false };
     const inCollection = (p: PlayWithCheckOut, collection: typeof pw) =>
       ({
@@ -288,9 +288,9 @@ describe("Plays page", () => {
     ).toContainElement(links[0]);
   });
 
-  describe("once Play & Win is closed at a convention", () => {
+  describe("once Play and Win is closed at a convention", () => {
     const closed: PlayConvention = { ...GEEKWAY_2025, playAndWinOpen: false };
-    const pw = { id: 5, name: "Play & Win", allowWinning: true };
+    const pw = { id: 5, name: "Play and Win", allowWinning: true };
     const checkedIn = { checkIn: "2026-04-10T17:00:00Z" };
 
     it("hides its checked-in checkouts still waiting on a play, but not other conventions'", async () => {
@@ -300,7 +300,7 @@ describe("Plays page", () => {
         checkOuts: [
           checkOut(1, "Azul", checkedIn),
           atClosed(checkOut(2, "Catan", checkedIn)),
-          // Still out: a loan is listed whatever Play & Win's state.
+          // Still out: a loan is listed whatever Play and Win's state.
           atClosed(checkOut(3, "Brass")),
         ],
         plays: [],

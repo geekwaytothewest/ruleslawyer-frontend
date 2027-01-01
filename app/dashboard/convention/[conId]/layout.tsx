@@ -5,6 +5,7 @@ import frontendFetch from "@/utilities/frontendFetch";
 import { BreadcrumbsItem, Breadcrumbs } from "@heroui/react";
 import { useParams, usePathname } from "next/navigation";
 import { Collection, Convention } from "@/types/models";
+import { isPlayAndWinKiosk } from "@/utilities/kiosk";
 
 export default function ConventionLayout({
   children,
@@ -22,9 +23,10 @@ export default function ConventionLayout({
   const conId = params?.conId;
   const colId = params?.colId;
   const token = session?.data?.token;
+  const isKiosk = isPlayAndWinKiosk(pathname);
 
   useEffect(() => {
-    if (!conId || !token) return;
+    if (!conId || !token || isKiosk) return;
     frontendFetch("GET", "/con/" + conId, null, token)
       .then((res) => res.json())
       .then((data) => {
@@ -32,7 +34,7 @@ export default function ConventionLayout({
         setLoading(false);
       })
       .catch(() => {});
-  }, [conId, token]);
+  }, [conId, token, isKiosk]);
 
   useEffect(() => {
     if (!colId || !token) return;
@@ -45,6 +47,7 @@ export default function ConventionLayout({
       .catch(() => {});
   }, [colId, token]);
 
+  if (isKiosk) return children;
   if (isLoading) return <p>Loading...</p>;
   if (!convention) return <p>No convention data</p>;
 

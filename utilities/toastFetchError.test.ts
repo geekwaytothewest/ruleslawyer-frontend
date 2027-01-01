@@ -11,6 +11,8 @@ import {
   toastReplaceBadgeError,
   toastCheckinError,
   toastCheckinNetworkError,
+  toastBadgeLookupError,
+  toastBadgeLookupNetworkError,
   toastPlaySubmitError,
   toastLinkUserError,
   toastDrawError,
@@ -222,6 +224,36 @@ describe("toastCheckinError", () => {
   });
 });
 
+describe("toastBadgeLookupError", () => {
+  it.each([
+    [401, "Unauthorized", NOT_AUTHENTICATED],
+    [403, "Forbidden resource", "This account isn't a kiosk for this convention."],
+    [404, "attendee not found", "No attendee has that badge number."],
+    [
+      409,
+      "play and win closed",
+      "Play and Win is closed for this convention, so plays can no longer be entered or changed.",
+    ],
+    [500, "Internal server error", "Something went wrong. Please try again."],
+  ])("describes a %s", async (status, message, description) => {
+    await toastBadgeLookupError(res(status, JSON.stringify({ message })));
+    expect(lastToast()).toEqual({
+      title: "Unable to find your games",
+      description,
+      variant: "danger",
+    });
+  });
+
+  it("describes a network failure", () => {
+    toastBadgeLookupNetworkError();
+    expect(lastToast()).toEqual({
+      title: "Unable to find your games",
+      description: "Could not reach the server. Please try again.",
+      variant: "danger",
+    });
+  });
+});
+
 describe("toastRegistrationError", () => {
   const GENERIC = "Something went wrong registering your badge.";
 
@@ -276,7 +308,7 @@ describe("toastPlaySubmitError", () => {
     ["player not in convention", "Every player must have a badge for this convention."],
     [
       "play and win closed",
-      "Play & Win is closed for this convention, so plays can no longer be entered or changed.",
+      "Play and Win is closed for this convention, so plays can no longer be entered or changed.",
     ],
   ])("translates the server's reason %p", async (message, description) => {
     await toastPlaySubmitError(res(409, JSON.stringify({ message })));

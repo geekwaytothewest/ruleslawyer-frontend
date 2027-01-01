@@ -45,7 +45,7 @@ export default function ConventionModal(props: ConventionModalProps) {
   const [startTime, setStartTime] = useState<ZonedDateTime | null>(now(getLocalTimeZone()).set({second: 0, millisecond: 0}));
   const [endDate, setEndDate] = useState<ZonedDateTime | null>(null);
   const [endTime, setEndTime] = useState<ZonedDateTime | null>(null);
-  // Whether attendees can still enter and edit Play & Win plays. New
+  // Whether attendees can still enter and edit Play and Win plays. New
   // conventions start open.
   const [playAndWinOpen, setPlayAndWinOpen] = useState(true);
   const [readOnly, setReadOnly] = useState(true);
@@ -332,13 +332,13 @@ export default function ConventionModal(props: ConventionModalProps) {
                   <div className="flex flex-col gap-1 mt-2">
                     <SimpleCheckbox
                       id="playAndWinOpen"
-                      label="Play & Win open"
+                      label="Play and Win open"
                       isSelected={playAndWinOpen}
                       onChange={setPlayAndWinOpen}
                       isDisabled={readOnly}
                     />
                     <p className="text-sm text-gwlightblue">
-                      While open, attendees can enter and edit their Play &amp;
+                      While open, attendees can enter and edit their Play and
                       Win plays. Uncheck to cut off entries, e.g. before the
                       drawing.
                     </p>

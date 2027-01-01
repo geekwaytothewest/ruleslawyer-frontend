@@ -17,6 +17,7 @@ The buttons, from left to right:
 | User Permissions | Shows who has a role at the convention |
 | Attendee Checkin Kiosk | Opens the [self check-in page](kiosk.md) |
 | Librarian Kiosk | Opens the [library desk](librarian.md) |
+| Play and Win Kiosk | Opens the [Play and Win kiosk](kiosk.md#play-and-win-kiosks) |
 | Legacy apps | Open the older admin, librarian and Play and Win entry apps |
 
 Open a collection to see its games or [run a drawing](#prize-drawings). Only [organization admins](organization-admin.md#collections) can change collections or attach them to the convention.
@@ -29,11 +30,11 @@ Convention admins can see who has a role at the convention, but only [organizati
 
 Set the name, theme and dates. Only organization admins can change the type. **TTE Convention Id** is its ID on Tabletop.Events, and is needed to sync attendees.
 
-**Play & Win open** controls whether plays can be recorded or changed. Uncheck it before a Play and Win drawing.
+**Play and Win open** controls whether plays can be recorded or changed. Uncheck it before a Play and Win drawing.
 
 <img src="images/edit-convention.png" alt="The Edit Convention form" width="360">
 
-The dates matter: they decide when self check-in works, and when librarians are taken to the library desk.
+The dates matter: they decide when self check-in works, and when librarians and kiosks are taken to the library desk and the Play and Win kiosk.
 
 ## Attendees and badges
 
@@ -91,7 +92,7 @@ Either way, each badge can win one copy per collection.
 
 - The collection must allow winning, not be archived, and be attached to the convention. An organization admin [sets this up](organization-admin.md#collections).
 - Turn off **Eligible to win prizes** for anyone who can't win.
-- For Play and Win, make sure games are checked back in and plays are recorded, then [close Play & Win](#edit-the-convention).
+- For Play and Win, make sure games are checked back in and plays are recorded, then [close Play and Win](#edit-the-convention).
 - For door prizes, make sure people are checked in.
 
 ### Run it

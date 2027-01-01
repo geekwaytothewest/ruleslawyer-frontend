@@ -54,6 +54,15 @@ describe("ConventionLayout", () => {
     expect(fetchMock).toHaveBeenCalledWith("GET", "/con/5", null, "tok");
   });
 
+  it("leaves the breadcrumbs off the Play and Win kiosk", () => {
+    useParamsMock.mockReturnValue({ conId: "5" });
+    usePathnameMock.mockReturnValue("/dashboard/convention/5/playandwin");
+    render(<ConventionLayout>kiosk</ConventionLayout>);
+    expect(screen.getByText("kiosk")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("adds the Collections breadcrumb on a collection route", async () => {
     useParamsMock.mockReturnValue({ conId: "5" });
     usePathnameMock.mockReturnValue("/dashboard/convention/5/collections");
