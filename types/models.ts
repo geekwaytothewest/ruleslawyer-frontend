@@ -275,14 +275,23 @@ export interface CopyWithRelations extends Copy {
  */
 export interface GameCopy extends Copy {
   checkOuts: CheckOut[];
-  game: Game;
+  game: Pick<Game, "id" | "name">;
   collection?: Collection;
 }
 
+/** What lists of games leave out; GET /game/:id has it. */
+type GameDetails =
+  | "shortDescription"
+  | "longDescription"
+  | "designer"
+  | "artist"
+  | "publisher";
+
 /** GameWithCopiesEntity */
-export interface GameWithCopies extends Game {
+export interface GameWithCopies
+  extends Omit<Game, GameDetails>,
+    Partial<Pick<Game, GameDetails>> {
   copies: GameCopy[];
-  _count?: { copies: number };
 }
 
 /** copy() route: copy with its collection + game (CopyWithRelations subset). */
@@ -297,7 +306,7 @@ export interface CopyDetail extends Copy {
  * are assignable to this.
  */
 export interface CopyForEditor extends Copy {
-  game: Game;
+  game: Pick<Game, "id" | "name">;
   collection?: Collection;
   checkOuts?: CheckOut[];
 }

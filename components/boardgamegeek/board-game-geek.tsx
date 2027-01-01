@@ -22,14 +22,26 @@ function formatRange(
   return `${min ?? max}`;
 }
 
+type GameStats = Pick<
+  Game,
+  | "id"
+  | "bggId"
+  | "bggRating"
+  | "minPlayers"
+  | "maxPlayers"
+  | "minTime"
+  | "maxTime"
+  | "weight"
+>;
+
 interface BoardGameGeekProps {
-  game?: Game | null;
+  game?: GameStats | null;
 }
 
 export default function BoardGameGeek(props: BoardGameGeekProps) {
   const { game: gameIn } = props;
 
-  const [game, setData] = useState<Game | null>(gameIn ?? null);
+  const [game, setData] = useState<GameStats | null>(gameIn ?? null);
   const session = useAuth();
 
   useEffect(() => {
