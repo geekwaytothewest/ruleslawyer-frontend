@@ -347,7 +347,7 @@ export async function toastPlaySubmitError(
 
 // Friendlier copy for the reasons the /librarian routes give.
 const LIBRARIAN_REASONS: Record<string, string> = {
-  "copy not found": "No copy has that ID.",
+  "copy not found": "No copy at this convention has that ID.",
   "attendee not found": "No attendee has that badge number.",
   "badge reported lost": "That badge has been reported lost.",
   "already checked out": "This copy is already checked out.",
