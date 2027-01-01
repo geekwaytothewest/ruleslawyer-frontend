@@ -124,6 +124,18 @@ describe("CopyModal — edit actions", () => {
     expect(await screen.findByLabelText("Comments")).toHaveValue("a note");
   });
 
+  it.each([
+    ["follows a changed label", "*00042*", "*00043*"],
+    ["is kept when it was set by hand", "*777*", "*777*"],
+  ])("the barcode %s", async (_, barcode, expected) => {
+    render(
+      <CopyModal copyIn={makeCopy({ barcodeLabel: "42", barcode })} disclosure={openDisclosure()} />
+    );
+    await userEvent.type(await screen.findByLabelText("Barcode Label"), "{backspace}3");
+
+    expect(screen.getByLabelText("Barcode")).toHaveValue(expected);
+  });
+
   it("PUTs the copy with its prefilled fields on save", async () => {
     render(<CopyModal copyIn={makeCopy({ id: 5 })} disclosure={openDisclosure()} />);
 
@@ -393,10 +405,13 @@ describe("CopyModal — creating", () => {
     await userEvent.click(await screen.findByRole("option", { name: "Main" }));
     await userEvent.type(screen.getByPlaceholderText("Type to search..."), "Cat");
     await userEvent.click(await screen.findByRole("option", { name: gameOption }));
+    expect(screen.getByPlaceholderText("Type to search...")).toHaveValue(gameOption);
     if (gameOption === NEW_GAME) {
       await userEvent.type(await screen.findByLabelText("New Game Name"), "Azul");
     }
     await userEvent.type(screen.getByLabelText("Barcode Label"), "A-9");
+    expect(screen.getByLabelText("Barcode")).toHaveValue("*00A-9*");
+    await userEvent.clear(screen.getByLabelText("Barcode"));
     await userEvent.type(screen.getByLabelText("Barcode"), "009");
     await userEvent.type(screen.getByLabelText("Comments"), "new");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -419,6 +434,61 @@ describe("CopyModal — creating", () => {
       "tok"
     );
   });
+
+  it("puts the chosen game's name back over half-typed text", async () => {
+    await create("Catan", async () => ({ ok: false, status: 409 }));
+    const input = screen.getByPlaceholderText("Type to search...");
+    await userEvent.type(input, "{backspace}{backspace}");
+    expect(input).toHaveValue("Cat");
+    await userEvent.tab();
+
+    await waitFor(() => expect(input).toHaveValue("Catan"));
+  });
+
+  it("clears text that no game was chosen for", async () => {
+    routeFetch();
+    render(<CopyModal organizationId={7} disclosure={openDisclosure()} />);
+    const input = await screen.findByPlaceholderText("Type to search...");
+    await userEvent.type(input, "Cat");
+    await userEvent.tab();
+
+    await waitFor(() => expect(input).toHaveValue(""));
+  });
+
+  it("looks up names with special characters", async () => {
+    routeFetch();
+    render(<CopyModal organizationId={7} disclosure={openDisclosure()} />);
+    await userEvent.type(await screen.findByPlaceholderText("Type to search..."), "a/b?");
+
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.map((call) => call[1])).toContain(
+        "/org/7/games/autocomplete/a%2Fb%3F"
+      )
+    );
+  });
+
+  it.each([true, false])(
+    "starts in the default collection (allows winning: %s)",
+    async (allowWinning) => {
+      fetchMock.mockImplementation(async () => ({
+        json: async () => [{ id: 3, name: "Main", allowWinning }],
+      }));
+      render(
+        <CopyModal
+          organizationId={7}
+          defaultCollection={{ id: 3, allowWinning }}
+          disclosure={openDisclosure()}
+        />
+      );
+
+      expect(await screen.findByRole("button", { name: /Main/ })).toBeInTheDocument();
+      if (allowWinning) {
+        expect(screen.getByRole("checkbox", { name: "Winnable" })).toBeChecked();
+      } else {
+        expect(screen.queryByRole("checkbox", { name: "Winnable" })).not.toBeInTheDocument();
+      }
+    }
+  );
 
   it("reports a rejection and stays open", async () => {
     const response = { ok: false, status: 409 };

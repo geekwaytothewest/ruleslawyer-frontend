@@ -220,7 +220,7 @@ export default function AttendeeGrid(props: AttendeeGridProps) {
           className="flex-[2] min-w-0"
         >
           <Label>Search Attendees</Label>
-          <Input placeholder="Type a name" />
+          <Input placeholder="Type a name or badge number" />
         </TextField>
         <SimpleSelect
           name="maxResults"

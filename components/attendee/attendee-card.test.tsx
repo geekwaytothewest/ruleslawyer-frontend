@@ -14,10 +14,23 @@ jest.mock("@/utilities/swr/usePermissions");
 // `isOpen &&`, so a stubbed modal only appears once its disclosure opens.
 jest.mock("@/components/attendee/attendee-modal", () => ({
   __esModule: true,
-  default: ({ onSaved }: { onSaved: (updated: { badgeName: string }) => void }) => (
+  default: ({
+    onSaved,
+    onSync,
+  }: {
+    onSaved: (updated: { badgeName: string }) => void;
+    onSync: () => void;
+  }) => (
     <div data-testid="edit-modal">
       <button onClick={() => onSaved({ badgeName: "Grace Hopper" })}>save as Grace</button>
+      <button onClick={onSync}>sync</button>
     </div>
+  ),
+}));
+jest.mock("@/components/attendee/atttendee-sync-tabletop-events-modal", () => ({
+  __esModule: true,
+  default: ({ attendee }: { attendee: { id: number } }) => (
+    <div data-testid="sync-modal">{attendee.id}</div>
   ),
 }));
 jest.mock("@/components/attendee/atttendee-transfer-badge-modal", () => ({
@@ -211,5 +224,17 @@ describe("AttendeeCard — saving", () => {
     renderCard();
     await screen.findByText("Ada Lovelace");
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+});
+
+describe("AttendeeCard — Tabletop.Events sync", () => {
+  it("swaps the editor for the sync dialog", async () => {
+    mockPermissions({ superAdmin: true });
+    renderCard({ id: 55 });
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Ada Lovelace" }));
+    await userEvent.click(screen.getByRole("button", { name: "sync" }));
+
+    expect(screen.queryByTestId("edit-modal")).not.toBeInTheDocument();
+    expect(screen.getByTestId("sync-modal")).toHaveTextContent("55");
   });
 });

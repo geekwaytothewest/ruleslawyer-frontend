@@ -19,7 +19,8 @@ import { useAuth } from "@/utilities/swr/useAuth";
 import React, { useEffect, useState } from "react";
 import { useAsyncList } from "@react-stately/data";
 import usePermissions from "@/utilities/swr/usePermissions";
-import { CollectionWithCount, CopyForEditor } from "@/types/models";
+import { copyBarcode as barcodeForLabel, followBarcode } from "@/utilities/barcodes";
+import { Collection, CollectionWithCount, CopyForEditor } from "@/types/models";
 
 type game = {
   id: number;
@@ -30,23 +31,32 @@ interface CopyModalProps {
   copyIn?: CopyForEditor;
   copyId?: number;
   organizationId?: number;
+  /** The collection a new copy starts out in. */
+  defaultCollection?: Pick<Collection, "id" | "allowWinning">;
   disclosure: ReturnType<typeof useDisclosure>;
 }
 
 export default function CopyModal(props: CopyModalProps) {
-  const { copyIn, copyId, organizationId, disclosure } = props;
+  const { copyIn, copyId, organizationId, defaultCollection, disclosure } = props;
 
   const [copy, setData] = useState<CopyForEditor | null>(null);
   const [isLoading, setLoading] = useState(true);
   const [collections, setCollections] = useState<CollectionWithCount[] | null>(
     null
   );
-  const [copyCollectionId, setCopyCollectionId] = useState<number | null>(null);
-  const [copyWinnable, setCopyWinnable] = useState(false);
+  const [copyCollectionId, setCopyCollectionId] = useState<number | null>(
+    defaultCollection?.id ?? null
+  );
+  const [copyWinnable, setCopyWinnable] = useState(
+    defaultCollection?.allowWinning ?? false
+  );
   const [copyBarcode, setCopyBarcode] = useState("");
   const [copyBarcodeLabel, setCopyBarcodeLabel] = useState("");
   const [copyComments, setCopyComments] = useState<string | null>("");
   const [gameId, setGameId] = useState<string | number | null>(null);
+  // The chosen game's name, to put back over half-typed text. The list can't
+  // be relied on for it: it only holds matches for what was last typed.
+  const [gameName, setGameName] = useState("");
   const [newGameName, setNewGameName] = useState<string | null>(null);
   const [readOnly, setReadOnly] = useState(true);
   const { permissions, isLoading: isLoadingPermissions } = usePermissions();
@@ -172,7 +182,7 @@ export default function CopyModal(props: CopyModalProps) {
           "GET",
           `/org/${
             copy ? copy.organizationId : organizationId
-          }/games/autocomplete/${filterText}`,
+          }/games/autocomplete/${encodeURIComponent(filterText)}`,
           null,
           session?.data?.token,
           signal
@@ -197,6 +207,7 @@ export default function CopyModal(props: CopyModalProps) {
       setCopyCollectionId(copyIn.collectionId);
       setCopyComments(copyIn.comments);
       setGameId(copyIn.gameId);
+      setGameName(copyIn.game.name);
 
       gameList.setFilterText(copyIn.game.name);
 
@@ -212,6 +223,7 @@ export default function CopyModal(props: CopyModalProps) {
           setCopyCollectionId(data.collectionId);
           setCopyComments(data.comments);
           setGameId(data.gameId);
+          setGameName(data.game.name);
 
           gameList.setFilterText(data.game.name);
 
@@ -342,7 +354,20 @@ export default function CopyModal(props: CopyModalProps) {
                     isDisabled={readOnly}
                     isRequired
                     selectedKey={gameId != null ? String(gameId) : null}
-                    onSelectionChange={(key) => setGameId(key)}
+                    onSelectionChange={(key) => {
+                      // Both the text and the selection are controlled, so
+                      // this keeps them in step. Also fires on blur with the
+                      // current key.
+                      const name =
+                        key == null
+                          ? ""
+                          : gameList.items.find(
+                              (item) => String(item.id) === String(key)
+                            )?.name ?? gameName;
+                      setGameId(key);
+                      setGameName(name);
+                      gameList.setFilterText(name);
+                    }}
                     className="mb-4"
                   >
                     {gameList.items.map((item) => (
@@ -369,7 +394,17 @@ export default function CopyModal(props: CopyModalProps) {
                     isRequired
                     label="Barcode Label"
                     value={copyBarcodeLabel}
-                    onChange={(value) => setCopyBarcodeLabel(value)}
+                    onChange={(value) => {
+                      setCopyBarcodeLabel(value);
+                      setCopyBarcode(
+                        followBarcode(
+                          copyBarcode,
+                          copyBarcodeLabel,
+                          value,
+                          barcodeForLabel
+                        )
+                      );
+                    }}
                     isDisabled={readOnly}
                   />
                   <SimpleTextField

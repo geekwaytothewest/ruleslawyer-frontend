@@ -17,6 +17,7 @@ import { useAuth } from "@/utilities/swr/useAuth";
 import React, { useEffect, useRef, useState } from "react";
 import usePermissions from "@/utilities/swr/usePermissions";
 import { useDisclosure } from "@/utilities/useDisclosure";
+import { badgeBarcode, followBarcode } from "@/utilities/barcodes";
 import { Attendee, UserSummary } from "@/types/models";
 
 // The user search needs this many characters (GET /con/:id/userSearch).
@@ -61,6 +62,8 @@ interface AttendeeModalProps {
   attendeeIn?: Attendee;
   disclosure: ReturnType<typeof useDisclosure>;
   onSaved?: (updated: AttendeeUpdate) => void;
+  /** Called to sync this attendee from Tabletop.Events instead of editing. */
+  onSync?: () => void;
   conventionId?: number;
   pronounsIn?: { id: number; pronouns: string }[];
   organizationId?: number;
@@ -71,6 +74,7 @@ export default function AttendeeModal(props: AttendeeModalProps) {
     attendeeIn,
     disclosure,
     onSaved,
+    onSync,
     conventionId,
     pronounsIn,
     organizationId,
@@ -363,6 +367,11 @@ export default function AttendeeModal(props: AttendeeModalProps) {
     }
   }, [permissions.user?.data, permissions.conventions?.data, permissions.organizations?.data, conventionId, organizationId]);
 
+  const canSync = !readOnly && Boolean(attendeeIn && onSync);
+  // The sync looks the badge up by these.
+  const isFromTte =
+    Boolean(attendeeIn?.tteBadgeId) && attendeeIn?.tteBadgeNumber != null;
+
   // Render nothing while closed so HeroUI Modal/DialogTrigger does not mount
   // a (hidden, thus non-focusable) trigger — e.g. inside collapsed Accordion panels.
   if (!disclosure.isOpen) return null;
@@ -413,18 +422,31 @@ export default function AttendeeModal(props: AttendeeModalProps) {
                     isReadOnly={readOnly}
                   />
                   {/* Badge number/barcode are required + unique per convention;
-                      editable on both create and update. */}
+                      editable on both create and update. The barcode follows
+                      the number unless it was set by hand. */}
                   <SimpleTextField
                     label="Badge Number"
-                    onChange={setAttendeeBadgeNumber}
+                    onChange={(value) => {
+                      setAttendeeBadgeNumber(value);
+                      setAttendeeBarcode(
+                        followBarcode(
+                          attendeeBarcode,
+                          attendeeBadgeNumber,
+                          value,
+                          badgeBarcode
+                        )
+                      );
+                    }}
                     value={attendeeBadgeNumber}
                     isReadOnly={readOnly}
+                    isRequired
                   />
                   <SimpleTextField
                     label="Barcode"
                     onChange={setAttendeeBarcode}
                     value={attendeeBarcode}
                     isReadOnly={readOnly}
+                    isRequired
                   />
                   <SimpleTextField
                     label="Email"
@@ -518,6 +540,12 @@ export default function AttendeeModal(props: AttendeeModalProps) {
                       ))}
                     </SimpleAutocomplete>
                   ) : null}
+                  {canSync && !isFromTte ? (
+                    <p className="text-sm text-slate-300">
+                      Sync with TTE isn&apos;t available because this attendee
+                      didn&apos;t come from Tabletop.Events.
+                    </p>
+                  ) : null}
                 </Modal.Body>
                 <Modal.Footer>
                   {readOnly ? null : (
@@ -525,6 +553,15 @@ export default function AttendeeModal(props: AttendeeModalProps) {
                       Save
                     </Button>
                   )}
+                  {canSync ? (
+                    <Button
+                      variant="secondary"
+                      onPress={onSync}
+                      isDisabled={!isFromTte}
+                    >
+                      Sync with TTE
+                    </Button>
+                  ) : null}
                   <Button variant="secondary" onPress={onClose}>
                     Close
                   </Button>

@@ -12,7 +12,6 @@ import { FloatingActions } from "@/components/ui/floating-actions";
 import { useDisclosure } from "@/utilities/useDisclosure";
 import { useAuth } from "@/utilities/swr/useAuth";
 import frontendFetch from "@/utilities/frontendFetch";
-import { toastNetworkError, toastSaveError } from "@/utilities/toastFetchError";
 import { IoMdAddCircle } from "react-icons/io";
 import CopyModal from "../copy/copy-modal";
 import usePermissions from "@/utilities/swr/usePermissions";
@@ -21,6 +20,7 @@ import Pagination from "../ui/pagination";
 import { TbPackageExport, TbPackageImport } from "react-icons/tb";
 import CollectionModal from "../../components/collection/collection-modal";
 import DrawModal from "../collection/draw-modal";
+import ExportPlaysModal from "../collection/export-plays-modal";
 import { FaGift } from "react-icons/fa6";
 
 interface GameGridProps {
@@ -90,40 +90,6 @@ export default function GameGrid(props: GameGridProps) {
     Boolean(collectionId && collection?.allowWinning) &&
     (!readOnly || drawConventionIds.length > 0);
 
-  // Fetch the collection's plays as CSV and download it in the browser. The
-  // endpoint returns { csvText, collectionName } JSON rather than a file.
-  const onOpenExport = async () => {
-    const token = session?.data?.token;
-    if (!token || !collectionId ) return;
-
-    try {
-      const res = await frontendFetch(
-        "GET",
-        "/collection/" + collectionId + "/exportPlays",
-        null,
-        token
-      );
-      if (!res.ok) {
-        toastSaveError(res);
-        return;
-      }
-      const { csvText, collectionName } = await res.json();
-
-      const url = URL.createObjectURL(
-        new Blob([csvText], { type: "text/csv" })
-      );
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = (collectionName ?? "collection") + "-plays.csv";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-    } catch {
-      toastNetworkError();
-    }
-  };
-
   // Stable identity: GameCard is memoized and receives this as a prop.
   const onModalClose = useCallback(() => {
     setTrigger((t) => t + 1);
@@ -144,6 +110,10 @@ export default function GameGrid(props: GameGridProps) {
   });
 
   const { isOpen: isOpenDraw, onOpen: onOpenDraw } = drawDisclosure;
+
+  const exportDisclosure = useDisclosure();
+
+  const { isOpen: isOpenExport, onOpen: onOpenExport } = exportDisclosure;
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchText), 300);
@@ -336,6 +306,12 @@ export default function GameGrid(props: GameGridProps) {
         <CopyModal
           disclosure={createDisclosure}
           organizationId={effectiveOrgId}
+          // An archived collection can't take new copies.
+          defaultCollection={
+            collectionId && collection && !collection.archived
+              ? collection
+              : undefined
+          }
         />
       )}
 
@@ -345,6 +321,16 @@ export default function GameGrid(props: GameGridProps) {
           collection={collection}
           conventionIds={drawConventionIds}
           canCertify={!readOnly}
+        />
+      )}
+
+      {isOpenExport && collectionId && (
+        <ExportPlaysModal
+          disclosure={exportDisclosure}
+          collectionId={collectionId}
+          conventionIds={(collection?.conventions ?? []).map(
+            (c) => c.conventionId
+          )}
         />
       )}
 

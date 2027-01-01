@@ -1,6 +1,10 @@
 "use client";
 import frontendFetch from "@/utilities/frontendFetch";
-import { toastNetworkError, toastSaveError } from "@/utilities/toastFetchError";
+import {
+  toastNetworkError,
+  toastSaveError,
+  toastSyncAttendeeError,
+} from "@/utilities/toastFetchError";
 import {
   Button,
   Modal,
@@ -9,6 +13,7 @@ import { useAuth } from "@/utilities/swr/useAuth";
 import React, { useState } from "react";
 import { useDisclosure } from "@/utilities/useDisclosure";
 import { SimpleTextField } from "../ui/simple-field";
+import { Attendee } from "@/types/models";
 
 interface AttendeeSyncTabletopEventsUpdate {
   conventionId: string;
@@ -18,17 +23,21 @@ interface AttendeeSyncTabletopEventsModalProps {
   disclosure: ReturnType<typeof useDisclosure>;
   onSaved?: (updated: AttendeeSyncTabletopEventsUpdate) => void;
   conventionId?: number;
+  /** Sync only this attendee, rather than the whole convention. */
+  attendee?: Attendee;
 }
 
 export default function AttendeeSyncTabletopEventsModal(props: AttendeeSyncTabletopEventsModalProps) {
   const {
     disclosure,
     conventionId,
+    attendee,
   } = props;
 
   const [userName, setUserName] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [apiKey, setAPIKey] = useState<string>("");
+  const [isSyncing, setSyncing] = useState(false);
 
   const session = useAuth();
 
@@ -36,9 +45,12 @@ export default function AttendeeSyncTabletopEventsModal(props: AttendeeSyncTable
 
   const onSave = () => {
     if (conventionId) {
+      setSyncing(true);
       frontendFetch(
         "POST",
-        "/con/" + conventionId + "/syncTabletopEventsAttendees",
+        attendee
+          ? `/con/${conventionId}/attendee/${attendee.id}/syncTabletopEvents`
+          : "/con/" + conventionId + "/syncTabletopEventsAttendees",
         {
           userName: userName,
           password: password,
@@ -48,14 +60,17 @@ export default function AttendeeSyncTabletopEventsModal(props: AttendeeSyncTable
       )
         .then((res) => {
           if (!res.ok) {
-            toastSaveError(res);
+            // Only the single sync waits for a result, so only it has a reason.
+            if (attendee) toastSyncAttendeeError(res);
+            else toastSaveError(res);
             return;
           }
           onClose();
         })
         .catch(() => {
           toastNetworkError();
-        });
+        })
+        .finally(() => setSyncing(false));
     }
   };
 
@@ -78,9 +93,20 @@ export default function AttendeeSyncTabletopEventsModal(props: AttendeeSyncTable
             >
               <div>
                 <Modal.Header>
-                  <Modal.Heading>Import Attendees</Modal.Heading>
+                  <Modal.Heading>
+                    {attendee
+                      ? `Sync ${attendee.badgeName} with Tabletop Events`
+                      : "Sync with Tabletop Events"}
+                  </Modal.Heading>
                 </Modal.Header>
                <Modal.Body>
+                  {attendee ? (
+                    <p className="mb-4">
+                      This replaces their names, email, pronouns, badge number
+                      and barcode with what&apos;s on Tabletop.Events, undoing
+                      any changes made here, including a badge transfer.
+                    </p>
+                  ) : null}
                   <SimpleTextField
                     label="User Name"
                     onChange={setUserName}
@@ -100,7 +126,7 @@ export default function AttendeeSyncTabletopEventsModal(props: AttendeeSyncTable
                   />
                 </Modal.Body>
                 <Modal.Footer>
-                  <Button variant="primary" type="submit">
+                  <Button variant="primary" type="submit" isDisabled={isSyncing}>
                     Sync with TTE
                   </Button>
                   <Button variant="secondary" onPress={onClose}>

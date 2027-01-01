@@ -40,7 +40,7 @@ The dates matter: they decide when self check-in works, and when librarians and 
 
 ![The attendee list](images/attendees.png)
 
-If you can't find someone, **Unable to find an Attendee Badge?** lists what to check.
+Search by name or badge number. If you can't find someone, **Unable to find an Attendee Badge?** lists what to check.
 
 ### Add attendees
 
@@ -61,7 +61,10 @@ Choose the pencil on their card.
 
 - **Checked in** makes them eligible for door prizes. Use it for anyone without an account, such as children under 13.
 - **Eligible to win prizes** should be off for staff, family and anyone else who can't win.
+- **Barcode** fills in from the badge number. Only change it if the badge was printed with something else.
 - **Linked User** connects the badge to an account when someone can't add it themselves. Search by name or email. They need to have an account first. Linking doesn't check them in.
+
+**Sync with TTE** brings in the latest details for just this person. It only works for people who came from Tabletop.Events, and asks for the same sign-in as the full sync. It replaces any changes made here to their name, email, pronouns, badge number or barcode, so don't use it after transferring their badge.
 
 ### Transfer a badge
 
