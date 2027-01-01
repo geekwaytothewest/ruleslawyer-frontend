@@ -11,6 +11,7 @@ import { FaBuildingFlag, FaPeopleLine, FaAnglesLeft, FaAnglesRight, FaGift, FaRe
 import { IoLibrary } from "react-icons/io5";
 import { GiMeeple, GiPawn } from "react-icons/gi";
 import { SIDEBAR_STORAGE_KEY } from "@/utilities/constants";
+import { isPlayAndWinKiosk } from "@/utilities/kiosk";
 import { useUser } from "@auth0/nextjs-auth0";
 
 // Below Tailwind's sm breakpoint, there's no room to expand beside the page.
@@ -69,6 +70,8 @@ export default function SideBar({
       return next;
     });
   };
+
+  if (isPlayAndWinKiosk(pathname)) return null;
 
   const privilegedOrgNonKioskCount = permissions.organizations.data.filter(
     (org) => org.readOnly || org.admin || org.librarian

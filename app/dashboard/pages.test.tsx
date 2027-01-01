@@ -207,6 +207,44 @@ describe("the dashboard's landing page", () => {
     await expectLanding("/dashboard/conventions");
   });
 
+  describe("for a kiosk", () => {
+    const kiosk = {
+      organizations: [{ organizationId: 7, kiosk: true }],
+      hasBadges: false,
+    };
+
+    it("is the Play & Win kiosk of the running convention that started last", async () => {
+      mockBackend(kiosk, [con(1, -3, 1), con(2, -1, 1), con(3, 1, 2)]);
+      await expectLanding("/dashboard/convention/2/playandwin");
+    });
+
+    it("works with the role on just the convention", async () => {
+      mockBackend(
+        { conventions: [{ conventionId: 1, kiosk: true }], hasBadges: false },
+        [con(2, -1, 1), con(1, -2, 1)]
+      );
+      await expectLanding("/dashboard/convention/1/playandwin");
+    });
+
+    it.each([true, undefined])("is the plays tab if hasBadges is %s", async (hasBadges) => {
+      mockBackend({ ...kiosk, hasBadges }, [con(1, -1, 1)]);
+      await expectLanding("/dashboard/plays");
+    });
+
+    it("is the library desk if they are a librarian too", async () => {
+      mockBackend(
+        { ...kiosk, organizations: [{ organizationId: 7, kiosk: true, librarian: true }] },
+        [con(1, -1, 1)]
+      );
+      await expectLanding("/dashboard/convention/1/librarian");
+    });
+
+    it("is the conventions list when nothing is running", async () => {
+      mockBackend(kiosk, [con(1, 1, 3)]);
+      await expectLanding("/dashboard/conventions");
+    });
+  });
+
   it("is the plays tab when the backend answers with an error", async () => {
     (backendFetch as jest.Mock).mockResolvedValue({ ok: false, status: 500 });
     await expectLanding("/dashboard/plays");

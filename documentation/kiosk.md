@@ -1,10 +1,10 @@
 # Kiosk
 
-The Kiosk role is for an account signed in on a shared device where attendees check themselves in. It can't manage anything, so it's safer to leave out than an admin account.
+The Kiosk role is for an account signed in on a shared device where attendees check themselves in or enter Play and Win plays. It can't manage anything, so it's safer to leave out than an admin account.
 
 Being checked in makes a badge eligible for door prizes. Attendees who [add their badge to an account](attendee.md#add-your-badge) are already checked in, so the kiosk is mostly for everyone else.
 
-## Set up the device
+## Set up a check-in kiosk
 
 1. Open `/checkin` on the dashboard's address.
 2. Sign in with the kiosk account.
@@ -25,4 +25,17 @@ If the badge isn't found, a convention admin can [check the attendee in](convent
 
 ## Play and Win kiosks
 
-The Kiosk role also works in the older Play and Win entry app at `/legacy/playandwin`, where attendees can record plays without an account of their own.
+Attendees can enter plays here without an account of their own.
+
+To set up the device, sign in to the dashboard with a kiosk account that has no badge. While a convention is running, it opens straight to that convention's Play and Win kiosk. Then lock the device to that page. Admins can also open it with **Play & Win Kiosk** on the convention.
+
+At the kiosk, an attendee:
+
+1. Types their badge number and chooses **Next**.
+2. Chooses **Enter Play** on one of their games. Only Play and Win games that are checked in and have no play yet are listed.
+3. Adds who played, reviews the play and submits it, as [attendees do on their own devices](attendee.md#record-a-play).
+4. Chooses **I'm Done**, which gets the page ready for the next person, or **Enter Another Play**.
+
+**Start Over** goes back to the badge number at any time. Plays can't be changed at the kiosk once submitted.
+
+The page has no sidebar. To sign the device out, open `/dashboard/conventions` and use **Sign Out** there.

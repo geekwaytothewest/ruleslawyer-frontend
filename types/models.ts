@@ -427,6 +427,15 @@ export interface PlayerSearchResult {
   tooBroad: boolean;
 }
 
+/**
+ * KioskCheckOutsEntity — `/playAndWin/con/:conId/checkOuts`: a badge and its Play
+ * & Win checkouts that are checked in but not yet submitted, newest first.
+ */
+export interface KioskCheckOuts {
+  attendee: PlayerSearchAttendee;
+  checkOuts: CheckOutWithCopy[];
+}
+
 /** ConventionCollectionEntity — join row with its resolved collection. */
 export interface ConventionCollectionWithCollection extends ConventionCollections {
   // convention() always includes the collection (+ its `_count`).

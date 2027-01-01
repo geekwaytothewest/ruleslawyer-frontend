@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { buttonVariants } from "@heroui/react";
+import { Button, buttonVariants } from "@heroui/react";
 import GameCover from "../game/game-cover";
 import { detailsClass, labelClass, valueClass } from "@/components/checkout/checkout-details";
 import { formatDateTime, formatDuration } from "@/utilities/formatTime";
@@ -13,9 +13,11 @@ interface CheckOutCardProps {
   checkOut: CheckOutWithCopy;
   /** When set, the card shows an "Enter Play" button linking here. */
   playHref?: string;
+  /** When set, the button calls this instead of linking anywhere. */
+  onEnterPlay?: () => void;
 }
 
-function CheckOutCard({ checkOut, playHref }: CheckOutCardProps) {
+function CheckOutCard({ checkOut, playHref, onEnterPlay }: CheckOutCardProps) {
   const game = checkOut.copy?.game ?? null;
   const name = game?.name || "[unknown game]";
   const isOut = checkOut.checkIn === null;
@@ -83,6 +85,16 @@ function CheckOutCard({ checkOut, playHref }: CheckOutCardProps) {
           >
             Enter Play
           </Link>
+        ) : onEnterPlay ? (
+          <Button
+            variant="primary"
+            size="sm"
+            aria-label={"Enter Play for " + name}
+            className="mt-3"
+            onPress={onEnterPlay}
+          >
+            Enter Play
+          </Button>
         ) : null}
       </div>
     </article>

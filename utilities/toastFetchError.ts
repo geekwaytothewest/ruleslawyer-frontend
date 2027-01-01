@@ -345,6 +345,34 @@ export async function toastPlaySubmitError(
   );
 }
 
+/** Surface a failed badge lookup at the Play & Win kiosk. */
+export async function toastBadgeLookupError(res: Response) {
+  const title = "Unable to find your games";
+  if (res.status === 404) {
+    toastError(title, "No attendee has that badge number.");
+    return;
+  }
+
+  const message = res.status === 409 ? await readErrorMessage(res) : null;
+  toastError(
+    title,
+    (message && PLAY_SUBMIT_REASONS[message]) ??
+      describeStatus(
+        res,
+        "This account isn't a kiosk for this convention.",
+        "Something went wrong. Please try again."
+      )
+  );
+}
+
+/** Surface a transport-level failure during a badge lookup. */
+export function toastBadgeLookupNetworkError() {
+  toastError(
+    "Unable to find your games",
+    "Could not reach the server. Please try again."
+  );
+}
+
 // Friendlier copy for the reasons the /librarian routes give.
 const LIBRARIAN_REASONS: Record<string, string> = {
   "copy not found": "No copy at this convention has that ID.",

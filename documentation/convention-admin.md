@@ -17,6 +17,7 @@ The buttons, from left to right:
 | User Permissions | Shows who has a role at the convention |
 | Attendee Checkin Kiosk | Opens the [self check-in page](kiosk.md) |
 | Librarian Kiosk | Opens the [library desk](librarian.md) |
+| Play & Win Kiosk | Opens the [Play and Win kiosk](kiosk.md#play-and-win-kiosks) |
 | Legacy apps | Open the older admin, librarian and Play and Win entry apps |
 
 Open a collection to see its games or [run a drawing](#prize-drawings). Only [organization admins](organization-admin.md#collections) can change collections or attach them to the convention.

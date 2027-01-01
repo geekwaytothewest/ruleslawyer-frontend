@@ -1,5 +1,4 @@
-import frontendFetch from "@/utilities/frontendFetch";
-import { useAuth } from "@/utilities/swr/useAuth";
+import { useAuthRequest } from "@/utilities/swr/useAuthRequest";
 import { LibrarianCheckOut } from "@/types/models";
 import useSWR from "swr";
 
@@ -9,25 +8,12 @@ class LibrarianError extends Error {
   }
 }
 
-/**
- * Sends requests to a convention's librarian routes. The page stays open for
- * days, so its access token can expire; then it gets a new one and tries again.
- */
+/** Sends requests to a convention's librarian routes. */
 export function useLibrarianRequest(conventionId: number) {
-  const session = useAuth();
-  const token = session.data.token;
+  const { request: send, token } = useAuthRequest();
 
-  const request = async (method: string, path: string, body?: unknown) => {
-    const send = (t?: string) =>
-      frontendFetch(
-        method,
-        `/librarian/con/${conventionId}${path}`,
-        body ?? null,
-        t
-      );
-    const res = await send(token);
-    return res.status === 401 ? send(await session.refreshToken()) : res;
-  };
+  const request = (method: string, path: string, body?: unknown) =>
+    send(method, `/librarian/con/${conventionId}${path}`, body);
 
   return { request, token };
 }

@@ -2,7 +2,7 @@
 
 The web frontend for the **Geekway to the West Library Management System** — a library management and Play and Win event tool built for and by [Geekway to the West](https://geekway.com). It provides a dashboard for managing organizations, conventions, collections, games, copies, users and attendees, backed by the [ruleslawyer-backend](https://github.com/geekwaytothewest/ruleslawyer-backend) API.
 
-This frontend is a **work in progress**. The end goal is a single unified experience for admins, geek guides, and attendees that replaces the 3 legacy SPAs. Currently it replaces the legacy `Board Game Admin` and `Librarian` SPAs and the `pnw-picker` prize drawing tool.
+This frontend is a **work in progress**. The end goal is a single unified experience for admins, geek guides, and attendees that replaces the 3 legacy SPAs. It now replaces the legacy `Board Game Admin`, `Librarian` and `Play Prize Entry` SPAs and the `pnw-picker` prize drawing tool.
 
 ## Tech stack
 
@@ -65,10 +65,12 @@ See the full guide: [ruleslawyer-backend/DEPLOYMENT.md](https://github.com/geekw
 
 ## Migration status (vs. legacy tools)
 
-The primary goal is to replace each legacy tool. Currently board-game-admin, librarian and [pnw-picker](https://github.com/geekwaytothewest/pnw-picker) are superseded, and the next step is to move on to play-prize-entry.
+The primary goal is to replace each legacy tool. Board-game-admin, librarian, play-prize-entry and [pnw-picker](https://github.com/geekwaytothewest/pnw-picker) are all superseded.
 
 The `ruleslawyer-frontend` is at parity with the legacy board-game-admin SPA for core CRUD and adds several capabilities the legacy app lacks (collection archiving, copy deletion, BoardGameGeek sync, organization/user-permission management, pagination).
 
 The library desk at `/dashboard/convention/:conId/librarian` replaces the librarian SPA: librarians check games in and out with a scanner, search copies, and see recent and longest checkouts. The SPA's `ALWAYS_OVERRIDE_LIMIT` build option has no equivalent; the limit is overridden per checkout.
+
+The Play & Win kiosk at `/dashboard/convention/:conId/playandwin` replaces the play-prize-entry SPA: attendees type their badge number, choose a game that is checked in but not yet submitted, and enter its play with the same form they'd use on their own device. It needs the kiosk or admin role; the SPA also let librarians in.
 
 Prize drawings replace pnw-picker: admins run Play and Win and door prize drawings from a collection's games, then download the winners or print their labels. See [Prize drawings](https://github.com/geekwaytothewest/ruleslawyer-backend/blob/main/Documentation/ON_SITE_SETUP.md#prize-drawings) in the on-site guide.

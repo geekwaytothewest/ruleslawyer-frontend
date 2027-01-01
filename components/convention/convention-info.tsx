@@ -15,6 +15,7 @@ import { useConvention } from "@/utilities/swr/useConvention";
 import { useLegacyUrls } from "./legacy-urls-context";
 import ConventionModal from "./convention-modal";
 import { FaClipboardCheck, FaEdit, FaRegIdBadge, FaTrophy, FaUsersCog } from "react-icons/fa";
+import { GiMeeple } from "react-icons/gi";
 import { IoMdAddCircle } from "react-icons/io";
 import CollectionModal from "../collection/collection-modal";
 import { TbPackageImport, TbShoppingCartCode } from "react-icons/tb";
@@ -239,6 +240,16 @@ export default function ConventionInfo(props: ConventionInfoProps) {
       (d) => d.organizationId === convention.organizationId && d.librarian,
     );
 
+  // Mirrors the backend's ConventionKioskGuard.
+  const canUsePlayAndWinKiosk =
+    !readOnly ||
+    permissions.conventions.data.some(
+      (d) => d.conventionId === convention.id && d.kiosk,
+    ) ||
+    permissions.organizations.data.some(
+      (d) => d.organizationId === convention.organizationId && d.kiosk,
+    );
+
   return (
     <div className="relative flex flex-col sm:flex-row my-5 sm:mx-5">
       <div className="flex-1">
@@ -372,6 +383,31 @@ export default function ConventionInfo(props: ConventionInfoProps) {
                 >
                   <TbShoppingCartCode aria-hidden="true" className="h-8 w-auto" />
                   <TouchLabel>Librarian Kiosk</TouchLabel>
+                </Link>
+              </span>
+            </SimpleTooltip>
+          )}
+
+          {canUsePlayAndWinKiosk && (
+            <SimpleTooltip
+              content={"Play and Win Kiosk"}
+              showArrow={true}
+              color="success"
+              delay={1000}
+              classNames={{
+                content: "max-w-[125px] text-center",
+              }}
+            >
+              <span className="text-3xl inline-flex items-center hover:cursor-pointer">
+                {/* In a new tab, as the kiosk has no links back. */}
+                <Link
+                  target="_blank"
+                  aria-label="Play & Win Kiosk (opens in new tab)"
+                  className={`text-white hover:text-gwgreen ${touchTargetClass}`}
+                  href={`/dashboard/convention/${String(convention.id)}/playandwin`}
+                >
+                  <GiMeeple aria-hidden="true" className="h-8 w-auto" />
+                  <TouchLabel>Play &amp; Win Kiosk</TouchLabel>
                 </Link>
               </span>
             </SimpleTooltip>

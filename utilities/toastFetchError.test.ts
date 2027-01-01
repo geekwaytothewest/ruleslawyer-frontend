@@ -11,6 +11,8 @@ import {
   toastReplaceBadgeError,
   toastCheckinError,
   toastCheckinNetworkError,
+  toastBadgeLookupError,
+  toastBadgeLookupNetworkError,
   toastPlaySubmitError,
   toastLinkUserError,
   toastDrawError,
@@ -216,6 +218,36 @@ describe("toastCheckinError", () => {
     toastCheckinNetworkError();
     expect(lastToast()).toEqual({
       title: "Unable to check in",
+      description: "Could not reach the server. Please try again.",
+      variant: "danger",
+    });
+  });
+});
+
+describe("toastBadgeLookupError", () => {
+  it.each([
+    [401, "Unauthorized", NOT_AUTHENTICATED],
+    [403, "Forbidden resource", "This account isn't a kiosk for this convention."],
+    [404, "attendee not found", "No attendee has that badge number."],
+    [
+      409,
+      "play and win closed",
+      "Play & Win is closed for this convention, so plays can no longer be entered or changed.",
+    ],
+    [500, "Internal server error", "Something went wrong. Please try again."],
+  ])("describes a %s", async (status, message, description) => {
+    await toastBadgeLookupError(res(status, JSON.stringify({ message })));
+    expect(lastToast()).toEqual({
+      title: "Unable to find your games",
+      description,
+      variant: "danger",
+    });
+  });
+
+  it("describes a network failure", () => {
+    toastBadgeLookupNetworkError();
+    expect(lastToast()).toEqual({
+      title: "Unable to find your games",
       description: "Could not reach the server. Please try again.",
       variant: "danger",
     });
