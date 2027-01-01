@@ -340,7 +340,7 @@ export default function ConventionInfo(props: ConventionInfoProps) {
 
           {canUseLibrary && (
             <SimpleTooltip
-              content={"Librarian"}
+              content={"Librarian Kiosk"}
               showArrow={true}
               color="success"
               delay={1000}
