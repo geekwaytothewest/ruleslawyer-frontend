@@ -285,29 +285,14 @@ describe("ConventionInfo", () => {
     expect(iconRow(container)).toEqual(["Play and Win Kiosk"]);
   });
 
-  describe("the attendee kiosk links", () => {
-    afterEach(() => {
-      delete (window as Partial<Window>).matchMedia;
-    });
+  it("opens the attendee kiosks in the same window", async () => {
+    mockPermissions({ superAdmin: true });
+    routeFetch(makeConvention());
+    render(<ConventionInfo id={5} />, { wrapper });
 
-    it.each([
-      ["in a new tab in a browser", false, "_blank"],
-      ["in the same window in the installed app", true, null],
-    ])("open %s", async (_label, installed, target) => {
-      window.matchMedia = jest.fn().mockImplementation((query: string) => ({
-        matches: installed && query === "(display-mode: standalone)",
-        addEventListener: jest.fn(),
-        removeEventListener: jest.fn(),
-      }));
-      mockPermissions({ superAdmin: true });
-      routeFetch(makeConvention());
-      render(<ConventionInfo id={5} />, { wrapper });
-
-      for (const name of [/^Play and Win Kiosk/, /^Attendee Checkin Kiosk/]) {
-        const link = await screen.findByRole("link", { name });
-        expect(link.getAttribute("target")).toBe(target);
-      }
-    });
+    for (const name of ["Play and Win Kiosk", "Attendee Checkin Kiosk"]) {
+      expect(await screen.findByRole("link", { name })).not.toHaveAttribute("target");
+    }
   });
 
   it("shows no icons or dividers to people without a role", async () => {
