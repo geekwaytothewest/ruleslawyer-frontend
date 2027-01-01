@@ -100,12 +100,6 @@ describe("client pages pass the ids in their URL on as numbers", () => {
 describe("server pages", () => {
   const params = Promise.resolve(org);
 
-  it("redirects the dashboard to the plays tab", async () => {
-    await expect(Dashboard()).rejects.toMatchObject({
-      digest: expect.stringContaining(";/dashboard/plays;"),
-    });
-  });
-
   it("lists every convention", async () => {
     render(await Conventions());
     expect(await propsOf("ConventionList")).toEqual({});
@@ -139,5 +133,87 @@ describe("server pages", () => {
       organizationId: 7,
       userType: "organization",
     });
+  });
+});
+
+describe("the dashboard's landing page", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const fromNow = (days: number) => new Date(Date.now() + days * DAY).toISOString();
+  const con = (id: number, start: number, end: number, rest: object = {}) => ({
+    id,
+    organizationId: 7,
+    cancelled: false,
+    startDate: fromNow(start),
+    endDate: fromNow(end),
+    ...rest,
+  });
+  const orgLibrarian = { organizations: [{ organizationId: 7, librarian: true }] };
+
+  const mockBackend = (permissions: object, cons: object[] = []) =>
+    (backendFetch as jest.Mock).mockImplementation(async (_method, url) => ({
+      ok: true,
+      json: async () =>
+        url === "/con"
+          ? cons
+          : { user: {}, organizations: [], conventions: [], hasBadges: true, ...permissions },
+    }));
+
+  const expectLanding = (path: string) =>
+    expect(Dashboard()).rejects.toMatchObject({
+      digest: expect.stringContaining(`;${path};`),
+    });
+
+  beforeEach(() => (backendFetch as jest.Mock).mockReset());
+
+  it("is the plays tab for anyone who isn't a librarian", async () => {
+    mockBackend({ organizations: [{ organizationId: 7, admin: true }] }, [con(1, -1, 1)]);
+    await expectLanding("/dashboard/plays");
+    expect(backendFetch).not.toHaveBeenCalledWith("GET", "/con");
+  });
+
+  it("is the kiosk of the running convention that started last", async () => {
+    mockBackend(orgLibrarian, [
+      con(1, -3, 1),
+      con(2, -1, 1),
+      con(3, -2, 1),
+      con(4, 1, 3),
+      con(5, -0.5, -0.1),
+      con(6, -0.5, 1, { cancelled: true }),
+    ]);
+    await expectLanding("/dashboard/convention/2/librarian");
+  });
+
+  it("only considers conventions the user is a librarian for", async () => {
+    mockBackend(
+      {
+        organizations: [{ organizationId: 7, admin: false }],
+        conventions: [
+          { conventionId: 1, librarian: true },
+          { conventionId: 2, librarian: false },
+        ],
+      },
+      [con(2, -1, 1), con(1, -2, 1)]
+    );
+    await expectLanding("/dashboard/convention/1/librarian");
+  });
+
+  it("is the plays tab for a librarian with a badge when nothing is running", async () => {
+    mockBackend(orgLibrarian, [con(1, 1, 3)]);
+    await expectLanding("/dashboard/plays");
+  });
+
+  it("is the conventions list for a librarian without a badge when nothing is running", async () => {
+    mockBackend({ ...orgLibrarian, hasBadges: false }, [con(1, 1, 3)]);
+    await expectLanding("/dashboard/conventions");
+  });
+
+  it("is the plays tab when the backend answers with an error", async () => {
+    (backendFetch as jest.Mock).mockResolvedValue({ ok: false, status: 500 });
+    await expectLanding("/dashboard/plays");
+  });
+
+  it("is the plays tab when the backend can't be reached", async () => {
+    (backendFetch as jest.Mock).mockRejectedValue(new Error("offline"));
+    await expectLanding("/dashboard/plays");
   });
 });
