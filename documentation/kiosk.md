@@ -27,7 +27,7 @@ If the badge isn't found, a convention admin can [check the attendee in](convent
 
 Attendees can enter plays here without an account of their own.
 
-To set up the device, sign in to the dashboard with a kiosk account that has no badge. While a convention is running, it opens straight to that convention's Play and Win kiosk. Then lock the device to that page. Admins can also open it with **Play & Win Kiosk** on the convention.
+To set up the device, sign in to the dashboard with a kiosk account that has no badge. While a convention is running, it opens straight to that convention's Play and Win kiosk. Then lock the device to that page. Admins can also open it with **Play and Win Kiosk** on the convention.
 
 At the kiosk, an attendee:
 

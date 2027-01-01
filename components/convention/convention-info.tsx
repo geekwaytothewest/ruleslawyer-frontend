@@ -402,12 +402,12 @@ export default function ConventionInfo(props: ConventionInfoProps) {
                 {/* In a new tab, as the kiosk has no links back. */}
                 <Link
                   target="_blank"
-                  aria-label="Play & Win Kiosk (opens in new tab)"
+                  aria-label="Play and Win Kiosk (opens in new tab)"
                   className={`text-white hover:text-gwgreen ${touchTargetClass}`}
                   href={`/dashboard/convention/${String(convention.id)}/playandwin`}
                 >
                   <GiMeeple aria-hidden="true" className="h-8 w-auto" />
-                  <TouchLabel>Play &amp; Win Kiosk</TouchLabel>
+                  <TouchLabel>Play and Win Kiosk</TouchLabel>
                 </Link>
               </span>
             </SimpleTooltip>

@@ -71,6 +71,6 @@ The `ruleslawyer-frontend` is at parity with the legacy board-game-admin SPA for
 
 The library desk at `/dashboard/convention/:conId/librarian` replaces the librarian SPA: librarians check games in and out with a scanner, search copies, and see recent and longest checkouts. The SPA's `ALWAYS_OVERRIDE_LIMIT` build option has no equivalent; the limit is overridden per checkout.
 
-The Play & Win kiosk at `/dashboard/convention/:conId/playandwin` replaces the play-prize-entry SPA: attendees type their badge number, choose a game that is checked in but not yet submitted, and enter its play with the same form they'd use on their own device. It needs the kiosk or admin role; the SPA also let librarians in.
+The Play and Win kiosk at `/dashboard/convention/:conId/playandwin` replaces the play-prize-entry SPA: attendees type their badge number, choose a game that is checked in but not yet submitted, and enter its play with the same form they'd use on their own device. It needs the kiosk or admin role; the SPA also let librarians in.
 
 Prize drawings replace pnw-picker: admins run Play and Win and door prize drawings from a collection's games, then download the winners or print their labels. See [Prize drawings](https://github.com/geekwaytothewest/ruleslawyer-backend/blob/main/Documentation/ON_SITE_SETUP.md#prize-drawings) in the on-site guide.

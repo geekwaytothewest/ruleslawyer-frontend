@@ -79,7 +79,7 @@ async function fetchPlayEntry(
 }
 
 /**
- * Set when the form is part of the Play & Win kiosk, where the signed-in user is
+ * Set when the form is part of the Play and Win kiosk, where the signed-in user is
  * the kiosk and the checkout is on the badge an attendee entered. A play can
  * only be entered there, not edited, and no draft is kept on the shared device.
  */
@@ -95,31 +95,31 @@ export interface PlayEntryKiosk {
 }
 
 // A submitted checkout with players has a play to edit. (One with none was
-// made outside Play & Win: those are created submitted.)
+// made outside Play and Win: those are created submitted.)
 const isEntered = (checkOut: PlayEntryCheckOut) =>
   checkOut.submitted && checkOut.players.length > 0;
 
 // Why no play can be entered or edited for this checkout, or null if one can.
-// Play & Win comes first: checkouts outside it are created already submitted,
-// with no players, and stay that way if their collection joins Play & Win.
-// Then whether staff have closed Play & Win at the convention. A game that's
+// Play and Win comes first: checkouts outside it are created already submitted,
+// with no players, and stay that way if their collection joins Play and Win.
+// Then whether staff have closed Play and Win at the convention. A game that's
 // still out isn't blocked: the form can be started, just not submitted.
 function blockedReason(checkOut: PlayEntryCheckOut, name: string) {
   if (
     !checkOut.copy?.collection.allowWinning ||
     (checkOut.submitted && !isEntered(checkOut))
   ) {
-    return `${name} isn't part of Play & Win, so there's no play to enter for it.`;
+    return `${name} isn't part of Play and Win, so there's no play to enter for it.`;
   }
   // A backend that predates the flag leaves it out, which reads as open.
   if (checkOut.attendee.convention.playAndWinOpen === false) {
-    return `Play & Win is closed for ${checkOut.attendee.convention.name}, so plays can no longer be entered or changed.`;
+    return `Play and Win is closed for ${checkOut.attendee.convention.name}, so plays can no longer be entered or changed.`;
   }
   return null;
 }
 
 /**
- * Enter a Play & Win play for one of the signed-in user's own checkouts:
+ * Enter a Play and Win play for one of the signed-in user's own checkouts:
  * choose who played, whether each wants to be entered to win, and optional
  * ratings, then review and submit. Once entered, the same form edits it,
  * starting from what was entered. A play can be started while the game is still

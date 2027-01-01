@@ -219,7 +219,7 @@ export default function DrawModal(props: DrawModalProps) {
     collection.archived
       ? "This collection is archived, so it can't be drawn."
       : drawType === "PLAY_AND_WIN" && summary?.playAndWinOpen
-        ? "Play & Win entries are still open. Close them on the convention before drawing or certifying Play and Win."
+        ? "Play and Win entries are still open. Close them on the convention before drawing or certifying Play and Win."
         : null;
   const uncertified = summary?.uncertifiedDoorPrizes ?? [];
   // Only drawing waits for the others; certifying must stay possible.

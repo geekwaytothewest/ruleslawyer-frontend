@@ -16,7 +16,7 @@ jest.mock("@/utilities/drawExports");
 
 const fetchMock = frontendFetch as jest.Mock;
 
-const collection = { id: 3, name: "Play & Win", archived: false } as Collection;
+const collection = { id: 3, name: "Play and Win", archived: false } as Collection;
 const summary: DrawSummary = {
   playAndWinOpen: false,
   copies: 3,
@@ -118,7 +118,7 @@ describe("DrawModal", () => {
   it("is titled with the collection being drawn", async () => {
     setup();
     expect(
-      await screen.findByRole("heading", { name: "Draw Prizes - Play & Win" })
+      await screen.findByRole("heading", { name: "Draw Prizes - Play and Win" })
     ).toBeInTheDocument();
     await screen.findByText(/40 plays/);
   });
@@ -143,8 +143,8 @@ describe("DrawModal", () => {
   });
 
   it.each([
-    ["provisional", null, "Play & Win winners (provisional).csv"],
-    ["certified", "2026-05-01T13:00:00Z", "Play & Win winners.csv"],
+    ["provisional", null, "Play and Win winners (provisional).csv"],
+    ["certified", "2026-05-01T13:00:00Z", "Play and Win winners.csv"],
   ])("exports a %s draw's winners instead of listing them", async (_, certifiedAt, fileName) => {
     const current = draw({ certifiedAt });
     setup({ draws: [[current]] });
@@ -320,7 +320,7 @@ describe("DrawModal", () => {
       await userEvent.click(await screen.findByRole("option", { name: option }));
     };
 
-    it("draws from all attendees, even while Play & Win is open", async () => {
+    it("draws from all attendees, even while Play and Win is open", async () => {
       setup({ summary: { playAndWinOpen: true } });
       expect(await screen.findByRole("alert")).toHaveTextContent(/still open/);
 

@@ -224,10 +224,10 @@ describe("GameGrid — refresh on modal close", () => {
         Promise.resolve({
           json: async () =>
             url.includes("/copiesByGames")
-              ? { name: "Play & Win", games: [{ id: 1 }], total: 1, totalPages: 1 }
+              ? { name: "Play and Win", games: [{ id: 1 }], total: 1, totalPages: 1 }
               : {
                   id: 3,
-                  name: "Play & Win",
+                  name: "Play and Win",
                   organizationId: 9,
                   allowWinning,
                   conventions: [{ conventionId: 5 }, { conventionId: 6 }],

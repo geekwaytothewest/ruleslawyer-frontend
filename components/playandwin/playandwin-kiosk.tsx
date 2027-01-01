@@ -13,7 +13,7 @@ import {
 import { KioskCheckOuts } from "@/types/models";
 
 /**
- * The Play & Win kiosk at a convention, where attendees enter plays one after
+ * The Play and Win kiosk at a convention, where attendees enter plays one after
  * another. Each enters their badge number, chooses one of their games, and
  * enters its play. The signed-in user is the kiosk, not the attendee.
  */
@@ -32,7 +32,7 @@ export default function PlayAndWinKiosk({ conventionId }: { conventionId: number
     // The sidebar's margin is usually what keeps the page off the left edge.
     <main className="flex flex-col gap-8 pb-10 pl-10">
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1>{convention?.name ? `${convention.name} Play & Win` : "Play & Win"}</h1>
+        <h1>{convention?.name ? `${convention.name} Play and Win` : "Play and Win"}</h1>
         {found && (
           <div className="flex flex-wrap items-center gap-4">
             <span>
@@ -62,7 +62,7 @@ export default function PlayAndWinKiosk({ conventionId }: { conventionId: number
             </div>
           ) : (
             <p role="status">
-              You have no plays to enter. Play &amp; Win games show up here once
+              You have no plays to enter. Play and Win games show up here once
               they&apos;re checked in at the library.
             </p>
           )}

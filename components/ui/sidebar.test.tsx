@@ -170,7 +170,7 @@ describe("SideBar", () => {
     expect(highlighted()).toEqual(["All Conventions"]);
   });
 
-  it.each([true, false])("isn't on the Play & Win kiosk (loading: %s)", (isLoading) => {
+  it.each([true, false])("isn't on the Play and Win kiosk (loading: %s)", (isLoading) => {
     usePathnameMock.mockReturnValue("/dashboard/convention/5/playandwin");
     mockPermissions({ organizations: singleOrg, isLoading });
     const { container } = render(<SideBar />);

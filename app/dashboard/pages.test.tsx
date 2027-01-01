@@ -213,7 +213,7 @@ describe("the dashboard's landing page", () => {
       hasBadges: false,
     };
 
-    it("is the Play & Win kiosk of the running convention that started last", async () => {
+    it("is the Play and Win kiosk of the running convention that started last", async () => {
       mockBackend(kiosk, [con(1, -3, 1), con(2, -1, 1), con(3, 1, 2)]);
       await expectLanding("/dashboard/convention/2/playandwin");
     });

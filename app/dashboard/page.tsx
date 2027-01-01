@@ -12,7 +12,7 @@ async function getJson<T>(url: string): Promise<T> {
 
 /**
  * Where the dashboard opens. Librarians go to the library desk of the running
- * convention that started last, and kiosk accounts to its Play & Win kiosk.
+ * convention that started last, and kiosk accounts to its Play and Win kiosk.
  * Someone with the kiosk role and a badge is an attendee too, so they go to
  * their plays, like everyone else. When nothing is running, librarians and
  * kiosks without a badge have no plays either, so they get the conventions list.

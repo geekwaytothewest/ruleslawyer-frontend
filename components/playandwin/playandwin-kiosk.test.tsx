@@ -35,7 +35,7 @@ const checkOut = (id: number, name: string, over: object = {}) => ({
   copy: {
     id,
     game: { id, name, maxPlayers: 4, lastBGGSync: null },
-    collection: { id: 1, name: "Play & Win", allowWinning: true },
+    collection: { id: 1, name: "Play and Win", allowWinning: true },
   },
   attendee: {
     ...ada,
@@ -102,7 +102,7 @@ describe("PlayAndWinKiosk", () => {
   it("asks for a badge number first, ready to type", async () => {
     renderKiosk();
     expect(
-      await screen.findByRole("heading", { name: "Geekway Play & Win" })
+      await screen.findByRole("heading", { name: "Geekway Play and Win" })
     ).toBeInTheDocument();
     expect(badgeField()).toHaveFocus();
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();

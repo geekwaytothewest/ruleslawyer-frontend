@@ -11,13 +11,13 @@ import {
 } from "@/types/models";
 
 // Whether plays at a convention can still be entered or edited. Staff close
-// Play & Win to cut off entries. A backend that predates the flag leaves it
+// Play and Win to cut off entries. A backend that predates the flag leaves it
 // (or the checkout's convention) out, which reads as open, as it was then.
 const isOpen = (convention: PlayConvention | undefined) =>
   convention?.playAndWinOpen !== false;
 
-// A play can be entered for an unsubmitted checkout of a Play & Win copy while
-// Play & Win is open; those cards link to the play entry form. One still out can
+// A play can be entered for an unsubmitted checkout of a Play and Win copy while
+// Play and Win is open; those cards link to the play entry form. One still out can
 // be started there, and submitted once it's checked in. (A backend that predates
 // collection on checkouts leaves it out, so no card links.)
 function canEnterPlay(c: UserCheckOut) {
@@ -29,7 +29,7 @@ function canEnterPlay(c: UserCheckOut) {
 }
 
 // A play can be edited by whoever's badge checked the game out (one of the
-// user's checkouts), while its copy is in Play & Win and Play & Win is open.
+// user's checkouts), while its copy is in Play and Win and Play and Win is open.
 function canEditPlay(p: PlayWithCheckOut, ownCheckOutIds: Set<number>) {
   return (
     ownCheckOutIds.has(p.checkOutId) &&
@@ -84,8 +84,8 @@ export default async function Plays() {
   const { checkOuts, plays }: CheckOutsAndPlays = await res.json();
 
   // Every checkout still out is listed, submitted or not (checkouts outside
-  // Play & Win are created already submitted). Once checked in, only those
-  // still waiting on a play are listed, and only while Play & Win is open at
+  // Play and Win are created already submitted). Once checked in, only those
+  // still waiting on a play are listed, and only while Play and Win is open at
   // their convention: a submitted one shows up under Plays instead, and once
   // closed, no play can be entered for the rest. Both lists arrive newest
   // first.

@@ -26,7 +26,7 @@ const useAuthMock = useAuth as jest.Mock;
 
 const PLAY_URL = "/user/me/play/1";
 
-// A checked-in, unsubmitted checkout of a Play & Win copy on Ada's badge.
+// A checked-in, unsubmitted checkout of a Play and Win copy on Ada's badge.
 function entry(over: Partial<PlayEntryCheckOut> = {}): PlayEntryCheckOut {
   return {
     id: 1,
@@ -39,7 +39,7 @@ function entry(over: Partial<PlayEntryCheckOut> = {}): PlayEntryCheckOut {
       id: 3,
       gameId: 42,
       game: { id: 42, name: "Azul", maxPlayers: 4, lastBGGSync: null },
-      collection: { id: 5, name: "Play & Win", allowWinning: true },
+      collection: { id: 5, name: "Play and Win", allowWinning: true },
     },
     attendee: {
       id: 7,
@@ -193,15 +193,15 @@ describe("PlayEntryForm", () => {
 
   it.each([
     [
-      // Made outside Play & Win, so created submitted with no players, even
-      // though its collection has joined Play & Win since.
+      // Made outside Play and Win, so created submitted with no players, even
+      // though its collection has joined Play and Win since.
       "submitted with no play",
       { submitted: true },
-      /isn't part of Play & Win/,
+      /isn't part of Play and Win/,
     ],
     [
-      // Created already submitted, as checkouts outside Play & Win are.
-      "not Play & Win",
+      // Created already submitted, as checkouts outside Play and Win are.
+      "not Play and Win",
       {
         submitted: true,
         copy: {
@@ -209,21 +209,21 @@ describe("PlayEntryForm", () => {
           collection: { ...entry().copy!.collection, allowWinning: false },
         },
       },
-      /isn't part of Play & Win/,
+      /isn't part of Play and Win/,
     ],
     [
-      "Play & Win closed",
+      "Play and Win closed",
       {
         attendee: {
           ...entry().attendee,
           convention: { ...entry().attendee.convention, playAndWinOpen: false },
         },
       },
-      /Play & Win is closed for Geekway 2026/,
+      /Play and Win is closed for Geekway 2026/,
     ],
     [
       // Editing is cut off too.
-      "Play & Win closed, already entered",
+      "Play and Win closed, already entered",
       {
         ...entered(),
         attendee: {
@@ -231,7 +231,7 @@ describe("PlayEntryForm", () => {
           convention: { ...entry().attendee.convention, playAndWinOpen: false },
         },
       },
-      /Play & Win is closed for Geekway 2026/,
+      /Play and Win is closed for Geekway 2026/,
     ],
   ])(
     "explains why no play can be entered (%s)",

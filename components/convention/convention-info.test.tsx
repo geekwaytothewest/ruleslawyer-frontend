@@ -250,7 +250,7 @@ describe("ConventionInfo", () => {
       "|",
       "Attendee Checkin Kiosk",
       "Librarian Kiosk",
-      "Play & Win Kiosk",
+      "Play and Win Kiosk",
       "|",
       "Legacy Board Game Admin Frontend",
       "Legacy Librarian Frontend",
@@ -273,16 +273,16 @@ describe("ConventionInfo", () => {
   it.each([
     ["convention", { conAdmin: [{ conventionId: 5, admin: false, kiosk: true }] }],
     ["organization", { orgAdmin: [{ organizationId: 7, admin: false, kiosk: true }] }],
-  ])("shows %s kiosks only the Play & Win kiosk", async (_label, permissions) => {
+  ])("shows %s kiosks only the Play and Win kiosk", async (_label, permissions) => {
     mockPermissions(permissions);
     routeFetch(makeConvention());
     const { container } = render(<ConventionInfo id={5} />, { wrapper });
 
-    expect(await screen.findByRole("link", { name: /^Play & Win Kiosk/ })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: /^Play and Win Kiosk/ })).toHaveAttribute(
       "href",
       "/dashboard/convention/5/playandwin"
     );
-    expect(iconRow(container)).toEqual(["Play & Win Kiosk"]);
+    expect(iconRow(container)).toEqual(["Play and Win Kiosk"]);
   });
 
   it("shows no icons or dividers to people without a role", async () => {

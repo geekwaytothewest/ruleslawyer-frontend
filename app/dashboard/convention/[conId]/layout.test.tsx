@@ -54,7 +54,7 @@ describe("ConventionLayout", () => {
     expect(fetchMock).toHaveBeenCalledWith("GET", "/con/5", null, "tok");
   });
 
-  it("leaves the breadcrumbs off the Play & Win kiosk", () => {
+  it("leaves the breadcrumbs off the Play and Win kiosk", () => {
     useParamsMock.mockReturnValue({ conId: "5" });
     usePathnameMock.mockReturnValue("/dashboard/convention/5/playandwin");
     render(<ConventionLayout>kiosk</ConventionLayout>);

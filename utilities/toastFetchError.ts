@@ -309,9 +309,9 @@ const PLAY_SUBMIT_REASONS: Record<string, string> = {
   "already submitted": "A play has already been entered for this game.",
   "no play to edit": "No play has been entered for this game yet.",
   "play and win closed":
-    "Play & Win is closed for this convention, so plays can no longer be entered or changed.",
+    "Play and Win is closed for this convention, so plays can no longer be entered or changed.",
   "not checked in": "This game hasn't been checked in yet.",
-  "not a play and win game": "This game isn't part of Play & Win.",
+  "not a play and win game": "This game isn't part of Play and Win.",
   "too many players": "There are more players than this game allows.",
   "duplicate player": "Someone is listed more than once.",
   "player not in convention":
@@ -345,7 +345,7 @@ export async function toastPlaySubmitError(
   );
 }
 
-/** Surface a failed badge lookup at the Play & Win kiosk. */
+/** Surface a failed badge lookup at the Play and Win kiosk. */
 export async function toastBadgeLookupError(res: Response) {
   const title = "Unable to find your games";
   if (res.status === 404) {

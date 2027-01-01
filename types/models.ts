@@ -177,7 +177,7 @@ export interface Convention {
   cancelled: boolean;
   tteConventionId: string | null;
   /**
-   * Whether Play & Win plays can still be entered or edited. Staff close it
+   * Whether Play and Win plays can still be entered or edited. Staff close it
    * to cut off entries.
    */
   playAndWinOpen: boolean;
@@ -309,7 +309,7 @@ export interface CopyWithGame extends Copy {
 
 /**
  * CopyWithGameAndCollectionEntity — a copy with its game and collection. The
- * collection says whether a play of the copy counts toward Play & Win
+ * collection says whether a play of the copy counts toward Play and Win
  * (`allowWinning`).
  */
 export interface CopyWithGameAndCollection extends CopyWithGame {
@@ -386,7 +386,7 @@ export interface PlayEntryPlayer {
 /**
  * PlayEntryCheckOutEntity — `/user/:id/play/:checkOutId`: one of the user's
  * checkouts with what is needed to enter or edit a play for it. Only for a copy
- * in a Play & Win collection (`copy.collection.allowWinning`), once the copy is
+ * in a Play and Win collection (`copy.collection.allowWinning`), once the copy is
  * checked in. A play is entered once (POST) and can then be edited (PUT).
  */
 export interface PlayEntryCheckOut extends CheckOut {
@@ -401,7 +401,7 @@ export interface PlayEntryCheckOut extends CheckOut {
   };
   /**
    * Who was entered on the play, in the order entered: empty until it is
-   * submitted. A submitted checkout with no players was made outside Play &
+   * submitted. A submitted checkout with no players was made outside Play and
    * Win (those are created submitted) and has no play to edit.
    */
   players: PlayEntryPlayer[];
@@ -429,7 +429,7 @@ export interface PlayerSearchResult {
 
 /**
  * KioskCheckOutsEntity — `/playAndWin/con/:conId/checkOuts`: a badge and its Play
- * & Win checkouts that are checked in but not yet submitted, newest first.
+ * and Win checkouts that are checked in but not yet submitted, newest first.
  */
 export interface KioskCheckOuts {
   attendee: PlayerSearchAttendee;
