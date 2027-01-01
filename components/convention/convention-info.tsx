@@ -9,6 +9,7 @@ import { SimpleTooltip } from "@/components/ui/simple-tooltip";
 import { TouchLabel, touchTargetClass } from "@/components/ui/touch-label";
 import { SimpleSelect, SimpleSelectItem } from "@/components/ui/simple-select";
 import { useDisclosure } from "@/utilities/useDisclosure";
+import { useIsInstalledApp } from "@/utilities/useIsInstalledApp";
 import { GrAttachment } from "react-icons/gr";
 import usePermissions from "@/utilities/swr/usePermissions";
 import { useConvention } from "@/utilities/swr/useConvention";
@@ -73,6 +74,9 @@ export default function ConventionInfo(props: ConventionInfoProps) {
 
   const session = useAuth();
   const legacyUrls = useLegacyUrls();
+  // The attendee kiosks have no links back, so browsers open them in a new tab.
+  const isInstalledApp = useIsInstalledApp();
+  const kioskTarget = isInstalledApp ? undefined : "_blank";
   const formatter = useMemo(
     () =>
       new DateFormatter("en-US", {
@@ -350,7 +354,7 @@ export default function ConventionInfo(props: ConventionInfoProps) {
             >
               <span className="text-3xl inline-flex items-center hover:cursor-pointer">
                 <Link
-                  target="_blank"
+                  target={kioskTarget}
                   aria-label="Attendee Checkin Kiosk"
                   className={`text-white hover:text-gwgreen ${touchTargetClass}`}
                   href={`/checkin?con=${String(convention.id)}`}
@@ -399,10 +403,9 @@ export default function ConventionInfo(props: ConventionInfoProps) {
               }}
             >
               <span className="text-3xl inline-flex items-center hover:cursor-pointer">
-                {/* In a new tab, as the kiosk has no links back. */}
                 <Link
-                  target="_blank"
-                  aria-label="Play and Win Kiosk (opens in new tab)"
+                  target={kioskTarget}
+                  aria-label={`Play and Win Kiosk${isInstalledApp ? "" : " (opens in new tab)"}`}
                   className={`text-white hover:text-gwgreen ${touchTargetClass}`}
                   href={`/dashboard/convention/${String(convention.id)}/playandwin`}
                 >
