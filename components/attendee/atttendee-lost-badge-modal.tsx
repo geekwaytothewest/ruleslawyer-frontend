@@ -19,26 +19,22 @@ interface AttendeeLostBadgeUpdate {
 }
 
 interface AttendeeLostBadgeModalProps {
-  attendeeId?: number;
   disclosure: ReturnType<typeof useDisclosure>;
   onSaved?: (updated: AttendeeLostBadgeUpdate) => void;
   conventionId?: number;
   pronounsIn?: { id: number; pronouns: string }[];
   organizationId?: number;
-  attendeeIn?: Attendee;
+  attendeeIn: Attendee;
 }
 
 export default function AttendeeLostBadgeModal(props: AttendeeLostBadgeModalProps) {
   const {
-    attendeeId,
-    attendeeIn,
+    attendeeIn: attendee,
     disclosure,
     conventionId,
     organizationId,
   } = props;
 
-  const [attendee, setData] = useState<Attendee | null>(null);
-  const [isLoading, setLoading] = useState(true);
   const [readOnly, setReadOnly] = useState(true);
   const [toBadgeNumber, setToBadgeNumber] = useState("");
 
@@ -54,7 +50,7 @@ export default function AttendeeLostBadgeModal(props: AttendeeLostBadgeModalProp
         "PUT",
         "/con/" + conventionId + "/replaceBadge",
         {
-            fromBadgeNumber: Number(attendee?.badgeNumber),
+            fromBadgeNumber: Number(attendee.badgeNumber),
             toBadgeNumber: Number(toBadgeNumber)
         },
         session?.data?.token,
@@ -71,29 +67,6 @@ export default function AttendeeLostBadgeModal(props: AttendeeLostBadgeModalProp
         });
     }
   };
-
-  // Attendee data: from the passed-in prop, or fetched by id.
-  useEffect(() => {
-    if (attendeeIn) {
-      setData(attendeeIn);
-      setLoading(false);
-    } else if (attendee?.id) {
-      frontendFetch(
-        "GET",
-        "/attendee/" + attendee?.id,
-        null,
-        session?.data?.token,
-      )
-        .then((res) => res.json())
-        .then((data) => {
-          setData(data);
-          setLoading(false);
-        })
-        .catch(() => {});
-    } else {
-      setLoading(false);
-    }
-  }, [attendeeIn, attendee?.id, session?.data?.token]);
 
   useEffect(() => {
     if (permissions.user?.data) {
@@ -132,7 +105,7 @@ export default function AttendeeLostBadgeModal(props: AttendeeLostBadgeModalProp
   // Render nothing while closed so HeroUI Modal/DialogTrigger does not mount
   // a (hidden, thus non-focusable) trigger — e.g. inside collapsed Accordion panels.
   if (!disclosure.isOpen) return null;
-  if (isLoading || isLoadingPermissions) return <div></div>;
+  if (isLoadingPermissions) return <div></div>;
 
   return (
     <Modal state={disclosure}>
@@ -149,7 +122,7 @@ export default function AttendeeLostBadgeModal(props: AttendeeLostBadgeModalProp
             >
               <div>
                 <Modal.Header>
-                  <Modal.Heading>Replace Badge - {attendee?.badgeName}</Modal.Heading>
+                  <Modal.Heading>Replace Badge - {attendee.badgeName}</Modal.Heading>
                 </Modal.Header>
                 <Modal.Body>
                   <div>
