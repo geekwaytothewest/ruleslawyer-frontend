@@ -34,31 +34,47 @@ export default function LibrarianDesk({ conventionId }: { conventionId: number }
     <div className="pb-10">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <h1>{convention?.name ? `${convention.name} Library` : "Library"}</h1>
-        <ScanSoundButton />
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+          <CheckOutsLegend />
+          <ScanSoundButton />
+        </div>
       </div>
 
+      {/* Each column stacks on its own, so a long search doesn't push down the
+          recent checkouts. With three columns, the second group is two of them.
+          With one, neither group is a box (contents) and the order puts search
+          ahead of the lists. */}
       <div className="grid gap-10 lg:grid-cols-2 xl:grid-cols-3">
-        <CheckInOutForm
-          conventionId={conventionId}
-          formRef={formRef}
-          onChanged={refreshLists}
-        />
-        <CopySearch
-          conventionId={conventionId}
-          onSearched={() => formRef.current?.querySelector("input")?.focus()}
-        />
-        <div className="flex flex-col gap-6">
-          <CheckOutsLegend />
-          <CheckOutsList
-            title="Recent Checkouts"
-            checkOuts={recent.checkOuts}
-            hasError={!!recent.error}
-          />
-          <CheckOutsList
-            title="Longest Checkouts"
-            checkOuts={longest.checkOuts}
-            hasError={!!longest.error}
-          />
+        <div className="contents lg:flex lg:flex-col lg:gap-10">
+          <div className="max-lg:order-1">
+            <CheckInOutForm
+              conventionId={conventionId}
+              formRef={formRef}
+              onChanged={refreshLists}
+            />
+          </div>
+          <div className="max-lg:order-3">
+            <CheckOutsList
+              title="Recent Checkouts"
+              checkOuts={recent.checkOuts}
+              hasError={!!recent.error}
+            />
+          </div>
+        </div>
+        <div className="contents lg:flex lg:flex-col lg:gap-10 xl:contents">
+          <div className="max-lg:order-2">
+            <CopySearch
+              conventionId={conventionId}
+              onSearched={() => formRef.current?.querySelector("input")?.focus()}
+            />
+          </div>
+          <div className="max-lg:order-4">
+            <CheckOutsList
+              title="Longest Checkouts"
+              checkOuts={longest.checkOuts}
+              hasError={!!longest.error}
+            />
+          </div>
         </div>
       </div>
     </div>
