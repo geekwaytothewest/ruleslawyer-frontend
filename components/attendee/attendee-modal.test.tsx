@@ -252,6 +252,42 @@ describe("AttendeeModal", () => {
       expect(screen.getByText(/didn't come from Tabletop.Events/)).toBeInTheDocument();
     });
 
+    it("is disabled, saying why, for someone disconnected from it", async () => {
+      renderWith({ ...fromTte, tteBadgeNumber: null });
+      expect(await screen.findByRole("button", { name: "Sync with TTE" })).toBeDisabled();
+      expect(screen.getByText(/attendee was disconnected from/)).toBeInTheDocument();
+    });
+
+    const disconnect = () =>
+      screen.queryByRole("checkbox", { name: "Disconnect from Tabletop.Events" });
+
+    it.each([true, false])("saves whether to disconnect (%s)", async (chosen) => {
+      fetchMock.mockResolvedValue({ ok: true });
+      const onSaved = jest.fn();
+      render(
+        <AttendeeModal
+          attendeeIn={makeAttendee(fromTte)}
+          disclosure={openDisclosure().disclosure}
+          onSync={jest.fn()}
+          onSaved={onSaved}
+        />
+      );
+      await screen.findByText("Attendee Editor - Ada Lovelace");
+      if (chosen) await userEvent.click(disconnect()!);
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+      const body = fetchMock.mock.calls.find(([, url]) => url === "/attendee/1")[2];
+      expect(body.disconnectTte).toBe(chosen ? true : undefined);
+      expect(onSaved.mock.calls[0][0].tteBadgeNumber).toBe(chosen ? null : undefined);
+    });
+
+    it("has nothing to disconnect for someone added by hand", async () => {
+      renderWith({});
+      await screen.findByText("Attendee Editor - Ada Lovelace");
+      expect(disconnect()).not.toBeInTheDocument();
+    });
+
     it("isn't offered to a read-only viewer", async () => {
       mockPermissions({ superAdmin: false });
       renderWith(fromTte);

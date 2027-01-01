@@ -104,9 +104,16 @@ export default function AttendeeSyncTabletopEventsModal(props: AttendeeSyncTable
                     <p className="mb-4">
                       This replaces their names, email, pronouns, badge number
                       and barcode with what&apos;s on Tabletop.Events, undoing
-                      any changes made here, including a badge transfer.
+                      any changes made here.
                     </p>
-                  ) : null}
+                  ) : (
+                    <p className="mb-4">
+                      This replaces any changes made here to names, emails,
+                      pronouns, badge numbers and barcodes, except for people
+                      disconnected from Tabletop.Events. Transferred and
+                      replaced badges already are.
+                    </p>
+                  )}
                   <SimpleTextField
                     label="User Name"
                     onChange={setUserName}

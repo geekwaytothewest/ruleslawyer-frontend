@@ -46,7 +46,7 @@ Search by name or badge number. If you can't find someone, **Unable to find an A
 
 The round buttons at the bottom right, from top to bottom:
 
-- **Sync with Tabletop Events** brings in everyone registered there. It asks for a Tabletop.Events user name, password and API key. Syncing again is safe for badges you've already printed.
+- **Sync with Tabletop Events** brings in everyone registered there. It asks for a Tabletop.Events user name, password and API key. Syncing again keeps the QR codes on badges you've already printed, and skips anyone whose badge was transferred or replaced. For everyone else, it replaces changes made here to names, emails, pronouns, badge numbers and barcodes, unless you [disconnect them](#edit-an-attendee).
 - **Import Attendees From CSV** adds people from a file with their first name, last name and badge number. Don't include a header row. It runs in the background, so large files take a while to show up.
 - **Export Badge File** downloads what's needed to print badges, including each QR code's address. **Keep this file private.** It has everything needed to claim someone's badge.
 - **Create Attendee Badge** adds one person.
@@ -64,7 +64,9 @@ Choose the pencil on their card.
 - **Barcode** fills in from the badge number. Only change it if the badge was printed with something else.
 - **Linked User** connects the badge to an account when someone can't add it themselves. Search by name or email. They need to have an account first. Linking doesn't check them in.
 
-**Sync with TTE** brings in the latest details for just this person. It only works for people who came from Tabletop.Events, and asks for the same sign-in as the full sync. It replaces any changes made here to their name, email, pronouns, badge number or barcode, so don't use it after transferring their badge.
+**Sync with TTE** brings in the latest details for just this person. It only works for people who came from Tabletop.Events, and asks for the same sign-in as the full sync. It replaces any changes made here to their name, email, pronouns, badge number or barcode. It's turned off once a badge is transferred or replaced.
+
+To keep your changes, check **Disconnect from Tabletop.Events** before you save. Syncs then leave that person alone. This can't be undone.
 
 ### Transfer a badge
 
