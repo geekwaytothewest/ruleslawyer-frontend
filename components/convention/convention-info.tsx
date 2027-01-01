@@ -118,8 +118,18 @@ export default function ConventionInfo(props: ConventionInfoProps) {
     convention,
   ]);
 
+  // Convention admins can edit the convention, but collections belong to the
+  // organization, so only its admins can change or attach them.
+  const canManageCollections =
+    permissions.user?.data?.superAdmin === true ||
+    (permissions.organizations?.data?.some(
+      (d) =>
+        d.organizationId == convention?.organizationId && d.admin === true,
+    ) ??
+      false);
+
   useEffect(() => {
-    if (convention && !readOnly) {
+    if (convention && canManageCollections) {
       frontendFetch(
         "GET",
         "/org/" + convention.organizationId + "/collections",
@@ -128,11 +138,12 @@ export default function ConventionInfo(props: ConventionInfoProps) {
       )
         .then((res) => res.json())
         .then((data) => {
+          if (!Array.isArray(data)) return;
           setCollections(data);
         })
         .catch(() => {});
     }
-  }, [convention, session?.data?.token, readOnly]);
+  }, [convention, session?.data?.token, canManageCollections]);
 
   useEffect(() => {
     if (collections) {
@@ -468,9 +479,7 @@ export default function ConventionInfo(props: ConventionInfoProps) {
           <span className="text-gwlightblue">
             <b>Collections:</b>
           </span>{" "}
-          {readOnly ? (
-            null
-          ) : (
+          {canManageCollections && (
             <div className="flex pointer-coarse:flex-wrap pointer-coarse:gap-x-2">
               <SimpleTooltip
                 content="Create Collection"
@@ -505,9 +514,7 @@ export default function ConventionInfo(props: ConventionInfoProps) {
             </div>
           )}
         </h3>
-        {readOnly || !isOpen ? (
-          null
-        ) : (
+        {canManageCollections && isOpen && (
           <Modal state={disclosure}>
             {/* hidden trigger so HeroUI DialogTrigger has a pressable child; see game-modal.tsx */}
             <Modal.Trigger tabIndex={-1} />
@@ -569,7 +576,7 @@ export default function ConventionInfo(props: ConventionInfoProps) {
                   collectionIn={c.collection}
                   conventionId={convention.id}
                   onDeleted={onClose}
-                  readOnly={readOnly}
+                  readOnly={!canManageCollections}
                 />
               </div>
             );

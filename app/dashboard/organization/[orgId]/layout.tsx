@@ -28,7 +28,7 @@ export default function OrganizationLayout({
   useEffect(() => {
     if (!orgId || !token) return;
     frontendFetch("GET", "/org/" + orgId, null, token)
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         setData(data);
         setLoading(false);
@@ -42,7 +42,6 @@ export default function OrganizationLayout({
       .then((res) => res.json())
       .then((data) => {
         setCollection(data);
-        setLoading(false);
       })
       .catch(() => {});
   }, [colId, token]);
@@ -53,19 +52,23 @@ export default function OrganizationLayout({
       .then((res) => res.json())
       .then((data) => {
         setConvention(data);
-        setLoading(false);
       })
       .catch(() => {});
   }, [conId, token]);
 
   if (isLoading) return <p>Loading...</p>;
-  if (!organization) return <p>No organization data</p>;
+
+  // Convention admins use these pages too, but can't open the organization, so
+  // they get no link to it, and their own list of conventions.
+  const conventionsHref = organization
+    ? `/dashboard/organization/${organization.id}/conventions`
+    : "/dashboard/conventions";
 
   return (
     <div>
       <div className="mb-5">
         <Breadcrumbs className="flex-wrap gap-y-1">
-          {params?.orgId !== null && params?.orgId !== undefined ? (
+          {organization ? (
             <BreadcrumbsItem href={`/dashboard/organization/${organization.id}`}>
               {organization.name}
             </BreadcrumbsItem>
@@ -73,7 +76,7 @@ export default function OrganizationLayout({
             null
           )}
 
-          {pathname?.includes("users") ? (
+          {organization && pathname?.includes("users") ? (
             <BreadcrumbsItem
               href={`/dashboard/organization/${organization.id}/users`}
             >
@@ -93,7 +96,7 @@ export default function OrganizationLayout({
 
           {pathname?.includes("convention") && !pathname?.endsWith('convention-types') ? (
             <BreadcrumbsItem
-              href={`/dashboard/organization/${organization.id}/conventions`}
+              href={conventionsHref}
             >
               Conventions
             </BreadcrumbsItem>
@@ -103,7 +106,7 @@ export default function OrganizationLayout({
 
           {params?.conId !== null && params?.conId !== undefined ? (
             <BreadcrumbsItem
-              href={`/dashboard/organization/${organization.id}/convention/${convention?.id}`}
+              href={`/dashboard/organization/${orgId}/convention/${convention?.id}`}
             >
               {convention?.name}
             </BreadcrumbsItem>
@@ -113,7 +116,7 @@ export default function OrganizationLayout({
 
           {pathname?.includes("collection") ? (
             <BreadcrumbsItem
-              href={`/dashboard/organization/${organization.id}/collections`}
+              href={`/dashboard/organization/${orgId}/collections`}
             >
               Collections
             </BreadcrumbsItem>
@@ -123,7 +126,7 @@ export default function OrganizationLayout({
 
           {params?.colId !== null && params?.colId !== undefined ? (
             <BreadcrumbsItem
-              href={`/dashboard/organization/${organization.id}/collection/${params.colId}`}
+              href={`/dashboard/organization/${orgId}/collection/${params.colId}`}
             >
               {collection?.name}
             </BreadcrumbsItem>
@@ -133,7 +136,7 @@ export default function OrganizationLayout({
 
           {pathname?.includes("games") ? (
             <BreadcrumbsItem
-              href={`/dashboard/organization/${organization.id}/games`}
+              href={`/dashboard/organization/${orgId}/games`}
             >
               Games
             </BreadcrumbsItem>

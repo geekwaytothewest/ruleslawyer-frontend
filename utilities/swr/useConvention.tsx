@@ -15,11 +15,16 @@ const conventionKey = (id: number, token: string): ConventionKey => [
 ];
 
 const conventionFetcher = ([method, url, token]: ConventionKey) =>
-  frontendFetch(method, url, null, token).then((res) => res.json());
+  frontendFetch(method, url, null, token).then((res) => {
+    // Without this, the error body would replace the convention.
+    if (!res.ok) throw new Error(`Loading ${url} failed: ${res.status}`);
+    return res.json();
+  });
 
 export function preloadConvention(id: number, token?: string) {
   if (!token) return;
-  preload(conventionKey(id, token), conventionFetcher);
+  // useConvention handles a failure when the panel opens.
+  preload(conventionKey(id, token), conventionFetcher).catch(() => {});
 }
 
 // Unlike useCollection/useOrgCollections, this always revalidates even when

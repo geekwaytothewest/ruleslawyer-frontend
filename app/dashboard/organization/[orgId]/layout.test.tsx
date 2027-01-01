@@ -23,10 +23,10 @@ const collection = { id: 3, name: "Strategy" };
 // Resolve each entity by the URL the layout requests.
 function routeFetch() {
   fetchMock.mockImplementation((_m: string, url: string) => {
-    if (url.startsWith("/org/")) return Promise.resolve({ json: async () => org });
-    if (url.startsWith("/con/")) return Promise.resolve({ json: async () => convention });
-    if (url.startsWith("/collection/")) return Promise.resolve({ json: async () => collection });
-    return Promise.resolve({ json: async () => ({}) });
+    if (url.startsWith("/org/")) return Promise.resolve({ ok: true, json: async () => org });
+    if (url.startsWith("/con/")) return Promise.resolve({ ok: true, json: async () => convention });
+    if (url.startsWith("/collection/")) return Promise.resolve({ ok: true, json: async () => collection });
+    return Promise.resolve({ ok: true, json: async () => ({}) });
   });
 }
 
@@ -100,5 +100,28 @@ describe("OrganizationLayout", () => {
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith("GET", "/collection/3", null, "tok")
     );
+  });
+
+  it("links convention admins, who can't open the organization, to their own conventions", async () => {
+    fetchMock.mockImplementation(async (_m: string, url: string) =>
+      url.startsWith("/org/")
+        ? { ok: false, status: 403, json: async () => ({ statusCode: 403 }) }
+        : { ok: true, json: async () => convention }
+    );
+    useParamsMock.mockReturnValue({ orgId: "7", conId: "5" });
+    usePathnameMock.mockReturnValue("/dashboard/organization/7/convention/5/users");
+    render(<OrganizationLayout>child content</OrganizationLayout>);
+
+    await screen.findByText("GeekWay 2026");
+    expect(screen.getByText("child content")).toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")])
+        .slice(0, 2)
+    ).toEqual([
+      ["Conventions", "/dashboard/conventions"],
+      ["GeekWay 2026", "/dashboard/organization/7/convention/5"],
+    ]);
   });
 });

@@ -172,6 +172,8 @@ describe("GameGrid", () => {
       render(<GameGrid collectionId={3} />);
       await screen.findByTestId("game-card");
 
+      expect(screen.queryByTestId("copy-modal")).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Create Game" }));
       expect(screen.getByTestId("copy-modal")).toHaveAttribute("data-org", "9");
     });
 

@@ -61,6 +61,7 @@ describe("useCollection", () => {
 describe("useConvention", () => {
   it("shows the given header at once, then fills in the rest", async () => {
     fetchMock.mockResolvedValue({
+      ok: true,
       json: async () => ({ id: 5, name: "Geekway", collections: [{ id: 1 }] }),
     });
     const header = { id: 5, name: "Geekway" } as ConventionWithCollections;
@@ -68,6 +69,18 @@ describe("useConvention", () => {
 
     expect(result.current).toMatchObject({ convention: header, isLoading: false });
     await waitFor(() => expect(result.current.convention?.collections).toHaveLength(1));
+  });
+
+  it("keeps the given header when the convention can't be loaded", async () => {
+    const json = jest.fn(async () => ({ statusCode: 403 }));
+    fetchMock.mockResolvedValue({ ok: false, status: 403, json });
+    const header = { id: 5, name: "Geekway" } as ConventionWithCollections;
+    const { result } = renderHook(() => useConvention(5, header), { wrapper });
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await act(async () => {});
+    expect(result.current.convention).toBe(header);
+    expect(json).not.toHaveBeenCalled();
   });
 
   it("counts waiting for the token as loading", () => {
@@ -80,7 +93,7 @@ describe("useConvention", () => {
 
   // preload() uses SWR's own cache, so no wrapper, and an id used nowhere else.
   it("reuses a preloaded convention instead of asking again", async () => {
-    fetchMock.mockResolvedValue({ json: async () => ({ id: 905, name: "Preloaded" }) });
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ id: 905, name: "Preloaded" }) });
     preloadConvention(905, "tok");
     expect(fetchMock).toHaveBeenCalledWith("GET", "/con/905", null, "tok");
 

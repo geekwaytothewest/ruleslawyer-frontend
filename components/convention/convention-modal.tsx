@@ -228,12 +228,17 @@ export default function ConventionModal(props: ConventionModalProps) {
       )
         .then((res) => res.json())
         .then((data) => {
-          setConventionTypes(data);
+          // Only organization admins can list the types; convention admins
+          // edit the rest and keep the convention's type.
+          setConventionTypes(Array.isArray(data) ? data : null);
           setLoadingConventionTypes(false);
         })
         .catch((err) => {});
     }
   }, [organizationId, session?.data?.token]);
+
+  const typeOptions =
+    conventionTypes ?? (convention?.type ? [convention.type] : []);
 
   // Render nothing while closed so HeroUI Modal/DialogTrigger does not mount
   // a (hidden, thus non-focusable) trigger — e.g. inside collapsed Accordion panels.
@@ -271,14 +276,14 @@ export default function ConventionModal(props: ConventionModalProps) {
                         ? String(conventionTypeId)
                         : null
                     }
-                    isDisabled={readOnly}
+                    isDisabled={readOnly || !conventionTypes}
                     onSelectionChange={(key) => {
                       setConventionTypeId(
                         key != null ? Number(key) : undefined
                       );
                     }}
                   >
-                    {(conventionTypes ?? []).map((conventionType) => (
+                    {typeOptions.map((conventionType) => (
                       <SimpleSelectItem
                         key={conventionType.id}
                         id={String(conventionType.id)}
