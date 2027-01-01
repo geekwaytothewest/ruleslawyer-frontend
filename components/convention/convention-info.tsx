@@ -14,7 +14,7 @@ import usePermissions from "@/utilities/swr/usePermissions";
 import { useConvention } from "@/utilities/swr/useConvention";
 import { useLegacyUrls } from "./legacy-urls-context";
 import ConventionModal from "./convention-modal";
-import { FaCheckCircle, FaClipboardCheck, FaEdit, FaRegIdBadge, FaTrophy, FaUsersCog } from "react-icons/fa";
+import { FaBarcode, FaCheckCircle, FaClipboardCheck, FaEdit, FaRegIdBadge, FaTrophy, FaUsersCog } from "react-icons/fa";
 import { IoMdAddCircle } from "react-icons/io";
 import CollectionModal from "../collection/collection-modal";
 import { TbPackageImport } from "react-icons/tb";
@@ -213,6 +213,16 @@ export default function ConventionInfo(props: ConventionInfoProps) {
   if (isLoading || isLoadingPermissions) return <div>Loading...</div>;
   if (!convention) return <div>Loading...</div>;
 
+  // Mirrors the backend's LibrarianGuard. Admins are covered by readOnly.
+  const canUseLibrary =
+    !readOnly ||
+    permissions.conventions.data.some(
+      (d) => d.conventionId === convention.id && d.librarian,
+    ) ||
+    permissions.organizations.data.some(
+      (d) => d.organizationId === convention.organizationId && d.librarian,
+    );
+
   return (
     <div className="relative flex flex-col sm:flex-row my-5 sm:mx-5">
       <div className="flex-1">
@@ -328,6 +338,29 @@ export default function ConventionInfo(props: ConventionInfoProps) {
             </SimpleTooltip>
           )}
 
+          {canUseLibrary && (
+            <SimpleTooltip
+              content={"Librarian"}
+              showArrow={true}
+              color="success"
+              delay={1000}
+              classNames={{
+                content: "max-w-[125px] text-center",
+              }}
+            >
+              <span className="text-3xl inline-flex items-center hover:cursor-pointer">
+                <Link
+                  aria-label="Librarian"
+                  className={`text-white hover:text-gwgreen ${touchTargetClass}`}
+                  href={`/dashboard/librarian/${String(convention.id)}`}
+                >
+                  <FaBarcode aria-hidden="true" className="h-8 w-auto" />
+                  <TouchLabel>Librarian</TouchLabel>
+                </Link>
+              </span>
+            </SimpleTooltip>
+          )}
+
           {readOnly ? (
             null
           ) : (
@@ -380,7 +413,7 @@ export default function ConventionInfo(props: ConventionInfoProps) {
                     aria-hidden="true"
                     className="h-8 w-auto"
                   />
-                  <TouchLabel>Librarian</TouchLabel>
+                  <TouchLabel>Legacy Librarian</TouchLabel>
                 </Link>
               </span>
             </SimpleTooltip>

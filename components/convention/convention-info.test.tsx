@@ -50,8 +50,8 @@ const toastNetworkErrorMock = toastNetworkError as jest.Mock;
 
 function mockPermissions(opts: {
   superAdmin?: boolean;
-  orgAdmin?: { organizationId: number; admin: boolean }[];
-  conAdmin?: { conventionId: number; admin: boolean }[];
+  orgAdmin?: { organizationId: number; admin: boolean; librarian?: boolean }[];
+  conAdmin?: { conventionId: number; admin: boolean; librarian?: boolean }[];
 } = {}) {
   usePermissionsMock.mockReturnValue({
     permissions: {
@@ -175,6 +175,33 @@ describe("ConventionInfo", () => {
     expect(
       await screen.findByRole("button", { name: "Edit GeekWay 2026" })
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["an admin", { superAdmin: true }],
+    ["a convention librarian", { conAdmin: [{ conventionId: 5, admin: false, librarian: true }] }],
+    ["an organization librarian", { orgAdmin: [{ organizationId: 7, admin: false, librarian: true }] }],
+  ])("links %s to the library desk", async (_label, permissions) => {
+    mockPermissions(permissions);
+    routeFetch(makeConvention());
+    render(<ConventionInfo id={5} />, { wrapper });
+
+    expect(await screen.findByRole("link", { name: "Librarian" })).toHaveAttribute(
+      "href",
+      "/dashboard/librarian/5"
+    );
+  });
+
+  it("doesn't link others to the library desk", async () => {
+    mockPermissions({
+      conAdmin: [{ conventionId: 6, admin: false, librarian: true }],
+      orgAdmin: [{ organizationId: 7, admin: false }],
+    });
+    routeFetch(makeConvention());
+    render(<ConventionInfo id={5} />, { wrapper });
+
+    await screen.findByText("GeekWay 2026");
+    expect(screen.queryByRole("link", { name: "Librarian" })).not.toBeInTheDocument();
   });
 
   it("fetches the org collection list once an editor unlocks the page", async () => {

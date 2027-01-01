@@ -344,3 +344,40 @@ export async function toastPlaySubmitError(
         : "Something went wrong submitting your play.")
   );
 }
+
+// Friendlier copy for the reasons the /librarian routes give.
+const LIBRARIAN_REASONS: Record<string, string> = {
+  "copy not found": "No copy has that ID.",
+  "attendee not found": "No attendee has that badge number.",
+  "badge reported lost": "That badge has been reported lost.",
+  "already checked out": "This copy is already checked out.",
+  "already checked in": "This copy is already checked in.",
+};
+
+/**
+ * Surface a failed request at the library desk, translating the server's reason
+ * into friendlier copy for client errors. Others are shown as they are (e.g.
+ * which game an attendee already has out).
+ */
+export async function toastLibrarianError(title: string, res: Response) {
+  if (res.status === 401 || res.status === 403) {
+    toastError(
+      title,
+      describeStatus(res, "You need to be a librarian for this convention.", "")
+    );
+    return;
+  }
+
+  const message = res.status < 500 ? await readErrorMessage(res) : null;
+  toastError(
+    title,
+    message
+      ? LIBRARIAN_REASONS[message] ?? message[0].toUpperCase() + message.slice(1)
+      : "Something went wrong. Please try again."
+  );
+}
+
+/** Surface a transport-level failure at the library desk. */
+export function toastLibrarianNetworkError(title: string) {
+  toastError(title, "Could not reach the server. Please try again.");
+}
