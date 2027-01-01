@@ -12,7 +12,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <RouterProvider navigate={router.push}>
-      <ToastProvider />
+      <ToastProvider placement="top" />
       {children}
     </RouterProvider>
   );
