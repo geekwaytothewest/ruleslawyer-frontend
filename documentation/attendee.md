@@ -71,4 +71,6 @@ Your badge can win one copy from each collection.
 
 ![A convention's dates and collections](images/attendee-conventions.png)
 
-Opening a collection to see its games [doesn't work at the moment](README.md#known-problems).
+Open a collection to see its games. The labels show how many copies are available and how many are checked out.
+
+![The games in a collection](images/attendee-collection.png)

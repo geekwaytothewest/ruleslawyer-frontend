@@ -49,7 +49,7 @@ The button at the top right switches between no sound and two sets of sounds. Th
 
 ## With the role for the whole organization
 
-You can also see everything a [read-only user](read-only.md) can, and your **Conventions** page works.
+You can also see everything a [read-only user](read-only.md) can. The **Conventions** page also links to each convention's library desk.
 
 ![The Conventions page as a librarian](images/librarian-conventions.png)
 

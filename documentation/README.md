@@ -49,8 +49,6 @@ A role is given for either an **organization** or a **single convention**.
 
 Geek Guide isn't listed because it doesn't give any access. It only decides who can win [prizes meant for geek guides](geek-guide.md).
 
-Some of this doesn't work yet. See [Known problems](#known-problems).
-
 ## Finding your way around
 
 The sidebar shows only what your roles can use. Use the arrows at the top to shrink or expand it. On a phone, the same button opens it as a menu.
@@ -65,16 +63,3 @@ The sidebar shows only what your roles can use. Use the arrows at the top to shr
 After signing in, librarians go straight to the [library desk](librarian.md) of the convention running now. Everyone else goes to **Your Plays**.
 
 Icons show their name when you point at them with a mouse. On a touch screen, the name is written next to them, or under **Actions**.
-
-## Known problems
-
-Found on December 31, 2026 while writing this guide. In each case the page says "Something went wrong".
-
-| Who | What fails | Until it's fixed |
-| --- | --- | --- |
-| Anyone without an organization role, including attendees | Opening a collection to see its games | Librarians can find a game with [Search Copies](librarian.md#find-a-game). |
-| Convention admins without an organization role | The Conventions page, and opening a collection to run a drawing | An organization admin also gives them the organization's **Read Only** role. |
-| Convention admins, even with that role | **Edit** on a convention, including closing Play & Win | An organization admin does it. |
-| Read-only users | The Conventions page, when it opens a convention's details | Use **Collections** and **Games**. |
-
-Convention admins are also shown buttons to create, import, attach, edit and detach collections, but using them fails. Only organization admins can do those things.

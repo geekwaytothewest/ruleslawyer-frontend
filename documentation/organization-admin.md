@@ -18,6 +18,8 @@ Choose the organization's name in the sidebar for everything in one place.
 
 ![The convention types](images/convention-types.png)
 
+![A convention with its collections and the buttons to change them](images/org-conventions.png)
+
 ## Collections
 
 A collection is a group of game copies, such as the main library or the Play and Win games.
