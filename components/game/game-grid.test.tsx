@@ -347,6 +347,91 @@ describe("GameGrid — page size and refresh", () => {
     }
   });
 
+  it("doesn't refresh while hidden, and catches up once visible", async () => {
+    let visibility: DocumentVisibilityState = "visible";
+    const spy = jest
+      .spyOn(document, "visibilityState", "get")
+      .mockImplementation(() => visibility);
+    const show = async (state: DocumentVisibilityState) => {
+      visibility = state;
+      await act(async () => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+    };
+    jest.useFakeTimers();
+    try {
+      render(<GameGrid organizationId={7} />);
+      await act(async () => {});
+      fetchMock.mockClear();
+
+      // Back before a refresh was due: nothing to catch up on.
+      await show("hidden");
+      await show("visible");
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      await show("hidden");
+      await act(async () => jest.advanceTimersByTime(180_000));
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      await show("visible");
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+      spy.mockRestore();
+    }
+  });
+
+  it("polls a collection's games but not its details", async () => {
+    fetchMock.mockImplementation(async (_method: string, url: string) => ({
+      json: async () =>
+        url.includes("/copiesByGames")
+          ? { name: "Main", games: [{ id: 1 }], total: 1, totalPages: 1 }
+          : { id: 3, name: "Main", organizationId: 9 },
+    }));
+    jest.useFakeTimers();
+    try {
+      render(<GameGrid collectionId={3} />);
+      await act(async () => {});
+      fetchMock.mockClear();
+
+      await act(async () => jest.advanceTimersByTime(60_000));
+      expect(fetchMock.mock.calls.map((c) => c[1])).toEqual([
+        "/collection/3/copiesByGames?limit=50&page=1&filter=",
+      ]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("asks for fresh games after an edit, then goes back to cached ones", async () => {
+    fetchMock.mockImplementation(async (_method: string, url: string) => ({
+      json: async () =>
+        url.includes("/copiesByGames")
+          ? { name: "Main", games: [{ id: 1 }], total: 1, totalPages: 1 }
+          : { id: 3, name: "Main", organizationId: 9 },
+    }));
+    const lastGamesUrl = () =>
+      fetchMock.mock.calls
+        .map((c) => c[1] as string)
+        .filter((u) => u.includes("/copiesByGames"))
+        .pop();
+    jest.useFakeTimers();
+    try {
+      render(<GameGrid collectionId={3} />);
+      await act(async () => {});
+      expect(lastGamesUrl()).not.toContain("fresh");
+
+      // The stubbed card closes its modal when clicked.
+      await act(async () => screen.getByTestId("game-card").click());
+      expect(lastGamesUrl()).toContain("&fresh=true");
+
+      await act(async () => jest.advanceTimersByTime(60_000));
+      expect(lastGamesUrl()).not.toContain("fresh");
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("shows the collection's name as a header when asked to", async () => {
     fetchMock.mockImplementation(async (_method: string, url: string) => ({
       json: async () =>
