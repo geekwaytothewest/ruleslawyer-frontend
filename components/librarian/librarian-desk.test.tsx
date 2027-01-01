@@ -161,6 +161,11 @@ describe("LibrarianDesk", () => {
 
     const badge = await screen.findByLabelText("Attendee Badge #");
     await waitFor(() => expect(badge).toHaveFocus());
+    expect(
+      within(screen.getByRole("region", { name: "Check In / Out" }))
+        .getByRole("img", { name: "Azul" })
+        .getAttribute("src")
+    ).toMatch(/\/game\/1\/cover$/);
     await userEvent.click(screen.getByLabelText("Override Limit"));
     await userEvent.type(badge, "101{Enter}");
 

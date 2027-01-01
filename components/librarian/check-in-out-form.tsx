@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
 import { Button, toast } from "@heroui/react";
+import GameCover from "@/components/game/game-cover";
 import { SimpleCheckbox } from "@/components/ui/simple-checkbox";
 import { SimpleTextField } from "@/components/ui/simple-field";
 import { playScanSound } from "@/utilities/scanSound";
@@ -127,11 +128,16 @@ export default function CheckInOutForm({ conventionId, formRef, onChanged }: Che
       <form ref={formRef} onSubmit={onSubmit} autoComplete="off">
         {copy ? (
           <>
-            <p className="mb-4">
-              <span className="text-gwlightblue">Game: </span>
-              <b>{copy.game.name} ({copy.barcodeLabel})</b>
-              <span className="block text-sm text-gwlightblue">{copy.collection.name}</span>
-            </p>
+            <div className="mb-4 flex items-center gap-4">
+              <div className="w-32 shrink-0">
+                <GameCover game={copy.game} />
+              </div>
+              <p className="min-w-0">
+                <span className="text-gwlightblue">Game: </span>
+                <b>{copy.game.name} ({copy.barcodeLabel})</b>
+                <span className="block text-sm text-gwlightblue">{copy.collection.name}</span>
+              </p>
+            </div>
             <SimpleTextField
               key="badge"
               label="Attendee Badge #"
