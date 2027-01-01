@@ -261,7 +261,7 @@ export default function DrawModal(props: DrawModalProps) {
         <Modal.Container scroll="outside">
           <Modal.Dialog>
             <Modal.Header>
-              <Modal.Heading>Draw - {collection.name}</Modal.Heading>
+              <Modal.Heading>Draw Prizes - {collection.name}</Modal.Heading>
             </Modal.Header>
             <Modal.Body>
               {conventionIds.length === 0 ? (

@@ -317,7 +317,7 @@ export default function GameGrid(props: GameGridProps) {
             // FaGift fills its whole box, unlike the other icons, which have
             // built-in margins; scaled down to match them.
             ...(canDraw
-              ? [{ label: "Draw", icon: <FaGift aria-hidden="true" className="scale-75" />, onPress: onOpenDraw }]
+              ? [{ label: "Draw Prizes", icon: <FaGift aria-hidden="true" className="scale-75" />, onPress: onOpenDraw }]
               : []),
             ...(!readOnly && collectionId
               ? [
