@@ -25,17 +25,36 @@ If the badge isn't found, a convention admin can [check the attendee in](convent
 
 ## Play and Win kiosks
 
-Attendees can enter plays here without an account of their own.
+A Play and Win kiosk is a shared device where attendees record their plays by badge number, without an account of their own. Attendees with an account can also [record plays on their own device](attendee.md#record-a-play).
 
-To set up the device, sign in to the dashboard with a kiosk account that has no badge. While a convention is running, it opens straight to that convention's Play and Win kiosk. Then lock the device to that page. Admins can also open it with **Play and Win Kiosk** on the convention.
+### Set up a Play and Win kiosk
 
-At the kiosk, an attendee:
+1. Sign in to the dashboard with a kiosk account that has no badge. While a convention is running, it opens that convention's Play and Win kiosk.
+2. Lock the device to that page, using kiosk mode or guided access.
 
-1. Types their badge number and chooses **Next**.
-2. Chooses **Enter Play** on one of their games. Only Play and Win games that are checked in and have no play yet are listed.
-3. Adds who played, reviews the play and submits it, as [attendees do on their own devices](attendee.md#record-a-play).
-4. Chooses **I'm Done**, which gets the page ready for the next person, or **Enter Another Play**.
+Admins can also open it with **Play and Win Kiosk** (the meeple) on the convention. The [Librarian](librarian.md) role doesn't give access to it.
 
-**Start Over** goes back to the badge number at any time. Plays can't be changed at the kiosk once submitted.
+![The Play and Win kiosk asking for a badge number](images/pnw-kiosk-badge.png)
 
-The page has no sidebar. To sign the device out, open `/dashboard/conventions` and use **Sign Out** there.
+To sign the device out, open `/dashboard/conventions` and use **Sign Out** in the sidebar. The kiosk page has no sidebar of its own.
+
+### Enter a play
+
+1. Type your badge number and choose **Next**.
+2. Choose **Enter Play** on the game you played.
+3. Add everyone who played, and leave **Want to Win** checked for everyone who'd like to win a copy. Star ratings are optional.
+4. Choose **Review**, check it, then choose **Submit Play**.
+5. Choose **I'm Done** to get the page ready for the next person, or **Enter Another Play** if you have more.
+
+![The games a badge can enter plays for](images/pnw-kiosk-games.png)
+
+![The message after submitting a play](images/pnw-kiosk-done.png)
+
+**Start Over** goes back to the badge number at any time. Nothing you've filled in is kept.
+
+### If something's missing
+
+- **A game isn't listed.** It has to be a Play and Win game, checked in, with no play yet.
+- **The badge number isn't found.** If the badge was reported lost, use its replacement.
+- **A play is wrong.** Whoever borrowed the game can fix it with [their own account](attendee.md#record-a-play), but not at the kiosk.
+- **Play and Win is closed.** A convention admin can [open it again](convention-admin.md#edit-the-convention).

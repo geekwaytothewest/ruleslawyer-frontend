@@ -34,7 +34,7 @@ Set the name, theme and dates. Only organization admins can change the type. **T
 
 <img src="images/edit-convention.png" alt="The Edit Convention form" width="360">
 
-The dates matter: they decide when self check-in works, and when librarians are taken to the library desk.
+The dates matter: they decide when self check-in works, and when librarians and kiosks are taken to the library desk and the Play and Win kiosk.
 
 ## Attendees and badges
 
