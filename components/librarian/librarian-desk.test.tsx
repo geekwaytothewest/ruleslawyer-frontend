@@ -25,7 +25,7 @@ const ada = { id: 1, badgeName: "Ada", badgeNumber: "101" };
 const azul = {
   id: 10,
   barcodeLabel: "42",
-  game: { id: 1, name: "Azul" },
+  game: { id: 1, name: "Azul", lastBGGSync: null },
   collection: { id: 2, name: "Main Library" },
 };
 const hoursAgo = (hours: number) =>
@@ -93,6 +93,9 @@ describe("LibrarianDesk", () => {
 
     const longest = screen.getByRole("region", { name: "Longest Checkouts" });
     expect(await within(longest).findByText("Azul (42)")).toBeInTheDocument();
+    expect(within(longest).getByRole("img", { name: "Azul" }).getAttribute("src")).toMatch(
+      /\/game\/1\/cover$/
+    );
     expect(within(longest).getByText("Main Library")).toBeInTheDocument();
     expect(within(longest).getByText(/5h 0m · Ada \(101\)/)).toBeInTheDocument();
     expect(longest.querySelector("li")).toHaveClass("border-gwlightred");
@@ -101,6 +104,28 @@ describe("LibrarianDesk", () => {
         "No games are checked out."
       )
     ).toBeInTheDocument();
+  });
+
+  it("collapses a list from its header, without losing the scan field", async () => {
+    serve({
+      "GET /checkOuts/recent": { body: [loan(1)] },
+      "GET /checkOuts/longest": { body: [loan(1)] },
+    });
+    const input = await renderDesk();
+    const recent = screen.getByRole("region", { name: "Recent Checkouts" });
+    const longest = screen.getByRole("region", { name: "Longest Checkouts" });
+    await within(longest).findByText("Azul (42)");
+    const header = within(recent).getByRole("button", { name: "Recent Checkouts" });
+    expect(header).toHaveAttribute("aria-expanded", "true");
+
+    await userEvent.click(header);
+    expect(header).toHaveAttribute("aria-expanded", "false");
+    expect(within(recent).queryByText("Azul (42)")).not.toBeInTheDocument();
+    expect(within(longest).getByText("Azul (42)")).toBeInTheDocument();
+    expect(input).toHaveFocus();
+
+    await userEvent.click(header);
+    expect(within(recent).getByText("Azul (42)")).toBeInTheDocument();
   });
 
   it("checks in a copy that is out when it is scanned", async () => {

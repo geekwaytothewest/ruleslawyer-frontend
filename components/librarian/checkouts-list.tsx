@@ -2,6 +2,8 @@
 import React, { useEffect, useState } from "react";
 import { Spinner } from "@heroui/react";
 import clsx from "clsx";
+import { FaChevronDown, FaChevronRight } from "react-icons/fa6";
+import GameCover from "@/components/game/game-cover";
 import { formatDuration } from "@/utilities/formatTime";
 import { LibrarianCheckOut } from "@/types/models";
 
@@ -44,44 +46,69 @@ export default function CheckOutsList({ title, checkOuts, hasError }: CheckOutsL
     return () => clearInterval(interval);
   }, []);
 
+  const [isOpen, setOpen] = useState(true);
+  const Chevron = isOpen ? FaChevronDown : FaChevronRight;
+
   const headingId = title.toLowerCase().replace(/\W+/g, "-");
 
   return (
     <section aria-labelledby={headingId}>
-      <h2 id={headingId} className="mb-2">{title}</h2>
+      <h2 id={headingId} className="mb-2">
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          // Clicking leaves the focus where it is, in the field being scanned
+          // into, so that the next scan isn't lost.
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setOpen((open) => !open)}
+          className="flex w-full items-center gap-2 text-left hover:cursor-pointer hover:text-gwgreen pointer-coarse:min-h-11"
+        >
+          <Chevron aria-hidden="true" className="size-4 shrink-0" />
+          {title}
+        </button>
+      </h2>
 
-      {hasError && (
-        <p className="mb-2 text-gwlightred">
-          {checkOuts
-            ? "This list may be out of date. Trying again..."
-            : "This list couldn't be loaded. Trying again..."}
-        </p>
-      )}
+      {isOpen && (
+        <>
+          {hasError && (
+            <p className="mb-2 text-gwlightred">
+              {checkOuts
+                ? "This list may be out of date. Trying again..."
+                : "This list couldn't be loaded. Trying again..."}
+            </p>
+          )}
 
-      {!checkOuts ? (
-        !hasError && <Spinner aria-label={`Loading ${title}`} />
-      ) : checkOuts.length === 0 ? (
-        <p>No games are checked out.</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {checkOuts.map((c) => {
-            const elapsed = now - new Date(c.checkOut).getTime();
-            const level =
-              LEVELS.find(({ hours }) => elapsed >= hours * HOUR_MS) ??
-              LEVELS[LEVELS.length - 1];
-            return (
-              <li key={c.id} className={clsx("border-l-4 bg-gwdarkblue px-3 py-2", level.border)}>
-                <p className="font-bold">
-                  {c.copy ? `${c.copy.game.name} (${c.copy.barcodeLabel})` : "[unknown game]"}
-                </p>
-                {c.copy && <p className="text-sm text-gwlightblue">{c.copy.collection.name}</p>}
-                <p>
-                  {formatDuration(elapsed)} &middot; {c.attendee.badgeName} ({c.attendee.badgeNumber})
-                </p>
-              </li>
-            );
-          })}
-        </ul>
+          {!checkOuts ? (
+            !hasError && <Spinner aria-label={`Loading ${title}`} />
+          ) : checkOuts.length === 0 ? (
+            <p>No games are checked out.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {checkOuts.map((c) => {
+                const elapsed = now - new Date(c.checkOut).getTime();
+                const level =
+                  LEVELS.find(({ hours }) => elapsed >= hours * HOUR_MS) ??
+                  LEVELS[LEVELS.length - 1];
+                return (
+                  <li key={c.id} className={clsx("flex items-center gap-3 border-l-4 bg-gwdarkblue px-3 py-2", level.border)}>
+                    <div className="w-16 shrink-0">
+                      <GameCover game={c.copy?.game} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-bold">
+                        {c.copy ? `${c.copy.game.name} (${c.copy.barcodeLabel})` : "[unknown game]"}
+                      </p>
+                      {c.copy && <p className="text-sm text-gwlightblue">{c.copy.collection.name}</p>}
+                      <p>
+                        {formatDuration(elapsed)} &middot; {c.attendee.badgeName} ({c.attendee.badgeNumber})
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
       )}
     </section>
   );

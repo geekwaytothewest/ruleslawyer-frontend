@@ -596,7 +596,7 @@ export interface DrawSummary {
 export interface LibrarianCopySummary {
   id: number;
   barcodeLabel: string;
-  game: { id: number; name: string };
+  game: Pick<Game, "id" | "name" | "lastBGGSync">;
   collection: { id: number; name: string };
 }
 
