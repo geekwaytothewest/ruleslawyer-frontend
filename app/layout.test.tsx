@@ -6,7 +6,10 @@ import { Link } from "react-aria-components";
 import RootLayout from "@/app/layout";
 
 const push = jest.fn();
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+  usePathname: () => "/dashboard",
+}));
 jest.mock("next/font/google", () => ({ Inter: () => ({ className: "inter" }) }));
 
 // The layout renders <html>, which can only be the document's root.
