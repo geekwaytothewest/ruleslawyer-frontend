@@ -366,7 +366,7 @@ export default function ConventionInfo(props: ConventionInfoProps) {
             </SimpleTooltip>
           )}
 
-          {!readOnly && <div className={dividerClass} />}
+          {canUseLibrary && <div className={dividerClass} />}
 
           {readOnly ? (
             null
@@ -397,9 +397,7 @@ export default function ConventionInfo(props: ConventionInfoProps) {
             </SimpleTooltip>
           )}
 
-          {readOnly ? (
-            null
-          ) : (
+          {canUseLibrary && (
             <SimpleTooltip
               content={"Legacy Librarian Frontend"}
               showArrow={true}

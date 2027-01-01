@@ -229,13 +229,25 @@ describe("ConventionInfo", () => {
     ]);
   });
 
-  it("has no dividers around a librarian's only icon", async () => {
-    mockPermissions({ conAdmin: [{ conventionId: 5, admin: false, librarian: true }] });
+  it.each([
+    ["convention", { conAdmin: [{ conventionId: 5, admin: false, librarian: true }] }],
+    ["organization", { orgAdmin: [{ organizationId: 7, admin: false, librarian: true }] }],
+  ])("shows %s librarians only the new and legacy library desks", async (_label, permissions) => {
+    mockPermissions(permissions);
     routeFetch(makeConvention());
     const { container } = render(<ConventionInfo id={5} />, { wrapper });
 
     await screen.findByRole("link", { name: "Librarian Kiosk" });
-    expect(iconRow(container)).toEqual(["Librarian Kiosk"]);
+    expect(iconRow(container)).toEqual(["Librarian Kiosk", "|", "Legacy Librarian Frontend"]);
+  });
+
+  it("shows no icons or dividers to people without a role", async () => {
+    mockPermissions();
+    routeFetch(makeConvention());
+    const { container } = render(<ConventionInfo id={5} />, { wrapper });
+
+    await screen.findByText("GeekWay 2026");
+    expect(iconRow(container)).toEqual([]);
   });
 
   it("fetches the org collection list once an editor unlocks the page", async () => {
