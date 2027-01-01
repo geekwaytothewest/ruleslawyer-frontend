@@ -27,6 +27,12 @@ export default function UserGrid(props: UserGridProps) {
 
   const session = useAuth();
 
+  // Anything but a list is an error, most often a 403: only admins may see it.
+  const showUsers = (data: unknown) => {
+    setData(Array.isArray(data) ? data : null);
+    setLoading(false);
+  };
+
   useEffect(() => {
     if (permissions.user?.data) {
       if (permissions.user.data.superAdmin) {
@@ -60,10 +66,7 @@ export default function UserGrid(props: UserGridProps) {
         session?.data?.token
       )
         .then((res) => res.json())
-        .then((data) => {
-          setData(data);
-          setLoading(false);
-        })
+        .then(showUsers)
         .catch((err) => {});
     } else if (userType === 'convention' && conventionId) {
       frontendFetch(
@@ -73,10 +76,7 @@ export default function UserGrid(props: UserGridProps) {
         session?.data?.token
       )
         .then((res) => res.json())
-        .then((data) => {
-          setData(data);
-          setLoading(false);
-        })
+        .then(showUsers)
         .catch((err) => {});
     }
   }, [usersIn, organizationId, conventionId, userType, session?.data?.token]);
@@ -90,10 +90,7 @@ export default function UserGrid(props: UserGridProps) {
         session?.data?.token
       )
         .then((res) => res.json())
-        .then((data) => {
-          setData(data);
-          setLoading(false);
-        })
+        .then(showUsers)
         .catch((err) => {});
     } else if (userType === 'convention') {
       frontendFetch(
@@ -103,10 +100,7 @@ export default function UserGrid(props: UserGridProps) {
         session?.data?.token
       )
         .then((res) => res.json())
-        .then((data) => {
-          setData(data);
-          setLoading(false);
-        })
+        .then(showUsers)
         .catch((err) => {});
     }
   };
@@ -132,12 +126,13 @@ export default function UserGrid(props: UserGridProps) {
   } = importDisclosure;
 
   if (isLoading) return <div>Loading...</div>;
+  if (!users) return <p>Users couldn&apos;t be loaded. Only admins can see this list.</p>;
 
   return (
     <div>
       <div className="flex flex-wrap">
         {users
-          ?.slice()
+          .slice()
           .sort((u1, u2) =>
             (u1.user.name ?? "").localeCompare(u2.user.name ?? "")
           )
