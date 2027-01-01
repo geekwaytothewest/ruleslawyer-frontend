@@ -119,13 +119,13 @@ export default function SideBar({
       ));
 
   // Badges, plays and prizes all come from having a badge, which accounts made
-  // for running the library don't. Attendees without one yet still get the tabs,
-  // as the badges page says how to add it.
-  const isLibrarian = [
+  // for running the library or a kiosk don't. Attendees without one yet still
+  // get the tabs, as the badges page says how to add it.
+  const isLibrarianOrKiosk = [
     ...permissions.organizations.data,
     ...permissions.conventions.data,
-  ].some((p) => p.librarian);
-  const hasBadgeTabs = !isLibrarian || permissions.hasBadges !== false;
+  ].some((p) => p.librarian || p.kiosk);
+  const hasBadgeTabs = !isLibrarianOrKiosk || permissions.hasBadges !== false;
 
   // On a phone it always takes up the collapsed width, so the page never moves.
   const containerClass = clsx(
