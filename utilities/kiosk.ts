@@ -4,3 +4,10 @@
  */
 export const isPlayAndWinKiosk = (pathname: string | null) =>
   /^\/dashboard\/convention\/[^/]+\/playandwin\/?$/.test(pathname ?? "");
+
+/**
+ * Whether a path is a kiosk that attendees use on a shared device, where a link
+ * would leave the next person on some other page.
+ */
+export const isAttendeeKiosk = (pathname: string | null) =>
+  isPlayAndWinKiosk(pathname) || /^\/checkin\/?$/.test(pathname ?? "");
