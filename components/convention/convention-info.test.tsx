@@ -204,6 +204,40 @@ describe("ConventionInfo", () => {
     expect(screen.queryByRole("link", { name: "Librarian Kiosk" })).not.toBeInTheDocument();
   });
 
+  // The links and dividers in the icon row, in order.
+  const iconRow = (container: HTMLElement) =>
+    [...container.querySelectorAll("a[aria-label], div.border-gwblue.self-stretch")].map(
+      (el) => el.getAttribute("aria-label")?.replace(" (opens in new tab)", "") ?? "|"
+    );
+
+  it("divides the kiosks from the admin pages and the legacy apps", async () => {
+    mockPermissions({ superAdmin: true });
+    routeFetch(makeConvention());
+    const { container } = render(<ConventionInfo id={5} />, { wrapper });
+
+    await screen.findByRole("link", { name: "Librarian Kiosk" });
+    expect(iconRow(container)).toEqual([
+      "Attendees",
+      "User Permissions",
+      "|",
+      "Attendee Checkin Kiosk",
+      "Librarian Kiosk",
+      "|",
+      "Legacy Board Game Admin Frontend",
+      "Legacy Librarian Frontend",
+      "Legacy Play Prize Entry Frontend",
+    ]);
+  });
+
+  it("has no dividers around a librarian's only icon", async () => {
+    mockPermissions({ conAdmin: [{ conventionId: 5, admin: false, librarian: true }] });
+    routeFetch(makeConvention());
+    const { container } = render(<ConventionInfo id={5} />, { wrapper });
+
+    await screen.findByRole("link", { name: "Librarian Kiosk" });
+    expect(iconRow(container)).toEqual(["Librarian Kiosk"]);
+  });
+
   it("fetches the org collection list once an editor unlocks the page", async () => {
     mockPermissions({ superAdmin: true });
     routeFetch(makeConvention({ organizationId: 7 }), [
