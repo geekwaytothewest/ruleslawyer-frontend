@@ -105,6 +105,13 @@ describe("UserGrid", () => {
     );
   });
 
+  it("says so when the list is refused", async () => {
+    fetchMock.mockResolvedValue({ json: async () => ({ statusCode: 403, message: "Forbidden resource" }) });
+    render(<UserGrid organizationId={7} userType="organization" />);
+
+    expect(await screen.findByText(/Only admins can see this list/)).toBeInTheDocument();
+  });
+
   it("fetches convention users when only a conventionId is passed in", async () => {
     fetchMock.mockResolvedValue({ json: async () => [makeUser(1, "Alice")] });
     render(<UserGrid conventionId={42} userType="convention" />);
