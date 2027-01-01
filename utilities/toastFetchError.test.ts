@@ -16,6 +16,7 @@ import {
   toastDrawError,
   toastNothingSynced,
   toastCreateOrganizationError,
+  toastLibrarianError,
 } from "@/utilities/toastFetchError";
 
 jest.mock("@heroui/react", () => ({ toast: jest.fn() }));
@@ -371,5 +372,22 @@ describe("toastCreateOrganizationError", () => {
       description,
       variant: "danger",
     });
+  });
+});
+
+describe("toastLibrarianError", () => {
+  it.each([
+    [404, "copy not found", "No copy has that ID."],
+    [
+      409,
+      "attendee already has a game checked out. Game: Azul, Barcode: 5",
+      "Attendee already has a game checked out. Game: Azul, Barcode: 5",
+    ],
+    [500, "Internal server error", "Something went wrong. Please try again."],
+    [403, "Forbidden resource", "You need to be a librarian for this convention."],
+    [401, "Unauthorized", NOT_AUTHENTICATED],
+  ])("explains a %s (%s)", async (status, message, description) => {
+    await toastLibrarianError("Unable to check out", res(status, JSON.stringify({ message })));
+    expect(lastToast()).toEqual({ title: "Unable to check out", description, variant: "danger" });
   });
 });

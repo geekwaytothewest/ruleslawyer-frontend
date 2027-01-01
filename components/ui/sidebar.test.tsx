@@ -94,6 +94,45 @@ describe("SideBar", () => {
     );
   });
 
+  const highlighted = () =>
+    screen
+      .getAllByRole("link")
+      .filter((link) => link.firstElementChild!.classList.contains("bg-transparent"))
+      .map((link) => link.getAttribute("aria-label"));
+
+  it.each([
+    ["Collections", "/dashboard/collection/16"],
+    ["Collections", "/dashboard/organization/7/collections"],
+    ["Collections", "/dashboard/organization/7/collection/16"],
+    ["Conventions", "/dashboard/convention/5/librarian"],
+    ["Conventions", "/dashboard/organization/7/conventions"],
+  ])("highlights only the %s tab on %s", (tab, pathname) => {
+    usePathnameMock.mockReturnValue(pathname);
+    mockPermissions({
+      organizations: singleOrg,
+      conventions: [{ convention: { organizationId: 7 } }],
+    });
+    render(<SideBar />);
+    expect(highlighted()).toEqual([tab]);
+  });
+
+  it.each([
+    ["has one organization but conventions in others", { organizations: singleOrg }],
+    ["has no organization", {}],
+    ["is a super admin", { organizations: singleOrg, superAdmin: true }],
+  ])("highlights only All Conventions on the librarian kiosk when the user %s", (_label, permissions) => {
+    usePathnameMock.mockReturnValue("/dashboard/convention/5/librarian");
+    mockPermissions({
+      ...permissions,
+      conventions: [
+        { convention: { organizationId: 7 } },
+        { convention: { organizationId: 9 } },
+      ],
+    });
+    render(<SideBar />);
+    expect(highlighted()).toEqual(["All Conventions"]);
+  });
+
   it("shows the 'Organizations' link to a super admin", () => {
     mockPermissions({ superAdmin: true });
     render(<SideBar />);

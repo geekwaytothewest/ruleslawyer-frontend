@@ -589,6 +589,36 @@ export interface DrawSummary {
 }
 
 // ---------------------------------------------------------------------------
+// Library desk (`/librarian/con/:conId`)
+// ---------------------------------------------------------------------------
+
+/** LibrarianCopySummaryEntity */
+export interface LibrarianCopySummary {
+  id: number;
+  barcodeLabel: string;
+  game: Pick<Game, "id" | "name" | "lastBGGSync">;
+  collection: { id: number; name: string };
+}
+
+/** LibrarianOpenCheckOutEntity */
+export interface LibrarianOpenCheckOut {
+  id: number;
+  checkOut: string;
+  attendee: { id: number; badgeName: string; badgeNumber: string };
+}
+
+/** LibrarianCopyEntity — `checkOuts` is empty while the copy is in the library. */
+export interface LibrarianCopy extends LibrarianCopySummary {
+  checkOuts: LibrarianOpenCheckOut[];
+}
+
+/** LibrarianCheckOutEntity */
+export interface LibrarianCheckOut extends LibrarianOpenCheckOut {
+  checkIn: string | null;
+  copy: LibrarianCopySummary | null;
+}
+
+// ---------------------------------------------------------------------------
 // Permissions (`/permissions/:email`, PermissionsResponseDto)
 // ---------------------------------------------------------------------------
 

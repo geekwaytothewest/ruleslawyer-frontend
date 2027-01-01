@@ -50,8 +50,8 @@ const toastNetworkErrorMock = toastNetworkError as jest.Mock;
 
 function mockPermissions(opts: {
   superAdmin?: boolean;
-  orgAdmin?: { organizationId: number; admin: boolean }[];
-  conAdmin?: { conventionId: number; admin: boolean }[];
+  orgAdmin?: { organizationId: number; admin: boolean; librarian?: boolean }[];
+  conAdmin?: { conventionId: number; admin: boolean; librarian?: boolean }[];
 } = {}) {
   usePermissionsMock.mockReturnValue({
     permissions: {
@@ -175,6 +175,79 @@ describe("ConventionInfo", () => {
     expect(
       await screen.findByRole("button", { name: "Edit GeekWay 2026" })
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["an admin", { superAdmin: true }],
+    ["a convention librarian", { conAdmin: [{ conventionId: 5, admin: false, librarian: true }] }],
+    ["an organization librarian", { orgAdmin: [{ organizationId: 7, admin: false, librarian: true }] }],
+  ])("links %s to the library desk", async (_label, permissions) => {
+    mockPermissions(permissions);
+    routeFetch(makeConvention());
+    render(<ConventionInfo id={5} />, { wrapper });
+
+    expect(await screen.findByRole("link", { name: "Librarian Kiosk" })).toHaveAttribute(
+      "href",
+      "/dashboard/convention/5/librarian"
+    );
+  });
+
+  it("doesn't link others to the library desk", async () => {
+    mockPermissions({
+      conAdmin: [{ conventionId: 6, admin: false, librarian: true }],
+      orgAdmin: [{ organizationId: 7, admin: false }],
+    });
+    routeFetch(makeConvention());
+    render(<ConventionInfo id={5} />, { wrapper });
+
+    await screen.findByText("GeekWay 2026");
+    expect(screen.queryByRole("link", { name: "Librarian Kiosk" })).not.toBeInTheDocument();
+  });
+
+  // The links and dividers in the icon row, in order.
+  const iconRow = (container: HTMLElement) =>
+    [...container.querySelectorAll("a[aria-label], div.border-gwblue.self-stretch")].map(
+      (el) => el.getAttribute("aria-label")?.replace(" (opens in new tab)", "") ?? "|"
+    );
+
+  it("divides the kiosks from the admin pages and the legacy apps", async () => {
+    mockPermissions({ superAdmin: true });
+    routeFetch(makeConvention());
+    const { container } = render(<ConventionInfo id={5} />, { wrapper });
+
+    await screen.findByRole("link", { name: "Librarian Kiosk" });
+    expect(iconRow(container)).toEqual([
+      "Attendees",
+      "User Permissions",
+      "|",
+      "Attendee Checkin Kiosk",
+      "Librarian Kiosk",
+      "|",
+      "Legacy Board Game Admin Frontend",
+      "Legacy Librarian Frontend",
+      "Legacy Play Prize Entry Frontend",
+    ]);
+  });
+
+  it.each([
+    ["convention", { conAdmin: [{ conventionId: 5, admin: false, librarian: true }] }],
+    ["organization", { orgAdmin: [{ organizationId: 7, admin: false, librarian: true }] }],
+  ])("shows %s librarians only the new and legacy library desks", async (_label, permissions) => {
+    mockPermissions(permissions);
+    routeFetch(makeConvention());
+    const { container } = render(<ConventionInfo id={5} />, { wrapper });
+
+    await screen.findByRole("link", { name: "Librarian Kiosk" });
+    expect(iconRow(container)).toEqual(["Librarian Kiosk", "|", "Legacy Librarian Frontend"]);
+  });
+
+  it("shows no icons or dividers to people without a role", async () => {
+    mockPermissions();
+    routeFetch(makeConvention());
+    const { container } = render(<ConventionInfo id={5} />, { wrapper });
+
+    await screen.findByText("GeekWay 2026");
+    expect(iconRow(container)).toEqual([]);
   });
 
   it("fetches the org collection list once an editor unlocks the page", async () => {

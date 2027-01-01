@@ -14,10 +14,10 @@ import usePermissions from "@/utilities/swr/usePermissions";
 import { useConvention } from "@/utilities/swr/useConvention";
 import { useLegacyUrls } from "./legacy-urls-context";
 import ConventionModal from "./convention-modal";
-import { FaCheckCircle, FaClipboardCheck, FaEdit, FaRegIdBadge, FaTrophy, FaUsersCog } from "react-icons/fa";
+import { FaClipboardCheck, FaEdit, FaRegIdBadge, FaTrophy, FaUsersCog } from "react-icons/fa";
 import { IoMdAddCircle } from "react-icons/io";
 import CollectionModal from "../collection/collection-modal";
-import { TbPackageImport } from "react-icons/tb";
+import { TbPackageImport, TbShoppingCartCode } from "react-icons/tb";
 import { DateFormatter } from "@internationalized/date";
 import {
   MdAdminPanelSettings,
@@ -28,6 +28,11 @@ import {
   Convention,
   ConventionWithCollections,
 } from "@/types/models";
+
+// Separates groups of icons: a vertical line, or on touch devices, where the
+// icons are labelled and wrap, a horizontal one on a row of its own.
+const dividerClass =
+  "mx-2 self-stretch border-r border-gwblue pointer-coarse:mx-0 pointer-coarse:w-full pointer-coarse:border-r-0 pointer-coarse:border-t";
 
 interface ConventionInfoProps {
   id: number;
@@ -213,6 +218,16 @@ export default function ConventionInfo(props: ConventionInfoProps) {
   if (isLoading || isLoadingPermissions) return <div>Loading...</div>;
   if (!convention) return <div>Loading...</div>;
 
+  // Mirrors the backend's LibrarianGuard. Admins are covered by readOnly.
+  const canUseLibrary =
+    !readOnly ||
+    permissions.conventions.data.some(
+      (d) => d.conventionId === convention.id && d.librarian,
+    ) ||
+    permissions.organizations.data.some(
+      (d) => d.organizationId === convention.organizationId && d.librarian,
+    );
+
   return (
     <div className="relative flex flex-col sm:flex-row my-5 sm:mx-5">
       <div className="flex-1">
@@ -292,12 +307,12 @@ export default function ConventionInfo(props: ConventionInfoProps) {
                       </Link>
                     </span>
                   </SimpleTooltip>
-
-                  <div className="border-r border-gwblue mr-2 ml-2 self-stretch pointer-coarse:hidden"></div>
                 </div>
               </div>
             )}
           </div>
+
+          {!readOnly && <div className={dividerClass} />}
 
           {readOnly ? (
             null
@@ -328,6 +343,31 @@ export default function ConventionInfo(props: ConventionInfoProps) {
             </SimpleTooltip>
           )}
 
+          {canUseLibrary && (
+            <SimpleTooltip
+              content={"Librarian Kiosk"}
+              showArrow={true}
+              color="success"
+              delay={1000}
+              classNames={{
+                content: "max-w-[125px] text-center",
+              }}
+            >
+              <span className="text-3xl inline-flex items-center hover:cursor-pointer">
+                <Link
+                  aria-label="Librarian Kiosk"
+                  className={`text-white hover:text-gwgreen ${touchTargetClass}`}
+                  href={`/dashboard/convention/${String(convention.id)}/librarian`}
+                >
+                  <TbShoppingCartCode aria-hidden="true" className="h-8 w-auto" />
+                  <TouchLabel>Librarian Kiosk</TouchLabel>
+                </Link>
+              </span>
+            </SimpleTooltip>
+          )}
+
+          {canUseLibrary && <div className={dividerClass} />}
+
           {readOnly ? (
             null
           ) : (
@@ -357,9 +397,7 @@ export default function ConventionInfo(props: ConventionInfoProps) {
             </SimpleTooltip>
           )}
 
-          {readOnly ? (
-            null
-          ) : (
+          {canUseLibrary && (
             <SimpleTooltip
               content={"Legacy Librarian Frontend"}
               showArrow={true}
@@ -380,7 +418,7 @@ export default function ConventionInfo(props: ConventionInfoProps) {
                     aria-hidden="true"
                     className="h-8 w-auto"
                   />
-                  <TouchLabel>Librarian</TouchLabel>
+                  <TouchLabel>Legacy Librarian</TouchLabel>
                 </Link>
               </span>
             </SimpleTooltip>
