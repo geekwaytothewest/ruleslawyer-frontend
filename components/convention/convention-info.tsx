@@ -364,6 +364,12 @@ export default function ConventionInfo(props: ConventionInfoProps) {
           {readOnly ? (
             null
           ) : (
+            <div className="border-r border-gwblue mr-2 ml-2 self-stretch pointer-coarse:hidden"></div>
+          )}
+
+          {readOnly ? (
+            null
+          ) : (
             <SimpleTooltip
               content={"Legacy Board Game Admin Frontend"}
               showArrow={true}
