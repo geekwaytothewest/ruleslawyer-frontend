@@ -94,6 +94,21 @@ describe("SideBar", () => {
     );
   });
 
+  it.each([
+    "/dashboard/collection/16",
+    "/dashboard/organization/7/collections",
+    "/dashboard/organization/7/collection/16",
+  ])("highlights only the Collections tab on %s", (pathname) => {
+    usePathnameMock.mockReturnValue(pathname);
+    mockPermissions({ organizations: singleOrg });
+    render(<SideBar />);
+
+    const highlighted = screen
+      .getAllByRole("link")
+      .filter((link) => link.firstElementChild!.classList.contains("bg-transparent"));
+    expect(highlighted).toEqual([screen.getByRole("link", { name: "Collections" })]);
+  });
+
   it("shows the 'Organizations' link to a super admin", () => {
     mockPermissions({ superAdmin: true });
     render(<SideBar />);

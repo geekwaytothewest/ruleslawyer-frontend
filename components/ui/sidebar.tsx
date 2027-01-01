@@ -88,6 +88,14 @@ export default function SideBar({
         pathname.includes(page)
       ));
 
+  // Read-only viewers' collection pages don't have the organization in the URL.
+  const onCollectionsTab =
+    !!pathname?.startsWith("/dashboard/collection/") ||
+    (hasSingleOrgTab &&
+      !!pathname?.startsWith(
+        `/dashboard/organization/${permissions.organizations.data[0].organizationId}/collection`
+      ));
+
   // On a phone it always takes up the collapsed width, so the page never moves.
   const containerClass = clsx(
     "mr-10 max-sm:relative max-sm:w-16 max-sm:shrink-0",
@@ -350,14 +358,10 @@ export default function SideBar({
                   className={clsx(
                     "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
                     {
-                      "bg-transparent border-right-0": pathname?.startsWith(
-                        `/dashboard/organization/${permissions.organizations.data[0].organizationId}/collection`
-                      ),
+                      "bg-transparent border-right-0": onCollectionsTab,
                     },
                     {
-                      "bg-gwgreen text-gwdarkblue border-right-2": !pathname?.startsWith(
-                        `/dashboard/organization/${permissions.organizations.data[0].organizationId}/collection`
-                      ),
+                      "bg-gwgreen text-gwdarkblue border-right-2": !onCollectionsTab,
                     }
                   )}
                 >
@@ -366,14 +370,10 @@ export default function SideBar({
                       "text-4xl mx-auto",
                       !collapsed && "mb-2",
                       {
-                        "text-gwgreen group-hover:text-gwdarkblue": pathname?.startsWith(
-                          `/dashboard/organization/${permissions.organizations.data[0].organizationId}/collection`
-                        ),
+                        "text-gwgreen group-hover:text-gwdarkblue": onCollectionsTab,
                       },
                       {
-                        "text-gwdarkblue": !pathname?.startsWith(
-                          `/dashboard/organization/${permissions.organizations.data[0].organizationId}/collection`
-                        ),
+                        "text-gwdarkblue": !onCollectionsTab,
                       }
                     )}
                   />
