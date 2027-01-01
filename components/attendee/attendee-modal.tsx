@@ -17,6 +17,7 @@ import { useAuth } from "@/utilities/swr/useAuth";
 import React, { useEffect, useRef, useState } from "react";
 import usePermissions from "@/utilities/swr/usePermissions";
 import { useDisclosure } from "@/utilities/useDisclosure";
+import { badgeBarcode, followBarcode } from "@/utilities/barcodes";
 import { Attendee, UserSummary } from "@/types/models";
 
 // The user search needs this many characters (GET /con/:id/userSearch).
@@ -55,12 +56,15 @@ interface AttendeeUpdate {
   user?: UserSummary | null;
   eligibleForPrizes?: boolean;
   checkedIn?: boolean;
+  tteBadgeNumber?: null;
 }
 
 interface AttendeeModalProps {
   attendeeIn?: Attendee;
   disclosure: ReturnType<typeof useDisclosure>;
   onSaved?: (updated: AttendeeUpdate) => void;
+  /** Called to sync this attendee from Tabletop.Events instead of editing. */
+  onSync?: () => void;
   conventionId?: number;
   pronounsIn?: { id: number; pronouns: string }[];
   organizationId?: number;
@@ -71,6 +75,7 @@ export default function AttendeeModal(props: AttendeeModalProps) {
     attendeeIn,
     disclosure,
     onSaved,
+    onSync,
     conventionId,
     pronounsIn,
     organizationId,
@@ -92,6 +97,7 @@ export default function AttendeeModal(props: AttendeeModalProps) {
   const [checkedIn, setCheckedIn] = useState(false);
   // As last known on the server, for the same reason.
   const savedCheckedIn = useRef(false);
+  const [disconnectTte, setDisconnectTte] = useState(false);
   // Linked user: the chosen account, the dropdown's text, what the admin last
   // typed (only typing searches, not showing a chosen account's label), and
   // the search results.
@@ -173,6 +179,7 @@ export default function AttendeeModal(props: AttendeeModalProps) {
           // Only when changed: the attendee may have checked in by scanning
           // their badge since this was opened.
           ...(checkedIn !== savedCheckedIn.current ? { checkedIn } : {}),
+          ...(disconnectTte ? { disconnectTte } : {}),
         },
         session?.data?.token
       )
@@ -198,6 +205,7 @@ export default function AttendeeModal(props: AttendeeModalProps) {
           user: linkedUser,
           eligibleForPrizes,
           checkedIn,
+          ...(disconnectTte ? { tteBadgeNumber: null } : {}),
         });
         onClose();
       })
@@ -275,6 +283,7 @@ export default function AttendeeModal(props: AttendeeModalProps) {
       savedEligibleForPrizes.current = attendee.eligibleForPrizes;
       setCheckedIn(attendee.checkedIn);
       savedCheckedIn.current = attendee.checkedIn;
+      setDisconnectTte(false);
       const user = initialLinkedUser(attendee);
       setLinkedUser(user);
       setLinkedUserInput(user ? userLabel(user) : "");
@@ -363,6 +372,11 @@ export default function AttendeeModal(props: AttendeeModalProps) {
     }
   }, [permissions.user?.data, permissions.conventions?.data, permissions.organizations?.data, conventionId, organizationId]);
 
+  const canSync = !readOnly && Boolean(attendeeIn && onSync);
+  // The sync looks the badge up by these.
+  const isFromTte =
+    Boolean(attendeeIn?.tteBadgeId) && attendeeIn?.tteBadgeNumber != null;
+
   // Render nothing while closed so HeroUI Modal/DialogTrigger does not mount
   // a (hidden, thus non-focusable) trigger — e.g. inside collapsed Accordion panels.
   if (!disclosure.isOpen) return null;
@@ -413,18 +427,31 @@ export default function AttendeeModal(props: AttendeeModalProps) {
                     isReadOnly={readOnly}
                   />
                   {/* Badge number/barcode are required + unique per convention;
-                      editable on both create and update. */}
+                      editable on both create and update. The barcode follows
+                      the number unless it was set by hand. */}
                   <SimpleTextField
                     label="Badge Number"
-                    onChange={setAttendeeBadgeNumber}
+                    onChange={(value) => {
+                      setAttendeeBadgeNumber(value);
+                      setAttendeeBarcode(
+                        followBarcode(
+                          attendeeBarcode,
+                          attendeeBadgeNumber,
+                          value,
+                          badgeBarcode
+                        )
+                      );
+                    }}
                     value={attendeeBadgeNumber}
                     isReadOnly={readOnly}
+                    isRequired
                   />
                   <SimpleTextField
                     label="Barcode"
                     onChange={setAttendeeBarcode}
                     value={attendeeBarcode}
                     isReadOnly={readOnly}
+                    isRequired
                   />
                   <SimpleTextField
                     label="Email"
@@ -518,6 +545,29 @@ export default function AttendeeModal(props: AttendeeModalProps) {
                       ))}
                     </SimpleAutocomplete>
                   ) : null}
+                  {canSync && isFromTte ? (
+                    <div className="mb-4">
+                      <SimpleCheckbox
+                        id="attendee-disconnect-tte"
+                        label="Disconnect from Tabletop.Events"
+                        isSelected={disconnectTte}
+                        onChange={setDisconnectTte}
+                      />
+                      <p className="text-sm text-slate-300">
+                        {disconnectTte
+                          ? "Once saved, this can't be undone."
+                          : "Otherwise the next sync replaces changes to their name, email, pronouns, badge number and barcode."}
+                      </p>
+                    </div>
+                  ) : null}
+                  {canSync && !isFromTte ? (
+                    <p className="text-sm text-slate-300">
+                      Sync with TTE isn&apos;t available because{" "}
+                      {attendeeIn?.tteBadgeId
+                        ? "this attendee was disconnected from Tabletop.Events."
+                        : "this attendee didn't come from Tabletop.Events."}
+                    </p>
+                  ) : null}
                 </Modal.Body>
                 <Modal.Footer>
                   {readOnly ? null : (
@@ -525,6 +575,15 @@ export default function AttendeeModal(props: AttendeeModalProps) {
                       Save
                     </Button>
                   )}
+                  {canSync ? (
+                    <Button
+                      variant="secondary"
+                      onPress={onSync}
+                      isDisabled={!isFromTte}
+                    >
+                      Sync with TTE
+                    </Button>
+                  ) : null}
                   <Button variant="secondary" onPress={onClose}>
                     Close
                   </Button>

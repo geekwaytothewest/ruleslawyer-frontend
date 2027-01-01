@@ -14,6 +14,7 @@ import { FaEdit } from "react-icons/fa";
 import { LuReplace } from "react-icons/lu";
 import AttendeeTransferModal from "./atttendee-transfer-badge-modal";
 import AttendeeLostBadgeModal from "./atttendee-lost-badge-modal";
+import AttendeeSyncTabletopEventsModal from "./atttendee-sync-tabletop-events-modal";
 
 interface AttendeeCardProps {
   attendeeIn: Attendee;
@@ -30,7 +31,9 @@ export default function AttendeeCard(props: AttendeeCardProps) {
   const transferDisclosure = useDisclosure({ onClose: onModalClose });
   const lostBadgeDisclosure = useDisclosure({ onClose: onModalClose });
 
-  const { isOpen, onOpen } = disclosure;
+  const syncDisclosure = useDisclosure({ onClose: onModalClose });
+
+  const { isOpen, onOpen, onClose } = disclosure;
   const { isOpen: isOpenTransfer, onOpen: onOpenBadgeTransfer } = transferDisclosure;
   const { isOpen: isOpenLostBadge, onOpen: onOpenLostBadge } = lostBadgeDisclosure;
 
@@ -197,9 +200,21 @@ export default function AttendeeCard(props: AttendeeCardProps) {
           pronounsIn={pronounsIn}
           disclosure={disclosure}
           organizationId={organizationId}
+          onSync={() => {
+            onClose();
+            syncDisclosure.onOpen();
+          }}
           onSaved={(updated) =>
               setData((prev) => (prev ? { ...prev, ...updated } : prev))
           }
+        />
+      )}
+
+      {syncDisclosure.isOpen && (
+        <AttendeeSyncTabletopEventsModal
+          attendee={attendee}
+          conventionId={attendee.conventionId}
+          disclosure={syncDisclosure}
         />
       )}
 

@@ -2,7 +2,12 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AttendeeSyncTabletopEventsModal from "@/components/attendee/atttendee-sync-tabletop-events-modal";
 import frontendFetch from "@/utilities/frontendFetch";
-import { toastNetworkError, toastSaveError } from "@/utilities/toastFetchError";
+import {
+  toastNetworkError,
+  toastSaveError,
+  toastSyncAttendeeError,
+} from "@/utilities/toastFetchError";
+import type { Attendee } from "@/types/models";
 import { useDisclosure } from "@/utilities/useDisclosure";
 
 jest.mock("@/utilities/swr/useAuth", () => ({
@@ -12,11 +17,12 @@ jest.mock("@/utilities/frontendFetch", () => jest.fn());
 jest.mock("@/utilities/toastFetchError", () => ({
   toastSaveError: jest.fn(),
   toastNetworkError: jest.fn(),
+  toastSyncAttendeeError: jest.fn(),
 }));
 
 const fetchMock = frontendFetch as jest.Mock;
 
-function setup(props: { isOpen?: boolean; conventionId?: number } = { conventionId: 5 }) {
+function setup(props: { isOpen?: boolean; conventionId?: number; attendee?: Attendee } = { conventionId: 5 }) {
   const onClose = jest.fn();
   const disclosure = {
     isOpen: props.isOpen ?? true,
@@ -26,7 +32,7 @@ function setup(props: { isOpen?: boolean; conventionId?: number } = { convention
     typeof useDisclosure
   >;
   const { container } = render(
-    <AttendeeSyncTabletopEventsModal disclosure={disclosure} conventionId={props.conventionId} />
+    <AttendeeSyncTabletopEventsModal disclosure={disclosure} conventionId={props.conventionId} attendee={props.attendee} />
   );
   return { onClose, container };
 }
@@ -57,6 +63,46 @@ describe("AttendeeSyncTabletopEventsModal", () => {
       "tok"
     );
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  describe("for one attendee", () => {
+    const attendee = { id: 55, badgeName: "Ada Lovelace" } as Attendee;
+
+    it("syncs only them, then closes", async () => {
+      fetchMock.mockResolvedValue({ ok: true });
+      const { onClose } = setup({ conventionId: 5, attendee });
+      expect(
+        screen.getByText("Sync Ada Lovelace with Tabletop Events")
+      ).toBeInTheDocument();
+
+      await userEvent.type(screen.getByLabelText("User Name"), "ada");
+      await sync();
+
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+      expect(fetchMock.mock.calls).toEqual([
+        [
+          "POST",
+          "/con/5/attendee/55/syncTabletopEvents",
+          { userName: "ada", password: "", apiKey: "" },
+          "tok",
+        ],
+      ]);
+    });
+
+    it("explains a failure and can be retried", async () => {
+      const rejection = { ok: false, status: 400 };
+      fetchMock.mockResolvedValue(rejection);
+      const { onClose } = setup({ conventionId: 5, attendee });
+      await sync();
+
+      await waitFor(() =>
+        expect(toastSyncAttendeeError).toHaveBeenCalledWith(rejection)
+      );
+      expect(onClose).not.toHaveBeenCalled();
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Sync with TTE" })).toBeEnabled()
+      );
+    });
   });
 
   it("masks the password and API key", () => {

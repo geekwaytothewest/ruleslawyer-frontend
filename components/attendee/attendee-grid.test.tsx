@@ -93,7 +93,7 @@ describe("AttendeeGrid", () => {
   it("requests page one of the convention's attendees", async () => {
     mockResponse({ data: [], total: 0, totalPages: 1 });
     render(<AttendeeGrid conventionId={5} organizationId={7} />);
-    await screen.findByPlaceholderText("Type a name");
+    await screen.findByPlaceholderText("Type a name or badge number");
     expect(fetchMock).toHaveBeenCalledWith(
       "GET",
       expect.stringContaining("/con/5/attendees?limit=50&page=1&filter="),
@@ -106,7 +106,7 @@ describe("AttendeeGrid", () => {
     mockResponse({ data: [], total: 0, totalPages: 1 });
     render(<AttendeeGrid conventionId={5} organizationId={7} />);
 
-    await userEvent.type(await screen.findByPlaceholderText("Type a name"), "ada");
+    await userEvent.type(await screen.findByPlaceholderText("Type a name or badge number"), "ada");
 
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(

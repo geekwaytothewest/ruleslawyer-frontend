@@ -50,13 +50,13 @@ Open a collection to work with its games:
 The buttons at the bottom right, from top to bottom:
 
 - **Draw** runs a [prize drawing](convention-admin.md#prize-drawings). It only appears if the collection allows winning.
-- **Export Collection Plays** downloads the recorded plays.
+- **Export Collection Plays** downloads the recorded plays, from one convention or all of them.
 - **Import Copies** adds copies to the collection from a file.
 - **Create Game** adds one copy.
 
 ### Add a copy
 
-Choose the collection and game, then enter the barcode and the label printed on the box. If the game isn't in the list, choose **--- NEW GAME ---**.
+Choose the collection and game. On a collection's page, that collection is already chosen. Then enter the label printed on the box. The barcode fills in from the label. Only change it if the sticker has something else. If the game isn't in the list, choose **--- NEW GAME ---**.
 
 <img src="images/create-copy.png" alt="The Create Copy form" width="360">
 

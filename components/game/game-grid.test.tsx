@@ -3,17 +3,12 @@ import userEvent from "@testing-library/user-event";
 import GameGrid from "@/components/game/game-grid";
 import frontendFetch from "@/utilities/frontendFetch";
 import usePermissions from "@/utilities/swr/usePermissions";
-import { toastNetworkError, toastSaveError } from "@/utilities/toastFetchError";
 
 jest.mock("@/utilities/swr/useAuth", () => ({
   useAuth: () => ({ data: { token: "tok", user: { email: "u@test.dev" } } }),
 }));
 jest.mock("@/utilities/frontendFetch", () => jest.fn());
 jest.mock("@/utilities/swr/usePermissions");
-jest.mock("@/utilities/toastFetchError", () => ({
-  toastNetworkError: jest.fn(),
-  toastSaveError: jest.fn(),
-}));
 // GameCard and CopyModal are exercised by their own suites; stub them here so
 // GameGrid is tested in isolation.
 jest.mock("@/components/game/game-card", () => ({
@@ -31,8 +26,18 @@ jest.mock("@/components/collection/collection-modal", () => ({
 }));
 jest.mock("@/components/copy/copy-modal", () => ({
   __esModule: true,
-  default: ({ organizationId }: { organizationId?: number }) => (
-    <div data-testid="copy-modal" data-org={String(organizationId)} />
+  default: ({
+    organizationId,
+    defaultCollection,
+  }: {
+    organizationId?: number;
+    defaultCollection?: { id: number };
+  }) => (
+    <div
+      data-testid="copy-modal"
+      data-org={String(organizationId)}
+      data-collection={String(defaultCollection?.id)}
+    />
   ),
 }));
 
@@ -41,6 +46,15 @@ jest.mock("@/components/collection/draw-modal", () => ({
   default: (props: { conventionIds: number[]; canCertify: boolean }) => (
     <div data-testid="draw-modal">
       {JSON.stringify([props.conventionIds, props.canCertify])}
+    </div>
+  ),
+}));
+
+jest.mock("@/components/collection/export-plays-modal", () => ({
+  __esModule: true,
+  default: (props: { collectionId: number; conventionIds: number[] }) => (
+    <div data-testid="export-modal">
+      {JSON.stringify([props.collectionId, props.conventionIds])}
     </div>
   ),
 }));
@@ -348,84 +362,46 @@ describe("GameGrid — page size and refresh", () => {
 });
 
 describe("GameGrid — plays export", () => {
-  /** Catch the download, which jsdom can't perform, and report what was saved. */
-  function captureDownload() {
-    const saved: { name: string; href: string; blob: Blob }[] = [];
-    let blob: Blob;
-    URL.createObjectURL = jest.fn((source: Blob) => {
-      blob = source;
-      return "blob:export";
-    }) as typeof URL.createObjectURL;
-    URL.revokeObjectURL = jest.fn();
-    jest
-      .spyOn(HTMLAnchorElement.prototype, "click")
-      .mockImplementation(function (this: HTMLAnchorElement) {
-        saved.push({ name: this.download, href: this.href, blob });
-      });
-    return saved;
-  }
-
-  const { createObjectURL, revokeObjectURL } = URL;
-  afterEach(() => {
-    jest.restoreAllMocks();
-    Object.assign(URL, { createObjectURL, revokeObjectURL });
-  });
-
-  /** Render as an admin and press export, answering it with `response`. */
-  async function exportPlays(response: () => Promise<unknown>) {
-    fetchMock.mockReset();
-    jest.mocked(toastSaveError).mockClear();
-    jest.mocked(toastNetworkError).mockClear();
+  it("offers the conventions the collection is attached to", async () => {
     mockPermissions({ superAdmin: true });
-    fetchMock.mockImplementation((_method: string, url: string) => {
-      if (url.includes("/exportPlays")) return response();
-      return Promise.resolve({
-        json: async () =>
-          url.includes("/copiesByGames")
-            ? { name: "Main", games: [{ id: 1 }], total: 1, totalPages: 1 }
-            : { id: 3, name: "Main", organizationId: 9 },
-      });
-    });
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(async (_method: string, url: string) => ({
+      json: async () =>
+        url.includes("/copiesByGames")
+          ? { name: "Main", games: [{ id: 1 }], total: 1, totalPages: 1 }
+          : {
+              id: 3,
+              name: "Main",
+              organizationId: 9,
+              conventions: [{ conventionId: 5 }, { conventionId: 6 }],
+            },
+    }));
     render(<GameGrid collectionId={3} />);
     await userEvent.click(
       await screen.findByRole("button", { name: "Export Collection Plays" })
     );
-  }
 
+    expect(screen.getByTestId("export-modal")).toHaveTextContent("[3,[5,6]]");
+  });
+});
+
+describe("GameGrid — creating a game", () => {
   it.each([
-    ["Main", "Main-plays.csv"],
-    [undefined, "collection-plays.csv"],
-  ])("downloads the plays of a collection named %s as %s", async (collectionName, name) => {
-    const saved = captureDownload();
-    await exportPlays(async () => ({
-      ok: true,
-      json: async () => ({ csvText: "game,plays", collectionName }),
+    ["starts in the page's collection", { collectionId: 3 }, false, "3"],
+    ["doesn't start in an archived collection", { collectionId: 3 }, true, "undefined"],
+    ["has no collection on the games page", { organizationId: 9 }, false, "undefined"],
+  ])("%s", async (_, props, archived, expected) => {
+    mockPermissions({ superAdmin: true });
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(async (_method: string, url: string) => ({
+      json: async () =>
+        url === "/collection/3"
+          ? { id: 3, name: "Main", organizationId: 9, archived }
+          : { name: "Main", games: [{ id: 1 }], data: [{ id: 1 }], total: 1, totalPages: 1 },
     }));
+    render(<GameGrid {...props} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Create Game" }));
 
-    await waitFor(() => expect(saved).toHaveLength(1));
-    expect(saved[0]).toMatchObject({ name, href: "blob:export" });
-    expect(saved[0].blob.type).toBe("text/csv");
-    expect(saved[0].blob.size).toBe("game,plays".length);
-    expect(fetchMock).toHaveBeenCalledWith("GET", "/collection/3/exportPlays", null, "tok");
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:export");
-  });
-
-  it("reports a refused export without downloading anything", async () => {
-    const saved = captureDownload();
-    const response = { ok: false, status: 403 };
-    await exportPlays(async () => response);
-
-    await waitFor(() => expect(toastSaveError).toHaveBeenCalledWith(response));
-    await act(async () => {});
-    expect(toastNetworkError).not.toHaveBeenCalled();
-    expect(saved).toEqual([]);
-  });
-
-  it("reports a network failure", async () => {
-    const saved = captureDownload();
-    await exportPlays(() => Promise.reject(new Error("offline")));
-
-    await waitFor(() => expect(toastNetworkError).toHaveBeenCalledTimes(1));
-    expect(saved).toEqual([]);
+    expect(screen.getByTestId("copy-modal")).toHaveAttribute("data-collection", expected);
   });
 });

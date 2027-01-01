@@ -7,6 +7,7 @@ import {
   toastDetachError,
   toastDetachNetworkError,
   toastSyncError,
+  toastSyncAttendeeError,
   toastRegistrationError,
   toastReplaceBadgeError,
   toastCheckinError,
@@ -343,6 +344,23 @@ describe("toastPlaySubmitError", () => {
       expect(lastToast().description).toBe(
         "Something went wrong saving your play."
       );
+    });
+  });
+});
+
+describe("toastSyncAttendeeError", () => {
+  it.each([
+    [401, undefined, NOT_AUTHENTICATED],
+    [403, "Forbidden resource", "You don't have permission to sync attendees."],
+    [400, "Check the password.", "Check the password."],
+    [502, "Tabletop.Events is not responding.", "Tabletop.Events is not responding."],
+    [500, "Internal server error", "Something went wrong syncing this attendee."],
+  ])("explains a %s", async (status, message, description) => {
+    await toastSyncAttendeeError(res(status, message && JSON.stringify({ message })));
+    expect(lastToast()).toEqual({
+      title: "Unable to sync",
+      description,
+      variant: "danger",
     });
   });
 });

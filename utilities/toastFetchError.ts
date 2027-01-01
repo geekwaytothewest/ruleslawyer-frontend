@@ -164,6 +164,25 @@ export function toastNothingSynced() {
 }
 
 /**
+ * Surface a failed sync of one attendee from Tabletop.Events, preferring the
+ * server's reason (e.g. a refused sign-in). A 502 is Tabletop.Events not
+ * responding, which the server also explains.
+ */
+export async function toastSyncAttendeeError(res: Response) {
+  const message =
+    [400, 404, 409, 502].includes(res.status) ? await readErrorMessage(res) : null;
+  toastError(
+    "Unable to sync",
+    message ??
+      describeStatus(
+        res,
+        "You don't have permission to sync attendees.",
+        "Something went wrong syncing this attendee."
+      )
+  );
+}
+
+/**
  * Surface a failed link of a user account to an attendee, preferring the
  * server's reason for client errors (e.g. "ada@example.com is already linked
  * to badge #101 at this convention.").

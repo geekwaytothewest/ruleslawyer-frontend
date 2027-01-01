@@ -207,6 +207,95 @@ describe("AttendeeModal", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["follows a changed badge number", "*101*", "*102*"],
+    ["is kept when it was set by hand", "*777*", "*777*"],
+  ])("the barcode %s", async (_, barcode, expected) => {
+    render(
+      <AttendeeModal attendeeIn={makeAttendee({ barcode })} disclosure={openDisclosure().disclosure} />
+    );
+    await userEvent.type(await screen.findByLabelText("Badge Number"), "{backspace}2");
+
+    expect(screen.getByLabelText("Barcode")).toHaveValue(expected);
+  });
+
+  it("won't save without a badge number", async () => {
+    render(<AttendeeModal conventionId={5} disclosure={openDisclosure().disclosure} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  describe("Tabletop.Events sync", () => {
+    const fromTte = { tteBadgeId: "badge-a", tteBadgeNumber: 12 };
+    const renderWith = (over: Partial<Attendee>) => {
+      const onSync = jest.fn();
+      render(
+        <AttendeeModal
+          attendeeIn={makeAttendee(over)}
+          disclosure={openDisclosure().disclosure}
+          onSync={onSync}
+        />
+      );
+      return onSync;
+    };
+
+    it("is offered for an attendee from there", async () => {
+      const onSync = renderWith(fromTte);
+      await userEvent.click(await screen.findByRole("button", { name: "Sync with TTE" }));
+      expect(onSync).toHaveBeenCalledTimes(1);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("is disabled, saying why, for someone added by hand", async () => {
+      renderWith({});
+      expect(await screen.findByRole("button", { name: "Sync with TTE" })).toBeDisabled();
+      expect(screen.getByText(/didn't come from Tabletop.Events/)).toBeInTheDocument();
+    });
+
+    it("is disabled, saying why, for someone disconnected from it", async () => {
+      renderWith({ ...fromTte, tteBadgeNumber: null });
+      expect(await screen.findByRole("button", { name: "Sync with TTE" })).toBeDisabled();
+      expect(screen.getByText(/attendee was disconnected from/)).toBeInTheDocument();
+    });
+
+    const disconnect = () =>
+      screen.queryByRole("checkbox", { name: "Disconnect from Tabletop.Events" });
+
+    it.each([true, false])("saves whether to disconnect (%s)", async (chosen) => {
+      fetchMock.mockResolvedValue({ ok: true });
+      const onSaved = jest.fn();
+      render(
+        <AttendeeModal
+          attendeeIn={makeAttendee(fromTte)}
+          disclosure={openDisclosure().disclosure}
+          onSync={jest.fn()}
+          onSaved={onSaved}
+        />
+      );
+      await screen.findByText("Attendee Editor - Ada Lovelace");
+      if (chosen) await userEvent.click(disconnect()!);
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+      const body = fetchMock.mock.calls.find(([, url]) => url === "/attendee/1")[2];
+      expect(body.disconnectTte).toBe(chosen ? true : undefined);
+      expect(onSaved.mock.calls[0][0].tteBadgeNumber).toBe(chosen ? null : undefined);
+    });
+
+    it("has nothing to disconnect for someone added by hand", async () => {
+      renderWith({});
+      await screen.findByText("Attendee Editor - Ada Lovelace");
+      expect(disconnect()).not.toBeInTheDocument();
+    });
+
+    it("isn't offered to a read-only viewer", async () => {
+      mockPermissions({ superAdmin: false });
+      renderWith(fromTte);
+      await screen.findByText("Attendee Editor - Ada Lovelace");
+      expect(screen.queryByRole("button", { name: "Sync with TTE" })).not.toBeInTheDocument();
+    });
+  });
+
   describe("check-in", () => {
     const checkbox = () => screen.findByRole("checkbox", { name: "Checked in" });
     const sent = (url: string) =>
@@ -260,9 +349,14 @@ describe("AttendeeModal", () => {
       fetchMock.mockResolvedValue({ ok: true });
       render(<AttendeeModal conventionId={5} disclosure={openDisclosure().disclosure} />);
       await userEvent.click(await checkbox());
+      await userEvent.type(screen.getByLabelText("Badge Number"), "102");
       await userEvent.click(screen.getByRole("button", { name: "Save" }));
       expect(sent("/con/5/attendee")).toEqual([
-        expect.objectContaining({ checkedIn: true }),
+        expect.objectContaining({
+          checkedIn: true,
+          badgeNumber: "102",
+          barcode: "*102*",
+        }),
       ]);
     });
   });
@@ -367,6 +461,7 @@ describe("AttendeeModal", () => {
       render(<AttendeeModal conventionId={5} disclosure={openDisclosure().disclosure} />);
 
       await userEvent.click(await checkbox());
+      await userEvent.type(screen.getByLabelText("Badge Number"), "102");
       await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
       expect(fetchMock).toHaveBeenCalledWith(
@@ -654,6 +749,7 @@ describe("AttendeeModal — creating", () => {
     render(<AttendeeModal conventionId={5} disclosure={disclosure} />);
 
     await userEvent.type(await screen.findByLabelText("Badge Name"), "Grace");
+    await userEvent.type(screen.getByLabelText("Badge Number"), "102");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() =>
