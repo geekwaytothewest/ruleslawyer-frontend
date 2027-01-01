@@ -14,10 +14,10 @@ import usePermissions from "@/utilities/swr/usePermissions";
 import { useConvention } from "@/utilities/swr/useConvention";
 import { useLegacyUrls } from "./legacy-urls-context";
 import ConventionModal from "./convention-modal";
-import { FaBarcode, FaCheckCircle, FaClipboardCheck, FaEdit, FaRegIdBadge, FaTrophy, FaUsersCog } from "react-icons/fa";
+import { FaClipboardCheck, FaEdit, FaRegIdBadge, FaTrophy, FaUsersCog } from "react-icons/fa";
 import { IoMdAddCircle } from "react-icons/io";
 import CollectionModal from "../collection/collection-modal";
-import { TbPackageImport } from "react-icons/tb";
+import { TbPackageImport, TbShoppingCartCode } from "react-icons/tb";
 import { DateFormatter } from "@internationalized/date";
 import {
   MdAdminPanelSettings,
@@ -354,7 +354,7 @@ export default function ConventionInfo(props: ConventionInfoProps) {
                   className={`text-white hover:text-gwgreen ${touchTargetClass}`}
                   href={`/dashboard/librarian/${String(convention.id)}`}
                 >
-                  <FaBarcode aria-hidden="true" className="h-8 w-auto" />
+                  <TbShoppingCartCode aria-hidden="true" className="h-8 w-auto" />
                   <TouchLabel>Librarian</TouchLabel>
                 </Link>
               </span>
