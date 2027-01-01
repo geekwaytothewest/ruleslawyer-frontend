@@ -217,7 +217,7 @@ describe("GameGrid — refresh on modal close", () => {
   });
 
   describe("draw button", () => {
-    const drawButton = () => screen.queryByRole("button", { name: "Draw" });
+    const drawButton = () => screen.queryByRole("button", { name: "Draw Prizes" });
 
     async function renderCollection(allowWinning: boolean) {
       fetchMock.mockImplementation((_method: string, url: string) =>
