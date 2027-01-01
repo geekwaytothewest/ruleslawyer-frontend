@@ -75,6 +75,18 @@ describe("CheckOutCard", () => {
     expect(screen.getByText("2h 16m")).toBeInTheDocument();
   });
 
+  it.each([
+    ["1h 59m", "2026-04-10T16:59:00Z", "text-gwgreen", false],
+    ["2h 0m", "2026-04-10T17:00:00Z", "text-yellow-400", true],
+    ["3h 0m", "2026-04-10T18:00:00Z", "text-gwlightred", true],
+  ])("marks a copy out for %s by color and icon", (time, now, color, hasIcon) => {
+    jest.useFakeTimers({ now: new Date(now) });
+    render(<CheckOutCard checkOut={makeCheckOut()} />);
+    const value = screen.getByText(time);
+    expect(value).toHaveClass(color);
+    expect(value.querySelector("svg") !== null).toBe(hasIcon);
+  });
+
   it("stops ticking when unmounted", () => {
     jest.useFakeTimers({ now: new Date("2026-04-10T17:15:00Z") });
     const { unmount } = render(<CheckOutCard checkOut={makeCheckOut()} />);

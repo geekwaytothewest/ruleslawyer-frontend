@@ -597,7 +597,7 @@ function PlayEntrySteps({
                 aria-label={`Remove ${nameWithBadge(p)}`}
                 onPress={() => removePlayer(p.attendeeId)}
               >
-                <FaTrashCan className="text-gwred" aria-hidden="true" />
+                <FaTrashCan className="text-gwlightred" aria-hidden="true" />
               </Button>
             </li>
           ))}
