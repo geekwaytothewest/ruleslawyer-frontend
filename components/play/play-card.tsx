@@ -2,7 +2,7 @@
 import React from "react";
 import Link from "next/link";
 import { buttonVariants } from "@heroui/react";
-import { FaRegSquare, FaSquareCheck } from "react-icons/fa6";
+import { FaHandHolding, FaRegSquare, FaSquareCheck } from "react-icons/fa6";
 import GameCover from "../game/game-cover";
 import { formatDateTime } from "@/utilities/formatTime";
 import { PlayWithCheckOut } from "@/types/models";
@@ -42,6 +42,16 @@ function WantToWin({ wantToWin }: { wantToWin: boolean }) {
   );
 }
 
+// Marks who checked the game out, for people who can't tell by color.
+function BorrowerIcon() {
+  return (
+    <FaHandHolding
+      aria-hidden="true"
+      className="mr-1 inline-block size-4 align-[-0.125em] text-gwlightorange"
+    />
+  );
+}
+
 function PlayCard({ play, editHref }: PlayCardProps) {
   const game = play.checkOut.copy?.game ?? null;
   const name = game?.name || "[unknown game]";
@@ -71,11 +81,12 @@ function PlayCard({ play, editHref }: PlayCardProps) {
           </div>
 
           {/* Whoever checked the game out isn't always one of the players. The
-              name's color matches their bubble below when they are. */}
+              name's color and icon match their bubble below when they are. */}
           {borrower ? (
             <div className="text-sm">
               <span className="text-gwlightblue">Checked out by:</span>{" "}
               <span className="text-gwlightorange">
+                <BorrowerIcon />
                 {borrower.badgeName || "[unknown attendee]"}
                 {borrower.id === play.attendeeId ? " (you)" : ""}
               </span>
@@ -96,6 +107,7 @@ function PlayCard({ play, editHref }: PlayCardProps) {
                 }
               >
                 <span className="min-w-0 wrap-break-word">
+                  {p.attendeeId === borrower?.id ? <BorrowerIcon /> : null}
                   {p.attendee.badgeName || "[unknown player]"}
                   {/* The viewer's own seat at the table. */}
                   {p.attendeeId === play.attendeeId ? " (you)" : ""}

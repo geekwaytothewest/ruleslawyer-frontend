@@ -84,7 +84,7 @@ describe("PlayCard", () => {
     );
   });
 
-  it("colors only the borrower's bubble differently", () => {
+  it("marks only the borrower's bubble, by color and icon", () => {
     render(
       <PlayCard
         play={makePlay({
@@ -98,6 +98,11 @@ describe("PlayCard", () => {
       .filter((li) => li.classList.contains("border-gwlightorange"))
       .map((li) => li.firstElementChild?.textContent);
     expect(highlighted).toEqual(["Grace"]);
+    const withIcon = screen
+      .getAllByRole("listitem")
+      .filter((li) => li.firstElementChild?.querySelector("svg"))
+      .map((li) => li.firstElementChild?.textContent);
+    expect(withIcon).toEqual(["Grace"]);
   });
 
   it("falls back to a placeholder when the borrower has no badge name", () => {

@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button, buttonVariants } from "@heroui/react";
+import { FaClock, FaTriangleExclamation } from "react-icons/fa6";
 import GameCover from "../game/game-cover";
 import { detailsClass, labelClass, valueClass } from "@/components/checkout/checkout-details";
 import { formatDateTime, formatDuration } from "@/utilities/formatTime";
@@ -32,12 +33,13 @@ function CheckOutCard({ checkOut, playHref, onEnterPlay }: CheckOutCardProps) {
   }, [isOut]);
 
   const elapsed = now - new Date(checkOut.checkOut).getTime();
-  const elapsedColor =
+  // The icon tells the levels apart for people who can't by color.
+  const { color: elapsedColor, Icon: ElapsedIcon } =
     elapsed >= 3 * HOUR_MS
-      ? "text-gwred"
+      ? { color: "text-gwlightred", Icon: FaTriangleExclamation }
       : elapsed >= 2 * HOUR_MS
-        ? "text-yellow-400"
-        : "text-gwgreen";
+        ? { color: "text-yellow-400", Icon: FaClock }
+        : { color: "text-gwgreen", Icon: null };
 
   return (
     <article
@@ -70,7 +72,15 @@ function CheckOutCard({ checkOut, playHref, onEnterPlay }: CheckOutCardProps) {
           ) : (
             <>
               <dt className={labelClass}>Out for</dt>
-              <dd className={valueClass + " " + elapsedColor}>{formatDuration(elapsed)}</dd>
+              <dd className={valueClass + " " + elapsedColor}>
+                {ElapsedIcon && (
+                  <ElapsedIcon
+                    aria-hidden="true"
+                    className="mr-1.5 inline-block size-4 align-[-0.125em]"
+                  />
+                )}
+                {formatDuration(elapsed)}
+              </dd>
             </>
           )}
         </dl>

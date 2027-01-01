@@ -2,27 +2,32 @@
 import React, { useEffect, useState } from "react";
 import { Spinner } from "@heroui/react";
 import clsx from "clsx";
-import { FaChevronDown, FaChevronRight } from "react-icons/fa6";
+import { FaChevronDown, FaChevronRight, FaClock, FaTriangleExclamation } from "react-icons/fa6";
 import GameCover from "@/components/game/game-cover";
 import { formatDuration } from "@/utilities/formatTime";
 import { LibrarianCheckOut } from "@/types/models";
 
 const HOUR_MS = 60 * 60 * 1000;
 
-// How long a game has been out, longest first.
+// How long a game has been out, longest first. The icons tell the levels apart
+// for people who can't by color.
 const LEVELS = [
-  { hours: 5, label: "≥ 5h", border: "border-gwlightred", background: "bg-gwlightred" },
-  { hours: 3, label: "≥ 3h", border: "border-yellow-400", background: "bg-yellow-400" },
-  { hours: 0, label: "< 3h", border: "border-gwgreen", background: "bg-gwgreen" },
+  { hours: 5, label: "≥ 5h", border: "border-gwlightred", text: "text-gwlightred", Icon: FaTriangleExclamation },
+  { hours: 3, label: "≥ 3h", border: "border-yellow-400", text: "text-yellow-400", Icon: FaClock },
+  { hours: 0, label: "< 3h", border: "border-gwgreen", text: "text-gwgreen", Icon: null },
 ];
 
-/** What the colors in the lists mean. */
+/** What the colors and icons in the lists mean. */
 export function CheckOutsLegend() {
   return (
     <ul aria-label="Time out" className="flex flex-wrap gap-x-6 gap-y-1">
-      {[...LEVELS].reverse().map(({ label, background }) => (
-        <li key={label} className="flex items-center gap-2">
-          <span aria-hidden="true" className={clsx("size-3 rounded-sm", background)} />
+      {[...LEVELS].reverse().map(({ label, text, Icon }) => (
+        <li key={label} className={clsx("flex items-center gap-2", text)}>
+          {Icon ? (
+            <Icon aria-hidden="true" className="size-4 shrink-0" />
+          ) : (
+            <span aria-hidden="true" className="size-3 rounded-sm bg-current" />
+          )}
           {label}
         </li>
       ))}
@@ -100,6 +105,12 @@ export default function CheckOutsList({ title, checkOuts, hasError }: CheckOutsL
                       </p>
                       {c.copy && <p className="text-sm text-gwlightblue">{c.copy.collection.name}</p>}
                       <p>
+                        {level.Icon && (
+                          <level.Icon
+                            aria-hidden="true"
+                            className={clsx("mr-1.5 inline-block size-4 align-[-0.125em]", level.text)}
+                          />
+                        )}
                         {formatDuration(elapsed)} &middot; {c.attendee.badgeName} ({c.attendee.badgeNumber})
                       </p>
                     </div>

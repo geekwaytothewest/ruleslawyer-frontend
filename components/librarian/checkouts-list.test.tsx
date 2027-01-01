@@ -97,6 +97,18 @@ describe("CheckOutsList", () => {
     expect(screen.getByRole("listitem")).toHaveClass(border);
   });
 
+  it.each([
+    ["under 3 hours", 3 * HOUR - MINUTE, null],
+    ["3 hours", 3 * HOUR, "text-yellow-400"],
+    ["5 hours", 5 * HOUR, "text-gwlightred"],
+  ])("marks a game out for %s without relying on color", (_label, age, iconClass) => {
+    jest.useFakeTimers();
+    render(list([checkOut({}, age)]));
+    const icon = screen.getByText(/Ada \(101\)/).querySelector("svg");
+    if (iconClass) expect(icon).toHaveClass(iconClass);
+    else expect(icon).toBeNull();
+  });
+
   it("keeps the time out current", () => {
     jest.useFakeTimers();
     render(list([checkOut({}, 3 * HOUR - MINUTE)]));
@@ -132,4 +144,9 @@ it("explains the colors, shortest time first", () => {
     "≥ 3h",
     "≥ 5h",
   ]);
+  const icons = screen.getAllByRole("listitem").map((li) => li.querySelector("svg")?.innerHTML);
+  expect(icons[0]).toBeUndefined();
+  expect(icons[1]).toBeDefined();
+  expect(icons[2]).toBeDefined();
+  expect(icons[1]).not.toBe(icons[2]);
 });
