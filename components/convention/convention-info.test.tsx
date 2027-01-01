@@ -186,7 +186,7 @@ describe("ConventionInfo", () => {
     routeFetch(makeConvention());
     render(<ConventionInfo id={5} />, { wrapper });
 
-    expect(await screen.findByRole("link", { name: "Librarian" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Librarian Kiosk" })).toHaveAttribute(
       "href",
       "/dashboard/librarian/5"
     );
@@ -201,7 +201,7 @@ describe("ConventionInfo", () => {
     render(<ConventionInfo id={5} />, { wrapper });
 
     await screen.findByText("GeekWay 2026");
-    expect(screen.queryByRole("link", { name: "Librarian" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Librarian Kiosk" })).not.toBeInTheDocument();
   });
 
   it("fetches the org collection list once an editor unlocks the page", async () => {
