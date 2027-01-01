@@ -285,6 +285,16 @@ describe("ConventionInfo", () => {
     expect(iconRow(container)).toEqual(["Play and Win Kiosk"]);
   });
 
+  it("opens the attendee kiosks in the same window", async () => {
+    mockPermissions({ superAdmin: true });
+    routeFetch(makeConvention());
+    render(<ConventionInfo id={5} />, { wrapper });
+
+    for (const name of ["Play and Win Kiosk", "Attendee Checkin Kiosk"]) {
+      expect(await screen.findByRole("link", { name })).not.toHaveAttribute("target");
+    }
+  });
+
   it("shows no icons or dividers to people without a role", async () => {
     mockPermissions();
     routeFetch(makeConvention());

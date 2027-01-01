@@ -349,8 +349,9 @@ export default function ConventionInfo(props: ConventionInfoProps) {
               }}
             >
               <span className="text-3xl inline-flex items-center hover:cursor-pointer">
+                {/* Not in a new tab: the installed app would show a browser's title
+                    bar over the kiosk. The same goes for Play and Win. */}
                 <Link
-                  target="_blank"
                   aria-label="Attendee Checkin Kiosk"
                   className={`text-white hover:text-gwgreen ${touchTargetClass}`}
                   href={`/checkin?con=${String(convention.id)}`}
@@ -399,10 +400,8 @@ export default function ConventionInfo(props: ConventionInfoProps) {
               }}
             >
               <span className="text-3xl inline-flex items-center hover:cursor-pointer">
-                {/* In a new tab, as the kiosk has no links back. */}
                 <Link
-                  target="_blank"
-                  aria-label="Play and Win Kiosk (opens in new tab)"
+                  aria-label="Play and Win Kiosk"
                   className={`text-white hover:text-gwgreen ${touchTargetClass}`}
                   href={`/dashboard/convention/${String(convention.id)}/playandwin`}
                 >
