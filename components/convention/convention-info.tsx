@@ -29,6 +29,11 @@ import {
   ConventionWithCollections,
 } from "@/types/models";
 
+// Separates groups of icons: a vertical line, or on touch devices, where the
+// icons are labelled and wrap, a horizontal one on a row of its own.
+const dividerClass =
+  "mx-2 self-stretch border-r border-gwblue pointer-coarse:mx-0 pointer-coarse:w-full pointer-coarse:border-r-0 pointer-coarse:border-t";
+
 interface ConventionInfoProps {
   id: number;
   // The parent list already has the convention header (name/theme/dates). Passing
@@ -302,12 +307,12 @@ export default function ConventionInfo(props: ConventionInfoProps) {
                       </Link>
                     </span>
                   </SimpleTooltip>
-
-                  <div className="border-r border-gwblue mr-2 ml-2 self-stretch pointer-coarse:hidden"></div>
                 </div>
               </div>
             )}
           </div>
+
+          {!readOnly && <div className={dividerClass} />}
 
           {readOnly ? (
             null
@@ -361,11 +366,7 @@ export default function ConventionInfo(props: ConventionInfoProps) {
             </SimpleTooltip>
           )}
 
-          {readOnly ? (
-            null
-          ) : (
-            <div className="border-r border-gwblue mr-2 ml-2 self-stretch pointer-coarse:hidden"></div>
-          )}
+          {!readOnly && <div className={dividerClass} />}
 
           {readOnly ? (
             null
