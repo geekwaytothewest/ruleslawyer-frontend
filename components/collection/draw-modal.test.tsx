@@ -115,6 +115,14 @@ describe("DrawModal", () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
+  it("is titled with the collection being drawn", async () => {
+    setup();
+    expect(
+      await screen.findByRole("heading", { name: "Draw Prizes - Play & Win" })
+    ).toBeInTheDocument();
+    await screen.findByText(/40 plays/);
+  });
+
   it("shows what a draw will work with, then runs it", async () => {
     setup({ draws: [[], [draw()]] });
 
