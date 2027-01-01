@@ -25,7 +25,7 @@ describe("Verify email page", () => {
     expect(screen.getByRole("heading", { name: "Your email is verified" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Continue to sign in" })).toHaveAttribute(
       "href",
-      "/auth/login?returnTo=%2Fdashboard%2Fplays"
+      "/auth/login?returnTo=%2Fdashboard"
     );
   });
 

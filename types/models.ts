@@ -645,4 +645,6 @@ export interface PermissionsResponse {
   user: User;
   organizations: OrganizationPermissionWithOrg[];
   conventions: UserConventionPermissionsWithConvention[];
+  /** Whether the user has a badge at any convention. Older backends leave it out. */
+  hasBadges?: boolean;
 }

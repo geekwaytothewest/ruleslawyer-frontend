@@ -25,11 +25,11 @@ describe("Home page", () => {
     (redirect as unknown as jest.Mock).mockClear();
   });
 
-  it("redirects signed-in users to the plays tab", async () => {
+  it("redirects signed-in users to the dashboard", async () => {
     getSession.mockResolvedValue({ user: { email: "u@test.dev" } });
 
     await expect(Home()).rejects.toThrow("NEXT_REDIRECT");
-    expect(redirect).toHaveBeenCalledWith("/dashboard/plays");
+    expect(redirect).toHaveBeenCalledWith("/dashboard");
   });
 
   it("shows the landing page to signed-out users", async () => {

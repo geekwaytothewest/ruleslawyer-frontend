@@ -8,7 +8,7 @@ export default async function Home() {
   const session = await auth0.getSession();
 
   if (session?.user) {
-    redirect("/dashboard/plays");
+    redirect("/dashboard");
   }
 
   return (

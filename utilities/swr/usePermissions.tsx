@@ -27,6 +27,7 @@ export default function usePermissions({
     user: { data: combined.data?.user },
     organizations: { data: combined.data?.organizations ?? [] },
     conventions: { data: combined.data?.conventions ?? [] },
+    hasBadges: combined.data?.hasBadges,
   };
 
   // combined.isLoading only covers the permissions request itself. While auth is

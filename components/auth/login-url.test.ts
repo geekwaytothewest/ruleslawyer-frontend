@@ -13,8 +13,8 @@ describe("loginUrl", () => {
       delete process.env.NEXT_PUBLIC_BASE_PATH;
     });
 
-    it("returns to the plays page by default", () => {
-      expect(loginUrl()).toBe("/auth/login?returnTo=%2Fdashboard%2Fplays");
+    it("returns to the dashboard by default", () => {
+      expect(loginUrl()).toBe("/auth/login?returnTo=%2Fdashboard");
     });
 
     it("returns to a custom path, URL-encoded", () => {
@@ -47,7 +47,7 @@ describe("loginUrl", () => {
 
     it("prefixes the signup variant too", () => {
       expect(loginUrl(undefined, { signup: true })).toBe(
-        "/library/auth/login?screen_hint=signup&returnTo=%2Flibrary%2Fdashboard%2Fplays"
+        "/library/auth/login?screen_hint=signup&returnTo=%2Flibrary%2Fdashboard"
       );
     });
   });
