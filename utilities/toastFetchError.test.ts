@@ -377,7 +377,7 @@ describe("toastCreateOrganizationError", () => {
 
 describe("toastLibrarianError", () => {
   it.each([
-    [404, "copy not found", "No copy has that ID."],
+    [404, "copy not found", "No copy at this convention has that ID."],
     [
       409,
       "attendee already has a game checked out. Game: Azul, Barcode: 5",
