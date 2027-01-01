@@ -31,13 +31,15 @@ function mockPermissions(opts: {
   superAdmin?: boolean;
   username?: string | null;
   organizations?: OrgEntry[];
-  conventions?: { convention: { organizationId: number } }[];
+  conventions?: { librarian?: boolean; convention: { organizationId: number } }[];
+  hasBadges?: boolean;
 } = {}) {
   usePermissionsMock.mockReturnValue({
     permissions: {
       user: { data: { superAdmin: opts.superAdmin ?? false, username: opts.username ?? null } },
       organizations: { data: opts.organizations ?? [] },
       conventions: { data: opts.conventions ?? [] },
+      hasBadges: opts.hasBadges,
     },
     isLoading: opts.isLoading ?? false,
   });
@@ -78,6 +80,41 @@ describe("SideBar", () => {
       screen.getByRole("link", { name }).firstElementChild!.classList.contains("bg-transparent");
     expect(isCurrent("Your Prizes")).toBe(true);
     expect(isCurrent("Your Plays")).toBe(false);
+  });
+
+  describe("badge tabs", () => {
+    const orgLibrarian = {
+      organizations: [
+        { organizationId: 7, admin: false, librarian: true, organization: { name: "GeekWay" } },
+      ],
+    };
+    const conLibrarian = {
+      conventions: [{ librarian: true, convention: { organizationId: 7 } }],
+    };
+    const badgeTabs = () =>
+      ["Your Badges", "Your Plays", "Your Prizes"].filter((name) =>
+        screen.queryByRole("link", { name })
+      );
+
+    it.each([
+      ["organization", orgLibrarian],
+      ["convention", conLibrarian],
+    ])("are hidden from %s librarians without a badge", (_label, permissions) => {
+      mockPermissions({ ...permissions, hasBadges: false });
+      render(<SideBar />);
+      expect(badgeTabs()).toEqual([]);
+    });
+
+    it.each([
+      ["a librarian with a badge", { ...orgLibrarian, hasBadges: true }],
+      ["a librarian when the backend doesn't say", orgLibrarian],
+      ["an attendee without a badge yet", { hasBadges: false }],
+      ["an admin without a badge", { organizations: singleOrg, hasBadges: false }],
+    ])("are shown to %s", (_label, permissions) => {
+      mockPermissions(permissions);
+      render(<SideBar />);
+      expect(badgeTabs()).toHaveLength(3);
+    });
   });
 
   it("shows the single-org nav (org/conventions/games/collections) for a member of one org", () => {

@@ -115,6 +115,15 @@ export default function SideBar({
         `/dashboard/organization/${permissions.organizations.data[0].organizationId}/collection`
       ));
 
+  // Badges, plays and prizes all come from having a badge, which accounts made
+  // for running the library don't. Attendees without one yet still get the tabs,
+  // as the badges page says how to add it.
+  const isLibrarian = [
+    ...permissions.organizations.data,
+    ...permissions.conventions.data,
+  ].some((p) => p.librarian);
+  const hasBadgeTabs = !isLibrarian || permissions.hasBadges !== false;
+
   // On a phone it always takes up the collapsed width, so the page never moves.
   const containerClass = clsx(
     "mr-10 max-sm:relative max-sm:w-16 max-sm:shrink-0",
@@ -383,121 +392,125 @@ export default function SideBar({
                 </div>
               </Link>
             )}
-            <Link className="group"
-              aria-label="Your Badges"
-              href="/dashboard/badges">
-              <div
-                className={clsx(
-                  "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
-                  {
-                    "bg-transparent border-right-0": pathname?.startsWith(
-                      `/dashboard/badges`
-                    ),
-                  },
-                  {
-                    "bg-gwgreen text-gwdarkblue border-right-2": !pathname?.startsWith(
-                      `/dashboard/badges`
-                    ),
-                  }
-                )}
-              >
-                <FaRegIdBadge
+          {hasBadgeTabs && (
+            <>
+              <Link className="group"
+                aria-label="Your Badges"
+                href="/dashboard/badges">
+                <div
                   className={clsx(
-                    "text-4xl mx-auto",
-                    !collapsed && "mb-2",
+                    "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
                     {
-                      "text-gwgreen group-hover:text-gwdarkblue": pathname?.startsWith(
+                      "bg-transparent border-right-0": pathname?.startsWith(
                         `/dashboard/badges`
                       ),
                     },
                     {
-                      "text-gwdarkblue": !pathname?.startsWith(
+                      "bg-gwgreen text-gwdarkblue border-right-2": !pathname?.startsWith(
                         `/dashboard/badges`
                       ),
                     }
                   )}
-                />
+                >
+                  <FaRegIdBadge
+                    className={clsx(
+                      "text-4xl mx-auto",
+                      !collapsed && "mb-2",
+                      {
+                        "text-gwgreen group-hover:text-gwdarkblue": pathname?.startsWith(
+                          `/dashboard/badges`
+                        ),
+                      },
+                      {
+                        "text-gwdarkblue": !pathname?.startsWith(
+                          `/dashboard/badges`
+                        ),
+                      }
+                    )}
+                  />
 
-                {!collapsed && "Your Badges"}
-              </div>
-            </Link>
-            <Link className="group"
-              aria-label="Your Plays"
-              href="/dashboard/plays">
-              <div
-                className={clsx(
-                  "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
-                  {
-                    "bg-transparent border-right-0": pathname?.startsWith(
-                      `/dashboard/play`
-                    ),
-                  },
-                  {
-                    "bg-gwgreen text-gwdarkblue border-right-2": !pathname?.startsWith(
-                      `/dashboard/play`
-                    ),
-                  }
-                )}
-              >
-                <GiMeeple
+                  {!collapsed && "Your Badges"}
+                </div>
+              </Link>
+              <Link className="group"
+                aria-label="Your Plays"
+                href="/dashboard/plays">
+                <div
                   className={clsx(
-                    "text-4xl mx-auto",
-                    !collapsed && "mb-2",
+                    "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
                     {
-                      "text-gwgreen group-hover:text-gwdarkblue": pathname?.startsWith(
+                      "bg-transparent border-right-0": pathname?.startsWith(
                         `/dashboard/play`
                       ),
                     },
                     {
-                      "text-gwdarkblue": !pathname?.startsWith(
+                      "bg-gwgreen text-gwdarkblue border-right-2": !pathname?.startsWith(
                         `/dashboard/play`
                       ),
                     }
                   )}
-                />
+                >
+                  <GiMeeple
+                    className={clsx(
+                      "text-4xl mx-auto",
+                      !collapsed && "mb-2",
+                      {
+                        "text-gwgreen group-hover:text-gwdarkblue": pathname?.startsWith(
+                          `/dashboard/play`
+                        ),
+                      },
+                      {
+                        "text-gwdarkblue": !pathname?.startsWith(
+                          `/dashboard/play`
+                        ),
+                      }
+                    )}
+                  />
 
-                {!collapsed && "Your Plays"}
-              </div>
-            </Link>
-            <Link className="group"
-              aria-label="Your Prizes"
-              href="/dashboard/prizes">
-              <div
-                className={clsx(
-                  "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
-                  {
-                    "bg-transparent border-right-0": pathname?.startsWith(
-                      `/dashboard/prizes`
-                    ),
-                  },
-                  {
-                    "bg-gwgreen text-gwdarkblue border-right-2": !pathname?.startsWith(
-                      `/dashboard/prizes`
-                    ),
-                  }
-                )}
-              >
-                <FaGift
+                  {!collapsed && "Your Plays"}
+                </div>
+              </Link>
+              <Link className="group"
+                aria-label="Your Prizes"
+                href="/dashboard/prizes">
+                <div
                   className={clsx(
-                    // It fills its box more than the other icons do.
-                    "text-4xl mx-auto scale-90",
-                    !collapsed && "mb-2",
+                    "text-center border-b-2 border-gwblue group-hover:bg-gwlightblue group-hover:text-gwdarkblue p-2",
                     {
-                      "text-gwgreen group-hover:text-gwdarkblue": pathname?.startsWith(
+                      "bg-transparent border-right-0": pathname?.startsWith(
                         `/dashboard/prizes`
                       ),
                     },
                     {
-                      "text-gwdarkblue": !pathname?.startsWith(
+                      "bg-gwgreen text-gwdarkblue border-right-2": !pathname?.startsWith(
                         `/dashboard/prizes`
                       ),
                     }
                   )}
-                />
+                >
+                  <FaGift
+                    className={clsx(
+                      // It fills its box more than the other icons do.
+                      "text-4xl mx-auto scale-90",
+                      !collapsed && "mb-2",
+                      {
+                        "text-gwgreen group-hover:text-gwdarkblue": pathname?.startsWith(
+                          `/dashboard/prizes`
+                        ),
+                      },
+                      {
+                        "text-gwdarkblue": !pathname?.startsWith(
+                          `/dashboard/prizes`
+                        ),
+                      }
+                    )}
+                  />
 
-                {!collapsed && "Your Prizes"}
-              </div>
-            </Link>
+                  {!collapsed && "Your Prizes"}
+                </div>
+              </Link>
+            </>
+          )}
         </div>
         <div className="text-center pt-10 bg-gwdarkgreen h-48 rounded-br-lg ">
           {user?.picture && (
