@@ -350,12 +350,12 @@ export default function ConventionInfo(props: ConventionInfoProps) {
             >
               <span className="text-3xl inline-flex items-center hover:cursor-pointer">
                 <Link
-                  aria-label="Librarian"
+                  aria-label="Librarian Kiosk"
                   className={`text-white hover:text-gwgreen ${touchTargetClass}`}
                   href={`/dashboard/librarian/${String(convention.id)}`}
                 >
                   <TbShoppingCartCode aria-hidden="true" className="h-8 w-auto" />
-                  <TouchLabel>Librarian</TouchLabel>
+                  <TouchLabel>Librarian Kiosk</TouchLabel>
                 </Link>
               </span>
             </SimpleTooltip>
