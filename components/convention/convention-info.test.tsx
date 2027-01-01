@@ -32,8 +32,10 @@ jest.mock("@/components/convention/convention-modal", () => ({
 jest.mock("@/components/collection/collection-modal", () => ({ __esModule: true, default: () => null }));
 jest.mock("@/components/collection/collection-card", () => ({
   __esModule: true,
-  default: ({ collectionIn }: { collectionIn: { name: string } }) => (
-    <div data-testid="collection-card">{collectionIn.name}</div>
+  default: (props: { collectionIn: { name: string }; readOnly: boolean }) => (
+    <div data-testid="collection-card" data-readonly={props.readOnly}>
+      {props.collectionIn.name}
+    </div>
   ),
 }));
 // The attach toasts render through HeroUI's global toaster; stub them so the
@@ -84,10 +86,10 @@ function makeConvention(
 function routeFetch(convention: ConventionWithCollections, collections: unknown[] = []) {
   fetchMock.mockImplementation((_method: string, url: string) => {
     if (url === `/con/${convention.id}`) {
-      return Promise.resolve({ json: async () => convention });
+      return Promise.resolve({ ok: true, json: async () => convention });
     }
     if (url.endsWith("/collections")) {
-      return Promise.resolve({ json: async () => collections });
+      return Promise.resolve({ ok: true, json: async () => collections });
     }
     return Promise.resolve({ ok: true, json: async () => ({}) });
   });
@@ -175,6 +177,32 @@ describe("ConventionInfo", () => {
     expect(
       await screen.findByRole("button", { name: "Edit GeekWay 2026" })
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["organization admins", { orgAdmin: [{ organizationId: 7, admin: true }] }, true],
+    ["convention admins", { conAdmin: [{ conventionId: 5, admin: true }] }, false],
+    ["read-only viewers", {}, false],
+  ])("lets only organization admins manage collections: %s", async (_who, permissions, canManage) => {
+    mockPermissions(permissions);
+    routeFetch(
+      makeConvention({
+        collections: [
+          { id: 1, collectionId: 11, conventionId: 5, collection: { id: 11, name: "Alpha" } },
+        ],
+      } as unknown as Partial<ConventionWithCollections>)
+    );
+    render(<ConventionInfo id={5} />, { wrapper });
+
+    expect(await screen.findByTestId("collection-card")).toHaveAttribute(
+      "data-readonly",
+      String(!canManage)
+    );
+    for (const name of ["Create Collection", "Import Collection", "Attach Collection"]) {
+      expect(screen.queryAllByRole("button", { name })).toHaveLength(canManage ? 1 : 0);
+    }
+    // The API refuses this list to anyone else.
+    expect(fetchMock.mock.calls.some(([, url]) => url === "/org/7/collections")).toBe(canManage);
   });
 
   it.each([
@@ -333,10 +361,10 @@ describe("ConventionInfo — attach collection", () => {
     mockPermissions({ superAdmin: true });
     fetchMock.mockImplementation((_method: string, url: string) => {
       if (url === "/con/5") {
-        return Promise.resolve({ json: async () => makeConvention({ organizationId: 7 }) });
+        return Promise.resolve({ ok: true, json: async () => makeConvention({ organizationId: 7 }) });
       }
       if (url.endsWith("/collections")) {
-        return Promise.resolve({ json: async () => [{ id: 99, name: "Available" }] });
+        return Promise.resolve({ ok: true, json: async () => [{ id: 99, name: "Available" }] });
       }
       // The attach POST fails.
       return Promise.resolve({ ok: false, status: 500 });
@@ -354,10 +382,10 @@ describe("ConventionInfo — attach collection", () => {
     mockPermissions({ superAdmin: true });
     fetchMock.mockImplementation((_method: string, url: string) => {
       if (url === "/con/5") {
-        return Promise.resolve({ json: async () => makeConvention({ organizationId: 7 }) });
+        return Promise.resolve({ ok: true, json: async () => makeConvention({ organizationId: 7 }) });
       }
       if (url.endsWith("/collections")) {
-        return Promise.resolve({ json: async () => [{ id: 99, name: "Available" }] });
+        return Promise.resolve({ ok: true, json: async () => [{ id: 99, name: "Available" }] });
       }
       return Promise.reject(new Error("offline"));
     });

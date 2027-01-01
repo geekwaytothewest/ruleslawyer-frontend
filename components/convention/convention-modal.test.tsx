@@ -377,6 +377,36 @@ describe("ConventionModal — who can edit", () => {
     expect(canSave()).toBe(expected);
   });
 
+  it("lets convention admins close Play & Win, keeping the type they can't list", async () => {
+    mockRoles([], [{ conventionId: 5, admin: true }]);
+    fetchMock.mockImplementation(async (method: string) =>
+      method === "GET"
+        ? { ok: false, status: 403, json: async () => ({ statusCode: 403 }) }
+        : { ok: true, json: async () => ({ id: 5 }) }
+    );
+    render(
+      <ConventionModal
+        conventionIn={makeConvention({ type: { id: 1, name: "Annual" } } as Partial<Convention>)}
+        conventionId={5}
+        organizationId={7}
+        disclosure={openDisclosure()}
+      />
+    );
+
+    const type = await screen.findByRole("button", { name: /Convention Type/ });
+    expect(type).toBeDisabled();
+    expect(type).toHaveTextContent("Annual");
+    await userEvent.click(playAndWinOpen());
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(fetchMock.mock.calls.find(([method]) => method === "PUT")).toMatchObject([
+      "PUT",
+      "/con/5",
+      { playAndWinOpen: false, type: { connect: { id: 1 } } },
+      "tok",
+    ]);
+  });
+
   it.each([
     ["an admin of the organization", 7, true, true],
     ["a non-admin of it", 7, false, false],

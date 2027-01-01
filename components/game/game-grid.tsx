@@ -239,7 +239,7 @@ export default function GameGrid(props: GameGridProps) {
     onClose: onModalClose,
   });
 
-  const { onOpen: onOpenCreate } = createDisclosure;
+  const { isOpen: isOpenCreate, onOpen: onOpenCreate } = createDisclosure;
 
   if (isLoading) {
     return (
@@ -332,10 +332,12 @@ export default function GameGrid(props: GameGridProps) {
         />
       ) : null}
 
-      <CopyModal
-        disclosure={createDisclosure}
-        organizationId={effectiveOrgId}
-      ></CopyModal>
+      {isOpenCreate && (
+        <CopyModal
+          disclosure={createDisclosure}
+          organizationId={effectiveOrgId}
+        />
+      )}
 
       {isOpenDraw && canDraw && collection && (
         <DrawModal

@@ -2,6 +2,12 @@
 
 Read-only users can look at an organization's game library, but can't change anything. It's an organization role.
 
+## Conventions
+
+**Conventions** lists all of the organization's conventions. The one running now is already open, or else the next one. Open another to see its dates and collections.
+
+![The organization's conventions](images/readonly-conventions.png)
+
 ## Collections
 
 **Collections** lists every group of games the organization has. **Allows winning** means its games can be given away as prizes. **Archived** means it's finished with and can no longer be changed.
@@ -24,6 +30,5 @@ Choose the organization's name, then **Users**, to see who has which role. You c
 
 ## What you can't see
 
-- **Conventions** [doesn't work at the moment](README.md#known-problems).
 - **Convention Types** is always empty, because only organization admins can see them.
 - You can't see attendees, or who has borrowed a game.

@@ -2,13 +2,11 @@
 
 Convention admins run one convention: its attendees, badges and prize drawings. They can also do everything [librarians](librarian.md) and [kiosks](kiosk.md) can at that convention.
 
-> Convention admins currently also need the organization's **Read Only** role for the Conventions page and drawings to work, and can't edit the convention. See [Known problems](README.md#known-problems).
-
 ## The convention page
 
-Open **Conventions** or **All Conventions**. The convention running now is already open, or else the next one.
+Open **All Conventions**. The convention running now is already open, or else the next one.
 
-![A convention with its buttons and collections, as an organization admin sees it](images/org-conventions.png)
+![A convention with its buttons and collections](images/conadmin-conventions.png)
 
 The buttons, from left to right:
 
@@ -21,13 +19,15 @@ The buttons, from left to right:
 | Librarian Kiosk | Opens the [library desk](librarian.md) |
 | Legacy apps | Open the older admin, librarian and Play and Win entry apps |
 
+Open a collection to see its games or [run a drawing](#prize-drawings). Only [organization admins](organization-admin.md#collections) can change collections or attach them to the convention.
+
 Convention admins can see who has a role at the convention, but only [organization admins](organization-admin.md#users-and-roles) can change that.
 
 ![The people with a role at the convention](images/conadmin-users.png)
 
 ## Edit the convention
 
-Set the name, theme, type and dates. **TTE Convention Id** is its ID on Tabletop.Events, and is needed to sync attendees.
+Set the name, theme and dates. Only organization admins can change the type. **TTE Convention Id** is its ID on Tabletop.Events, and is needed to sync attendees.
 
 **Play & Win open** controls whether plays can be recorded or changed. Uncheck it before a Play and Win drawing.
 

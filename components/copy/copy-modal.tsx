@@ -260,6 +260,8 @@ export default function CopyModal(props: CopyModalProps) {
       )
         .then((res) => res.json())
         .then((data) => {
+          // Only the organization's staff can list its collections.
+          if (!Array.isArray(data)) return;
           setCollections(data);
         })
         .catch(() => {});
