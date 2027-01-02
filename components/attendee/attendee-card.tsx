@@ -154,7 +154,9 @@ export default function AttendeeCard(props: AttendeeCardProps) {
             : null
           }
           {attendee.user ?
-            <div className="align-middle h-full text-sm pt-3 text-gwgreen">{attendee.user.name}: {attendee.user.email}</div> : null
+            <div className="align-middle h-full text-sm pt-3 text-gwgreen">
+              {[attendee.user.username || attendee.user.name, attendee.user.email].filter(Boolean).join(": ")}
+            </div> : null
           }
         </div>
         {!readOnly ? (
