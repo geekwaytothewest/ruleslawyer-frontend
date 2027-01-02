@@ -40,6 +40,8 @@ export interface UserSummary {
   id: number;
   email: string;
   name: string | null;
+  /** Null for social sign-ins. Older backends leave it out. */
+  username?: string | null;
 }
 
 /** OrganizationEntity */

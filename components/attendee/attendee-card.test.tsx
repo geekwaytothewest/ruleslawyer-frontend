@@ -238,3 +238,15 @@ describe("AttendeeCard — Tabletop.Events sync", () => {
     expect(screen.getByTestId("sync-modal")).toHaveTextContent("55");
   });
 });
+
+describe("AttendeeCard — linked user", () => {
+  it.each([
+    ["the username", { name: "Ada", username: "ada_l" }, "ada_l: ada@example.com"],
+    ["the name without a username", { name: "Ada", username: null }, "Ada: ada@example.com"],
+    ["only the email without either", { name: null, username: null }, "ada@example.com"],
+  ])("shows %s", async (_, user, expected) => {
+    mockPermissions();
+    renderCard({ user: { id: 7, email: "ada@example.com", ...user } });
+    expect(await screen.findByText(expected)).toBeInTheDocument();
+  });
+});
