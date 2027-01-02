@@ -315,14 +315,14 @@ export default function GameGrid(props: GameGridProps) {
       {!readOnly || canDraw ? (
         <FloatingActions
           actions={[
-            // FaGift fills its whole box, unlike the other icons, which have
-            // built-in margins; scaled down to match them.
+            // FaGift fills its whole box and RiBarcodeBoxLine most of it, unlike
+            // the other icons, which have wider margins; scaled down to match.
             ...(canDraw
               ? [{ label: "Draw Prizes", icon: <FaGift aria-hidden="true" className="scale-75" />, onPress: onOpenDraw }]
               : []),
             ...(!readOnly && collectionId
               ? [
-                  { label: "Print Collection Labels", icon: <RiBarcodeBoxLine aria-hidden="true" />, onPress: onOpenLabels },
+                  { label: "Print Collection Labels", icon: <RiBarcodeBoxLine aria-hidden="true" className="scale-90" />, onPress: onOpenLabels },
                   { label: "Export Collection Plays", icon: <TbPackageExport aria-hidden="true" />, onPress: onOpenExport },
                   { label: "Import Copies", icon: <TbPackageImport aria-hidden="true" />, onPress: onOpenImport },
                 ]
