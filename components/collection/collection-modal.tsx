@@ -4,15 +4,17 @@ import { toastNetworkError, toastSaveError } from "@/utilities/toastFetchError";
 import { Button, Modal, toast } from "@heroui/react";
 import { SimpleTextField } from "@/components/ui/simple-field";
 import { SimpleCheckbox } from "@/components/ui/simple-checkbox";
+import { SimpleSelect, SimpleSelectItem } from "@/components/ui/simple-select";
 import { SampleCsv } from "@/components/ui/sample-csv";
 import { useAuth } from "@/utilities/swr/useAuth";
 import React, { useEffect, useState } from "react";
 import usePermissions from "@/utilities/swr/usePermissions";
 import { useDisclosure } from "@/utilities/useDisclosure";
-import { Collection } from "@/types/models";
+import { CollectionWithRelations, DrawType } from "@/types/models";
+import { DRAW_TYPE_NAMES } from "@/utilities/constants";
 
 interface CollectionModalProps {
-  collectionIn?: Collection;
+  collectionIn?: CollectionWithRelations;
   collectionId?: number;
   organizationId?: number;
   disclosure: ReturnType<typeof useDisclosure>;
@@ -32,10 +34,11 @@ export default function CollectionModal(props: CollectionModalProps) {
     importCopiesOnly,
   } = props;
 
-  const [collection, setData] = useState<Collection | null>(null);
+  const [collection, setData] = useState<CollectionWithRelations | null>(null);
   const [isLoading, setLoading] = useState(true);
   const [collectionName, setCollectionName] = useState("");
   const [allowWinning, setAllowWinning] = useState(false);
+  const [prizeType, setPrizeType] = useState<DrawType | null>(null);
   const [importCSV, setImportCSV] = useState<File | null>(null);
   const [readOnly, setReadOnly] = useState(true);
 
@@ -68,6 +71,7 @@ export default function CollectionModal(props: CollectionModalProps) {
         {
           name: collectionName,
           allowWinning: allowWinning,
+          prizeType,
         },
         session?.data?.token
       )
@@ -90,6 +94,7 @@ export default function CollectionModal(props: CollectionModalProps) {
 
       formData.append("name", collectionName);
       formData.append("allowWinning", String(allowWinning));
+      if (prizeType) formData.append("prizeType", prizeType);
       formData.append("importCSV", importCSV as File, "import.csv");
 
       frontendFetch(
@@ -174,6 +179,7 @@ export default function CollectionModal(props: CollectionModalProps) {
         {
           name: collectionName,
           allowWinning: allowWinning,
+          prizeType,
         },
         session?.data?.token
       )
@@ -250,6 +256,7 @@ export default function CollectionModal(props: CollectionModalProps) {
 
       setCollectionName(collectionIn.name);
       setAllowWinning(collectionIn.allowWinning);
+      setPrizeType(collectionIn.prizeType ?? null);
 
       setLoading(false);
     } else if (collectionId) {
@@ -265,6 +272,7 @@ export default function CollectionModal(props: CollectionModalProps) {
 
           setCollectionName(data.name);
           setAllowWinning(data.allowWinning);
+          setPrizeType(data.prizeType ?? null);
 
           setLoading(false);
         })
@@ -352,6 +360,25 @@ export default function CollectionModal(props: CollectionModalProps) {
                         label="Allow Winning"
                         aria-label="Allow Winning"
                       />
+                      {/* A certified draw is final, and so is its type. */}
+                      <SimpleSelect
+                        label="Prize type"
+                        selectedKey={prizeType ?? "NONE"}
+                        onSelectionChange={(key) =>
+                          setPrizeType(
+                            key === null || key === "NONE"
+                              ? null
+                              : (key as DrawType)
+                          )
+                        }
+                        isDisabled={readOnly || Boolean(collection?.draws?.length)}
+                        className="mt-4"
+                      >
+                        <SimpleSelectItem id="NONE" textValue="Not set" />
+                        {Object.entries(DRAW_TYPE_NAMES).map(([id, name]) => (
+                          <SimpleSelectItem key={id} id={id} textValue={name} />
+                        ))}
+                      </SimpleSelect>
                       <br/>
                     </div>
                   ) : (

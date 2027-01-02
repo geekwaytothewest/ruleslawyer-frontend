@@ -58,6 +58,7 @@ function makeCollection(over: Partial<Collection> = {}): Collection {
     organizationId: 7,
     public: true,
     allowWinning: false,
+    prizeType: null,
     archived: false,
     ...over,
   };
@@ -97,9 +98,41 @@ describe("CollectionModal — edit", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "PUT",
       "/collection/5",
-      { name: "Strategy", allowWinning: false },
+      { name: "Strategy", allowWinning: false, prizeType: null },
       "tok"
     );
+  });
+
+  it("saves the chosen prize type", async () => {
+    render(
+      <CollectionModal
+        collectionIn={makeCollection({ prizeType: "PLAY_AND_WIN" })}
+        disclosure={openDisclosure()}
+      />
+    );
+    await userEvent.click(await screen.findByRole("button", { name: /Prize type/ }));
+    await userEvent.click(await screen.findByRole("option", { name: "Door Prizes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "PUT",
+      "/collection/5",
+      expect.objectContaining({ prizeType: "DOOR_PRIZES" }),
+      "tok"
+    );
+  });
+
+  it("locks the prize type once a draw is certified", async () => {
+    render(
+      <CollectionModal
+        collectionIn={{
+          ...makeCollection({ prizeType: "PLAY_AND_WIN" }),
+          draws: [{ certifiedAt: "2026-05-01T13:00:00Z" }],
+        }}
+        disclosure={openDisclosure()}
+      />
+    );
+    expect(await screen.findByRole("button", { name: /Prize type/ })).toBeDisabled();
   });
 
   it("archives the collection after confirmation", async () => {
@@ -135,7 +168,7 @@ describe("CollectionModal — create", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "POST",
       "/org/7/collections",
-      { name: "New Shelf", allowWinning: false },
+      { name: "New Shelf", allowWinning: false, prizeType: null },
       "tok"
     );
   });
@@ -461,7 +494,7 @@ describe("CollectionModal — creating and importing", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "POST",
       "/org/7/collections",
-      { name: "Shelf", allowWinning: true },
+      { name: "Shelf", allowWinning: true, prizeType: null },
       "tok"
     );
   });

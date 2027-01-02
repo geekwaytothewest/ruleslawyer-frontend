@@ -16,11 +16,12 @@ import { IoLibrary } from "react-icons/io5";
 import { GrDetach } from "react-icons/gr";
 import usePermissions from "@/utilities/swr/usePermissions";
 import { useCollection } from "@/utilities/swr/useCollection";
-import { FaEdit, FaLock } from "react-icons/fa";
+import { FaCheckCircle, FaEdit, FaLock } from "react-icons/fa";
 import CollectionModal from "./collection-modal";
-import { FaTrashCan, FaTrophy } from "react-icons/fa6";
+import { FaDice, FaGift, FaTrashCan, FaTrophy } from "react-icons/fa6";
 import Link from "next/link";
 import { CollectionWithCount } from "@/types/models";
+import { DRAW_TYPE_NAMES } from "@/utilities/constants";
 
 interface CollectionCardProps {
   collectionIn: CollectionWithCount;
@@ -185,6 +186,8 @@ function CollectionCard(props: CollectionCardProps) {
     );
   }
 
+  const isCertified = Boolean(collection.draws?.length);
+
   return (
     <Link
       className="block w-full sm:w-100 sm:mr-5 mb-5"
@@ -210,7 +213,10 @@ function CollectionCard(props: CollectionCardProps) {
             </p>
             <p><span className="text-gwlightblue">Copies:</span> {collection._count.copies}</p>
           </span>
-          {collection.archived || collection.allowWinning ? (
+          {collection.archived ||
+          collection.allowWinning ||
+          collection.prizeType ||
+          isCertified ? (
             <div className="mt-1 flex flex-wrap gap-1 text-xs">
               {collection.archived ? (
                 <span className="inline-flex items-center gap-1 rounded-full border border-gwlightred px-2 py-0.5 text-gwlightred">
@@ -220,6 +226,21 @@ function CollectionCard(props: CollectionCardProps) {
               {collection.allowWinning ? (
                 <span className="inline-flex items-center gap-1 rounded-full border border-gwgreen px-2 py-0.5 text-gwgreen">
                   <FaTrophy aria-hidden="true" /> Allows winning
+                </span>
+              ) : null}
+              {collection.prizeType === "PLAY_AND_WIN" ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-gwlightblue px-2 py-0.5 text-gwlightblue">
+                  <FaDice aria-hidden="true" /> {DRAW_TYPE_NAMES.PLAY_AND_WIN}
+                </span>
+              ) : null}
+              {collection.prizeType === "DOOR_PRIZES" ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-gwlightorange px-2 py-0.5 text-gwlightorange">
+                  <FaGift aria-hidden="true" /> {DRAW_TYPE_NAMES.DOOR_PRIZES}
+                </span>
+              ) : null}
+              {isCertified ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-gwgreen bg-gwgreen px-2 py-0.5 text-gwdarkblue">
+                  <FaCheckCircle aria-hidden="true" /> Certified
                 </span>
               ) : null}
             </div>

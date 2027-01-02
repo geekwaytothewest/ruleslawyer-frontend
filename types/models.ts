@@ -58,6 +58,8 @@ export interface Collection {
   organizationId: number;
   public: boolean;
   allowWinning: boolean;
+  /** The only type of draw the collection can have; null allows either. */
+  prizeType: DrawType | null;
   archived: boolean;
 }
 
@@ -248,6 +250,8 @@ export interface CollectionCount {
 /** CollectionWithRelationsEntity — all relations optional (includes vary). */
 export interface CollectionWithRelations extends Collection {
   _count?: CollectionCount;
+  /** The certified draw, if any; provisional draws are left out. */
+  draws?: { certifiedAt: string }[];
   organization?: Organization;
   conventions?: ConventionCollections[];
 }
@@ -258,6 +262,8 @@ export interface CollectionWithRelations extends Collection {
  */
 export interface CollectionWithCount extends Collection {
   _count: CollectionCount;
+  /** The certified draw, if any; provisional draws are left out. */
+  draws?: { certifiedAt: string }[];
   conventions?: ConventionCollections[];
 }
 

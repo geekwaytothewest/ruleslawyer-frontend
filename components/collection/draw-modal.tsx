@@ -71,13 +71,13 @@ export default function DrawModal(props: DrawModalProps) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [isSaving, setSaving] = useState(false);
   const [reason, setReason] = useState("");
-  const [type, setType] = useState<DrawType>("PLAY_AND_WIN");
+  const [chosenType, setType] = useState<DrawType>("PLAY_AND_WIN");
+  // A collection with a prize type can only be drawn as that.
+  const type = collection.prizeType ?? chosenType;
   const [geekGuidesOnly, setGeekGuidesOnly] = useState(false);
   const [onePerConvention, setOnePerConvention] = useState(false);
   const [minText, setMinText] = useState("");
   const [maxText, setMaxText] = useState("");
-  // The options the loaded summary was requested with, as a query string.
-  const [optionQuery, setOptionQuery] = useState("type=PLAY_AND_WIN");
   const [trigger, setTrigger] = useState(0);
 
   const token = useAuth()?.data?.token;
@@ -122,6 +122,8 @@ export default function DrawModal(props: DrawModalProps) {
   const chosenQuery = new URLSearchParams(
     Object.entries(options).map(([name, value]) => [name, String(value)])
   ).toString();
+  // The options the loaded summary was requested with, as a query string.
+  const [optionQuery, setOptionQuery] = useState(chosenQuery);
 
   useEffect(() => {
     if (limitError) return;
@@ -218,9 +220,11 @@ export default function DrawModal(props: DrawModalProps) {
   const blockedFor = (drawType: DrawType) =>
     collection.archived
       ? "This collection is archived, so it can't be drawn."
-      : drawType === "PLAY_AND_WIN" && summary?.playAndWinOpen
-        ? "Play and Win entries are still open. Close them on the convention before drawing or certifying Play and Win."
-        : null;
+      : collection.prizeType && drawType !== collection.prizeType
+        ? `This collection is for ${DRAW_TYPE_NAMES[collection.prizeType]}, so this ${DRAW_TYPE_NAMES[drawType]} draw can't be certified. Redraw it instead.`
+        : drawType === "PLAY_AND_WIN" && summary?.playAndWinOpen
+          ? "Play and Win entries are still open. Close them on the convention before drawing or certifying Play and Win."
+          : null;
   const uncertified = summary?.uncertifiedDoorPrizes ?? [];
   // Only drawing waits for the others; certifying must stay possible.
   const blocked =
@@ -235,6 +239,15 @@ export default function DrawModal(props: DrawModalProps) {
     canAct && !blocked && !limitError && chosenQuery === optionQuery;
   const canCertifyNow =
     canAct && current !== undefined && !blockedFor(current.type);
+  // The prize type was changed after an uncertified draw of the other type.
+  const wrongType =
+    current &&
+    !certified &&
+    !collection.archived &&
+    collection.prizeType &&
+    current.type !== collection.prizeType
+      ? blockedFor(current.type)
+      : null;
   // Until a draw is certified its copies still count as available.
   const unawarded = summary
     ? summary.copies - (current && !certified ? current.wins.length : 0)
@@ -403,7 +416,7 @@ export default function DrawModal(props: DrawModalProps) {
                         onSelectionChange={(key) => {
                           if (key != null) setType(key as DrawType);
                         }}
-                        isDisabled={isSaving}
+                        isDisabled={isSaving || Boolean(collection.prizeType)}
                         className="min-w-0 flex-1"
                       >
                         {Object.entries(DRAW_TYPE_NAMES).map(([id, name]) => (
@@ -450,6 +463,7 @@ export default function DrawModal(props: DrawModalProps) {
                   ) : null}
 
                   {blocked && !certified ? <p role="alert">{blocked}</p> : null}
+                  {wrongType ? <p role="alert">{wrongType}</p> : null}
 
                   {!certified && !blocked ? (
                     <div>

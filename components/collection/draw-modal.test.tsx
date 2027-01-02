@@ -61,6 +61,7 @@ function setup(
     conventionIds?: number[];
     canCertify?: boolean;
     archived?: boolean;
+    prizeType?: Collection["prizeType"];
   } = {}
 ) {
   let draws = opts.draws?.[0] ?? [];
@@ -87,7 +88,7 @@ function setup(
 }
 
 function renderModal(
-  opts: { archived?: boolean; conventionIds?: number[]; canCertify?: boolean } = {}
+  opts: { archived?: boolean; prizeType?: Collection["prizeType"]; conventionIds?: number[]; canCertify?: boolean } = {}
 ) {
   const disclosure = {
     isOpen: true,
@@ -95,7 +96,7 @@ function renderModal(
   } as unknown as ReturnType<typeof useDisclosure>;
   render(
     <DrawModal
-      collection={{ ...collection, archived: opts.archived ?? false }}
+      collection={{ ...collection, archived: opts.archived ?? false, prizeType: opts.prizeType ?? null }}
       conventionIds={opts.conventionIds ?? [5]}
       canCertify={opts.canCertify ?? true}
       disclosure={disclosure}
@@ -121,6 +122,23 @@ describe("DrawModal", () => {
       await screen.findByRole("heading", { name: "Draw Prizes - Play and Win" })
     ).toBeInTheDocument();
     await screen.findByText(/40 plays/);
+  });
+
+  it("draws only the collection's prize type when it has one", async () => {
+    setup({ prizeType: "DOOR_PRIZES" });
+    expect(
+      await screen.findByText("3 copies and 25 eligible checked-in badges.")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Drawing type/ })).toBeDisabled();
+
+    await userEvent.click(button("Run Draw")!);
+    expect(posts()[0][2]).toMatchObject({ type: "DOOR_PRIZES" });
+  });
+
+  it("won't certify a draw of another type than the collection's", async () => {
+    setup({ prizeType: "DOOR_PRIZES", draws: [[draw()]] });
+    expect(await screen.findByText(/can't be certified/)).toBeInTheDocument();
+    expect(button("Certify")).toBeDisabled();
   });
 
   it("shows what a draw will work with, then runs it", async () => {
