@@ -119,6 +119,16 @@ describe("CopyModal — edit actions", () => {
     routeFetch();
   });
 
+  it("offers the saved copy's label until something on it is edited", async () => {
+    render(<CopyModal copyIn={makeCopy()} disclosure={openDisclosure()} />);
+    const button = await screen.findByRole("button", { name: "Print Label" });
+    await userEvent.type(screen.getByLabelText("Barcode Label"), "2");
+    expect(button).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("Barcode Label"), "{backspace}");
+    await userEvent.click(button);
+    expect(await screen.findByText("Print Labels - Catan (A-1)")).toBeInTheDocument();
+  });
+
   it("prefills the comments field from the copy", async () => {
     render(<CopyModal copyIn={makeCopy({ comments: "a note" })} disclosure={openDisclosure()} />);
     expect(await screen.findByLabelText("Comments")).toHaveValue("a note");

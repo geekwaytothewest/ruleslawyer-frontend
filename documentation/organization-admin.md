@@ -50,6 +50,7 @@ Open a collection to work with its games:
 The buttons at the bottom right, from top to bottom:
 
 - **Draw** runs a [prize drawing](convention-admin.md#prize-drawings). It only appears if the collection allows winning.
+- **Print Collection Labels** prints a [barcode label](#print-barcode-labels) for every copy.
 - **Export Collection Plays** downloads the recorded plays, from one convention or all of them.
 - **Import Copies** adds copies to the collection from a file.
 - **Create Game** adds one copy.
@@ -61,6 +62,18 @@ Choose the collection and game. On a collection's page, that collection is alrea
 <img src="images/create-copy.png" alt="The Create Copy form" width="360">
 
 Each barcode and label can only be used once in the organization. In collections that allow winning, uncheck **Winnable** to keep a copy out of drawings.
+
+### Print barcode labels
+
+Each label has the Geekway logo, the game's name, a Code 39 barcode, the copy's number and the convention's name. Winnable copies also say **Play and Win** or **Door Prize** if their collection is set to one of those prize types.
+
+- For a whole collection, open it and choose **Print Collection Labels**.
+- For one game, select it and choose **Print Labels**. This prints the copies shown there.
+- For one copy, select it and choose **Print Label**. Save any changes first.
+
+If the collection is at several conventions, choose which one to print, or **None**.
+
+To finish a partly used sheet, choose the position of its first unused label. Labels fit Avery 6460 sheets and must be printed at 100% scale.
 
 ### Edit a game
 

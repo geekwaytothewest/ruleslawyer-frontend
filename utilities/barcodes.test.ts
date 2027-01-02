@@ -1,4 +1,4 @@
-import { badgeBarcode, copyBarcode, followBarcode } from "@/utilities/barcodes";
+import { badgeBarcode, copyBarcode, copyScanCode, followBarcode } from "@/utilities/barcodes";
 
 describe("barcodes", () => {
   it.each([
@@ -26,4 +26,15 @@ describe("barcodes", () => {
   ])("follows a changed label from a barcode %s", (_, barcode, expected) => {
     expect(followBarcode(barcode, "42", "43", copyBarcode)).toBe(expected);
   });
+});
+
+it.each([
+  ["*00042*", "42", "00042"],
+  ["42", "42", "42"],
+  ["98765", "42", "98765"],
+  ["*00A-1*", "A-1", "A-1"],
+  ["*00042*", "0042", "0042"],
+  ["", "42", "42"],
+])("encodes barcode %j of copy %j as %j", (barcode, barcodeLabel, code) => {
+  expect(copyScanCode({ barcode, barcodeLabel })).toBe(code);
 });

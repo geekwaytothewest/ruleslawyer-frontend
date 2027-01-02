@@ -17,10 +17,11 @@ import CopyModal from "../copy/copy-modal";
 import usePermissions from "@/utilities/swr/usePermissions";
 import { CollectionWithRelations, GameWithCopies } from "@/types/models";
 import Pagination from "../ui/pagination";
-import { TbPackageExport, TbPackageImport } from "react-icons/tb";
+import { TbBarcode, TbPackageExport, TbPackageImport } from "react-icons/tb";
 import CollectionModal from "../../components/collection/collection-modal";
 import DrawModal from "../collection/draw-modal";
 import ExportPlaysModal from "../collection/export-plays-modal";
+import PrintLabelsModal from "../copy/print-labels-modal";
 import { FaGift } from "react-icons/fa6";
 
 const POLL_MS = 60_000;
@@ -124,6 +125,10 @@ export default function GameGrid(props: GameGridProps) {
   const exportDisclosure = useDisclosure();
 
   const { isOpen: isOpenExport, onOpen: onOpenExport } = exportDisclosure;
+
+  const labelsDisclosure = useDisclosure();
+
+  const { isOpen: isOpenLabels, onOpen: onOpenLabels } = labelsDisclosure;
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchText), 300);
@@ -316,6 +321,7 @@ export default function GameGrid(props: GameGridProps) {
               : []),
             ...(!readOnly && collectionId
               ? [
+                  { label: "Print Collection Labels", icon: <TbBarcode aria-hidden="true" />, onPress: onOpenLabels },
                   { label: "Export Collection Plays", icon: <TbPackageExport aria-hidden="true" />, onPress: onOpenExport },
                   { label: "Import Copies", icon: <TbPackageImport aria-hidden="true" />, onPress: onOpenImport },
                 ]
@@ -356,6 +362,14 @@ export default function GameGrid(props: GameGridProps) {
           conventionIds={(collection?.conventions ?? []).map(
             (c) => c.conventionId
           )}
+        />
+      )}
+
+      {isOpenLabels && collectionId && (
+        <PrintLabelsModal
+          disclosure={labelsDisclosure}
+          title={collection?.name ?? "Collection"}
+          collectionId={collectionId}
         />
       )}
 

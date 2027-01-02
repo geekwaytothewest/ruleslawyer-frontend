@@ -14,6 +14,7 @@ import { useDisclosure } from "@/utilities/useDisclosure";
 import { useAuth } from "@/utilities/swr/useAuth";
 import { useEffect, useState } from "react";
 import CopyBubbles from "../copy/copy-bubbles";
+import PrintLabelsModal from "../copy/print-labels-modal";
 import usePermissions from "@/utilities/swr/usePermissions";
 import { GameWithCopies } from "@/types/models";
 
@@ -48,6 +49,8 @@ export default function GameModal(props: GameModalProps) {
   const copyDisclosure = useDisclosure({
     onClose: onCopyModalClose,
   });
+
+  const labelsDisclosure = useDisclosure();
 
   const onDelete = () => {
     if (confirm("Are you sure you want to delete this game?")) {
@@ -291,7 +294,7 @@ export default function GameModal(props: GameModalProps) {
 
                 <CopyBubbles game={game} disclosure={copyDisclosure} />
               </Modal.Body>
-              <Modal.Footer>
+              <Modal.Footer className="flex-wrap">
                 {!readOnly && copyCount === 0 ? (
                   <Button variant="danger" onPress={onDelete}>
                     Delete
@@ -306,6 +309,13 @@ export default function GameModal(props: GameModalProps) {
                     Sync With BGG
                   </Button>
                 )}
+                {game.copies?.length ? (
+                  <Button variant="tertiary" onPress={labelsDisclosure.onOpen}>
+                    Print Labels
+                  </Button>
+                ) : (
+                  null
+                )}
                 {readOnly ? (
                   null
                 ) : (
@@ -318,6 +328,14 @@ export default function GameModal(props: GameModalProps) {
                 </Button>
               </Modal.Footer>
             </form>
+            {/* outside the form, so nothing in it can save the game */}
+            {labelsDisclosure.isOpen ? (
+              <PrintLabelsModal
+                disclosure={labelsDisclosure}
+                title={game.name}
+                copies={game.copies.map((c) => ({ ...c, game }))}
+              />
+            ) : null}
           </Modal.Dialog>
         </Modal.Container>
       </Modal.Backdrop>

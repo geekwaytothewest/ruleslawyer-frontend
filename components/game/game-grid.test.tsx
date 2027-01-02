@@ -59,6 +59,13 @@ jest.mock("@/components/collection/export-plays-modal", () => ({
   ),
 }));
 
+jest.mock("@/components/copy/print-labels-modal", () => ({
+  __esModule: true,
+  default: (props: { collectionId: number }) => (
+    <div data-testid="labels-modal">{props.collectionId}</div>
+  ),
+}));
+
 const fetchMock = frontendFetch as jest.Mock;
 const usePermissionsMock = usePermissions as jest.Mock;
 
@@ -280,6 +287,15 @@ describe("GameGrid — refresh on modal close", () => {
       await renderCollection(true);
       expect(drawButton()).not.toBeInTheDocument();
     });
+  });
+
+  it("prints the collection's labels", async () => {
+    mockCollection([{ id: 1 }]);
+    render(<GameGrid collectionId={3} />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Print Collection Labels" })
+    );
+    expect(screen.getByTestId("labels-modal")).toHaveTextContent("3");
   });
 
   it("shows imported games when the import modal closes", async () => {
