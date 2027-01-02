@@ -278,6 +278,7 @@ describe("CopyModal — permissions", () => {
             organizationId: 7,
             public: true,
             allowWinning: true,
+            prizeType: null,
             archived: false,
           },
         })}

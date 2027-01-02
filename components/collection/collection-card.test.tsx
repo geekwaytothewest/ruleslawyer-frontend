@@ -52,6 +52,7 @@ function makeCollection(over: Partial<CollectionWithCount> = {}): CollectionWith
     organizationId: 7,
     public: true,
     allowWinning: false,
+    prizeType: null,
     archived: false,
     _count: { copies: 0, conventions: 0 },
     conventions: [],
@@ -94,6 +95,30 @@ describe("CollectionCard — display", () => {
   it("shows a trophy when the collection allows winning", async () => {
     render(<CollectionCard collectionIn={makeCollection({ allowWinning: true })} onDeleted={jest.fn()} />);
     expect(await screen.findByText("Allows winning")).toBeInTheDocument();
+  });
+});
+
+describe("CollectionCard — prizes", () => {
+  beforeEach(() => mockPermissions());
+
+  it.each([
+    ["PLAY_AND_WIN", "Play and Win", "Door Prizes"],
+    ["DOOR_PRIZES", "Door Prizes", "Play and Win"],
+  ] as const)("shows that it is for %s", async (prizeType, shown, hidden) => {
+    render(<CollectionCard collectionIn={makeCollection({ prizeType })} onDeleted={jest.fn()} />);
+    expect(await screen.findByText(shown)).toBeInTheDocument();
+    expect(screen.queryByText(hidden)).not.toBeInTheDocument();
+    expect(screen.queryByText("Certified")).not.toBeInTheDocument();
+  });
+
+  it("shows when its draw is certified, even to read-only viewers", async () => {
+    render(
+      <CollectionCard
+        collectionIn={makeCollection({ draws: [{ certifiedAt: "2026-05-01T13:00:00Z" }] })}
+        onDeleted={jest.fn()}
+      />
+    );
+    expect(await screen.findByText("Certified")).toBeInTheDocument();
   });
 });
 
