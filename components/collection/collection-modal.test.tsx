@@ -64,6 +64,11 @@ function makeCollection(over: Partial<Collection> = {}): Collection {
   };
 }
 
+async function choosePrizeType(name: string) {
+  await userEvent.click(await screen.findByRole("button", { name: /Prize type/ }));
+  await userEvent.click(await screen.findByRole("option", { name }));
+}
+
 describe("CollectionModal — edit", () => {
   beforeEach(() => {
     fetchMock.mockReset();
@@ -110,14 +115,31 @@ describe("CollectionModal — edit", () => {
         disclosure={openDisclosure()}
       />
     );
-    await userEvent.click(await screen.findByRole("button", { name: /Prize type/ }));
-    await userEvent.click(await screen.findByRole("option", { name: "Door Prizes" }));
+    await choosePrizeType("Door Prizes");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(fetchMock).toHaveBeenCalledWith(
       "PUT",
       "/collection/5",
       expect.objectContaining({ prizeType: "DOOR_PRIZES" }),
+      "tok"
+    );
+  });
+
+  it("can clear the prize type", async () => {
+    render(
+      <CollectionModal
+        collectionIn={makeCollection({ prizeType: "PLAY_AND_WIN" })}
+        disclosure={openDisclosure()}
+      />
+    );
+    await choosePrizeType("Not set");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "PUT",
+      "/collection/5",
+      expect.objectContaining({ prizeType: null }),
       "tok"
     );
   });
@@ -173,6 +195,22 @@ describe("CollectionModal — create", () => {
     );
   });
 
+  it("sends the chosen prize type", async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ id: 42 }) });
+    render(<CollectionModal organizationId={7} disclosure={openDisclosure()} />);
+
+    await userEvent.type(await screen.findByLabelText("Name"), "Prizes");
+    await choosePrizeType("Play and Win");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "POST",
+      "/org/7/collections",
+      { name: "Prizes", allowWinning: false, prizeType: "PLAY_AND_WIN" },
+      "tok"
+    );
+  });
+
   it("attaches the new collection to a convention when conventionId is set", async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ id: 42 }) });
     render(
@@ -222,6 +260,31 @@ describe("CollectionModal — import", () => {
   });
 });
 
+describe("CollectionModal — import prize type", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    mockPermissions({ superAdmin: true });
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ collectionId: 99 }) });
+  });
+
+  it.each([
+    ["Door Prizes", "DOOR_PRIZES"],
+    [null, null],
+  ])("uploads %s as %s", async (choice, sent) => {
+    render(<CollectionModal organizationId={7} importFile disclosure={openDisclosure()} />);
+    await userEvent.type(await screen.findByLabelText("Name"), "Imported");
+    if (choice) await choosePrizeType(choice);
+    await userEvent.upload(
+      document.querySelector('input[type="file"]') as HTMLInputElement,
+      new File(["a,b,c"], "import.csv", { type: "text/csv" })
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+
+    const call = fetchMock.mock.calls.find(([, url]) => url === "/org/7/col");
+    expect((call![2] as FormData).get("prizeType")).toBe(sent);
+  });
+});
+
 describe("CollectionModal — load by id", () => {
   beforeEach(() => {
     fetchMock.mockReset();
@@ -232,7 +295,7 @@ describe("CollectionModal — load by id", () => {
   it("fetches the collection by id and prefills the form", async () => {
     fetchMock.mockResolvedValue({
       ok: true,
-      json: async () => makeCollection({ id: 8, name: "Fetched", allowWinning: true }),
+      json: async () => makeCollection({ id: 8, name: "Fetched", allowWinning: true, prizeType: "DOOR_PRIZES" }),
     });
     render(<CollectionModal collectionId={8} disclosure={openDisclosure()} />);
 
@@ -240,6 +303,7 @@ describe("CollectionModal — load by id", () => {
     expect(fetchMock).toHaveBeenCalledWith("GET", "/collection/8", null, "tok");
     expect(screen.getByLabelText("Name")).toHaveValue("Fetched");
     expect(screen.getByLabelText("Allow Winning")).toBeChecked();
+    expect(screen.getByRole("button", { name: /Prize type/ })).toHaveTextContent("Door Prizes");
   });
 });
 
