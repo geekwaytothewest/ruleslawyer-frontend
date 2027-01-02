@@ -4,10 +4,10 @@ import React, { useEffect } from "react";
 
 export default function DashboardError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     // Surface the real error in the server/browser logs instead of failing
@@ -15,6 +15,8 @@ export default function DashboardError({
     console.error(error);
   }, [error]);
 
+  // retry, not reset: reset only re-renders what the server already sent, so a
+  // page that failed on the server would fail again without being re-fetched.
   return (
     <div className="pt-5">
       <h1 className="text-gwgreen text-2xl mb-2">Something went wrong</h1>
@@ -27,7 +29,7 @@ export default function DashboardError({
       ) : null}
       <button
         type="button"
-        onClick={() => reset()}
+        onClick={() => retry()}
         className="hover:text-gwgreen hover:cursor-pointer underline"
       >
         Try again
