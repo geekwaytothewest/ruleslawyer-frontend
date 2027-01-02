@@ -17,7 +17,8 @@ import CopyModal from "../copy/copy-modal";
 import usePermissions from "@/utilities/swr/usePermissions";
 import { CollectionWithRelations, GameWithCopies } from "@/types/models";
 import Pagination from "../ui/pagination";
-import { TbBarcode, TbPackageExport, TbPackageImport } from "react-icons/tb";
+import { RiBarcodeBoxLine } from "react-icons/ri";
+import { TbPackageExport, TbPackageImport } from "react-icons/tb";
 import CollectionModal from "../../components/collection/collection-modal";
 import DrawModal from "../collection/draw-modal";
 import ExportPlaysModal from "../collection/export-plays-modal";
@@ -321,7 +322,7 @@ export default function GameGrid(props: GameGridProps) {
               : []),
             ...(!readOnly && collectionId
               ? [
-                  { label: "Print Collection Labels", icon: <TbBarcode aria-hidden="true" />, onPress: onOpenLabels },
+                  { label: "Print Collection Labels", icon: <RiBarcodeBoxLine aria-hidden="true" />, onPress: onOpenLabels },
                   { label: "Export Collection Plays", icon: <TbPackageExport aria-hidden="true" />, onPress: onOpenExport },
                   { label: "Import Copies", icon: <TbPackageImport aria-hidden="true" />, onPress: onOpenImport },
                 ]
