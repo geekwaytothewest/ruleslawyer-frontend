@@ -77,6 +77,31 @@ function makeGame(over: Partial<GameWithCopies> = {}): GameWithCopies {
   } as unknown as GameWithCopies;
 }
 
+describe("GameModal — labels", () => {
+  beforeEach(() => {
+    mockPermissions({ superAdmin: true });
+    routeFetch();
+  });
+
+  it("prints the game's copies", async () => {
+    const copies = [{ id: 1, barcode: "1", barcodeLabel: "1", collectionId: 3 }];
+    render(
+      <GameModal
+        gameIn={makeGame({ copies: copies as GameWithCopies["copies"] })}
+        disclosure={openDisclosure()}
+      />
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Print Labels" }));
+    expect(await screen.findByText("Print Labels - Catan")).toBeInTheDocument();
+  });
+
+  it("has nothing to print without copies", async () => {
+    render(<GameModal gameIn={makeGame()} disclosure={openDisclosure()} />);
+    await screen.findByRole("button", { name: "Save" });
+    expect(screen.queryByRole("button", { name: "Print Labels" })).not.toBeInTheDocument();
+  });
+});
+
 describe("GameModal", () => {
   beforeEach(() => {
     fetchMock.mockReset();

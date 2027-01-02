@@ -32,3 +32,17 @@ export function followBarcode(
     ? toBarcode(newNumber)
     : barcode;
 }
+
+/**
+ * What to encode in the barcode on a copy's label, without the start and stop
+ * asterisks; scanners leave those out. The library desk finds a scan by the
+ * stored barcode or the copy's label, ignoring zeroes in front of a number.
+ */
+export function copyScanCode(copy: { barcode: string; barcodeLabel: string }) {
+  const label = copy.barcodeLabel.trim();
+  const code = copy.barcode.trim().replace(/^\*|\*$/g, "");
+  // The padding on other labels, such as 00A-1 for A-1, would stop a scan from
+  // finding the copy.
+  const isPaddedLabel = bare(code) === bare(label) && !/^[1-9]\d*$/.test(label);
+  return !code || isPaddedLabel ? label : code;
+}

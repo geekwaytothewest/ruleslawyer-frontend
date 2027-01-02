@@ -1,4 +1,5 @@
 import { DrawWin } from "@/types/models";
+import { addLabels, printLabelPage } from "@/utilities/labelSheets";
 
 const compare = new Intl.Collator("en", { numeric: true }).compare;
 
@@ -48,27 +49,15 @@ export function downloadWinnersCsv(wins: DrawWin[], fileName: string) {
   URL.revokeObjectURL(url);
 }
 
-// Avery 6460: US Letter, 3 columns of 10 labels, each 2 5/8" by 1".
-const LABELS_PER_SHEET = 30;
 const MAX_FONT_PT = 14;
-const LABEL_PAGE = `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Winner labels</title><style>
-@page { size: 8.5in 11in; margin: 0; }
-* { box-sizing: border-box; }
-body { margin: 0; font-family: Helvetica, Arial, sans-serif; color: black; }
-.sheet {
-  display: grid; width: 8.5in; height: 11in; overflow: hidden;
-  padding: 0.5in 0.1875in; column-gap: 0.125in;
-  grid-template-columns: repeat(3, 2.625in); grid-template-rows: repeat(10, 1in);
-}
-.sheet:not(:last-child) { break-after: page; }
+const LABEL_CSS = `
 .label {
   display: flex; flex-direction: column; justify-content: center; gap: 10pt;
-  min-width: 0; padding: 0 0.1in; overflow: hidden;
+  padding: 0 0.1in;
 }
 .line { white-space: nowrap; font-size: ${MAX_FONT_PT}pt; line-height: 1.15; }
 .winner { color: blue; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-</style></head><body></body></html>`;
+`;
 
 function fillLabelPage(doc: Document, wins: DrawWin[]) {
   const sorted = [...wins].sort(
@@ -87,16 +76,9 @@ function fillLabelPage(doc: Document, wins: DrawWin[]) {
     return line;
   };
 
-  let sheet: HTMLElement | undefined;
+  const elements = addLabels(doc, sorted.length);
   const labels = sorted.map(({ attendee, copy }, index) => {
-    if (!sheet || index % LABELS_PER_SHEET === 0) {
-      sheet = doc.createElement("section");
-      sheet.className = "sheet";
-      doc.body.append(sheet);
-    }
-    const label = doc.createElement("div");
-    label.className = "label";
-    sheet.append(label);
+    const label = elements[index];
     return [
       addLine(
         label,
@@ -123,31 +105,15 @@ function fillLabelPage(doc: Document, wins: DrawWin[]) {
   });
 }
 
-const FRAME_ID = "winner-labels";
-
 /**
  * Opens the print dialog with a label per win, sorted by game, laid out for
  * Avery 6460 sheets. They have to be printed at 100% scale to line up.
  */
 export function printWinnerLabels(wins: DrawWin[]) {
-  document.getElementById(FRAME_ID)?.remove();
-
-  // A page of its own, so none of the app is printed. It is off screen rather
-  // than hidden, because the text has to be laid out to be measured.
-  const frame = document.createElement("iframe");
-  frame.id = FRAME_ID;
-  frame.title = "Winner labels";
-  frame.tabIndex = -1;
-  frame.setAttribute("aria-hidden", "true");
-  frame.style.cssText =
-    "position:fixed;left:-10000px;top:0;width:8.5in;height:11in;border:0";
-  frame.srcdoc = LABEL_PAGE;
-  frame.onload = () => {
-    const view = frame.contentWindow;
-    if (!view) return;
-    fillLabelPage(view.document, wins);
-    view.addEventListener("afterprint", () => setTimeout(() => frame.remove()));
-    view.print();
-  };
-  document.body.appendChild(frame);
+  printLabelPage({
+    id: "winner-labels",
+    title: "Winner labels",
+    css: LABEL_CSS,
+    fill: (doc) => fillLabelPage(doc, wins),
+  });
 }

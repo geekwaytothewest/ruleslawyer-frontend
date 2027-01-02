@@ -18,6 +18,7 @@ import { useDisclosure } from "@/utilities/useDisclosure";
 import { useAuth } from "@/utilities/swr/useAuth";
 import React, { useEffect, useState } from "react";
 import { useAsyncList } from "@react-stately/data";
+import PrintLabelsModal from "./print-labels-modal";
 import usePermissions from "@/utilities/swr/usePermissions";
 import { copyBarcode as barcodeForLabel, followBarcode } from "@/utilities/barcodes";
 import { Collection, CollectionWithCount, CopyForEditor } from "@/types/models";
@@ -64,6 +65,8 @@ export default function CopyModal(props: CopyModalProps) {
   const session = useAuth();
 
   const { onClose } = disclosure;
+
+  const labelsDisclosure = useDisclosure();
 
   const onDelete = () => {
     if (copy) {
@@ -434,10 +437,28 @@ export default function CopyModal(props: CopyModalProps) {
                     />
                   )}
                 </Modal.Body>
-                <Modal.Footer>
+                <Modal.Footer className="flex-wrap">
                   {!readOnly && copy ? (
                     <Button variant="danger" onPress={onDelete}>
                       Delete
+                    </Button>
+                  ) : (
+                    null
+                  )}
+                  {copy ? (
+                    <Button
+                      variant="tertiary"
+                      onPress={labelsDisclosure.onOpen}
+                      // The label is printed from what is saved.
+                      isDisabled={
+                        copyBarcode !== copy.barcode ||
+                        copyBarcodeLabel !== copy.barcodeLabel ||
+                        Number(gameId) !== copy.gameId ||
+                        copyCollectionId !== copy.collectionId ||
+                        copyWinnable !== copy.winnable
+                      }
+                    >
+                      Print Label
                     </Button>
                   ) : (
                     null
@@ -454,6 +475,13 @@ export default function CopyModal(props: CopyModalProps) {
                   </Button>
                 </Modal.Footer>
               </form>
+              {copy && labelsDisclosure.isOpen ? (
+                <PrintLabelsModal
+                  disclosure={labelsDisclosure}
+                  title={`${copy.game.name} (${copy.barcodeLabel})`}
+                  copies={[copy]}
+                />
+              ) : null}
             </div>
           </Modal.Dialog>
         </Modal.Container>
